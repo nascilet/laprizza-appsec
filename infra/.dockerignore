@@ -3,4 +3,5 @@
 *
 !docker-compose.yml
 !proxy/nginx/proxy.conf
+!proxy/nginx/spa-security-headers.conf
 !proxy/nginx/start-proxy.sh

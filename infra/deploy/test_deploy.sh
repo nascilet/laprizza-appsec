@@ -56,7 +56,7 @@ running() { docker ps --filter "label=com.docker.compose.project=$P" --filter "l
 # Client on the published port, as a user: one request every 0.1 s to / and /api/health in turn
 start_client() {
     docker run -d --name "$P-client" --network host --entrypoint sh \
-        nginxinc/nginx-unprivileged:1.27-alpine -c 'while :; do
+        nginxinc/nginx-unprivileged:1.31.7-alpine -c 'while :; do
             for p in / /api/health; do curl -s -o /dev/null -w "%{http_code} %{time_total} $p\n" --max-time 5 "http://127.0.0.1:$0$p"; sleep 0.1; done
         done' "$PORT" >/dev/null
 }

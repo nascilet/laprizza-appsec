@@ -45,6 +45,18 @@ function statusOf(error) {
         return 400;
     }
 
+    // SEC-05 (OWASP Top 10:2025 A10): other client errors of the body parser (body over the limit: 413,
+    // unsupported charset or encoding: 415) keep their status instead of being
+    // reported, and logged, as internal errors.
+    if (
+        error.expose === true &&
+        Number.isInteger(error.status) &&
+        error.status >= 400 &&
+        error.status < 500
+    ) {
+        return error.status;
+    }
+
     return 500;
 }
 

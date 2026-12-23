@@ -10,6 +10,7 @@ const YAML = require('yaml');
 const healthRoutes = require('../presentation/routes/health.routes');
 const errorHandler = require('../presentation/middleware/error.middleware');
 const correlation = require('../presentation/middleware/correlation.middleware');
+const securityHeaders = require('../presentation/middleware/securityHeaders.middleware');
 const registerRoutes = require('../presentation/http/routes');
 
 const OPENAPI_PATH = path.join(__dirname, '..', '..', 'openapi.yaml');
@@ -30,12 +31,26 @@ function trustProxySetting(value = process.env.TRUST_PROXY) {
     return /^\d+$/.test(value) ? Number(value) : value;
 }
 
+// SEC-02 (OWASP Top 10:2025 A02): the interactive API documentation maps every endpoint,
+// so production serves it only when API_DOCS_ENABLED=true is set on purpose.
+function apiDocsEnabled(env = process.env) {
+    return env.NODE_ENV !== 'production' || env.API_DOCS_ENABLED === 'true';
+}
+
 function createApp(container) {
     const app = express();
 
     app.set('trust proxy', trustProxySetting());
 
-    app.use(express.json());
+    // SEC-01: do not announce the framework in an X-Powered-By header.
+    app.disable('x-powered-by');
+
+    // Explicit body limit (Express default), so a change of default cannot
+    // silently accept larger bodies.
+    app.use(express.json({ limit: '100kb' }));
+
+    // SEC-01: hardening headers on every API response, errors included.
+    app.use('/api', securityHeaders);
 
     // AA09: correlation identifier of every API request (ADR-0037). After the
     // body parser, whose stream callbacks would otherwise leave the context.
@@ -56,11 +71,13 @@ function createApp(container) {
 
     registerRoutes(app, container.cradle);
 
-    app.use(
-        '/api-docs',
-        swaggerUi.serve,
-        swaggerUi.setup(loadOpenApiDocument())
-    );
+    if (apiDocsEnabled()) {
+        app.use(
+            '/api-docs',
+            swaggerUi.serve,
+            swaggerUi.setup(loadOpenApiDocument())
+        );
+    }
 
     app.use(errorHandler);
 
@@ -69,3 +86,4 @@ function createApp(container) {
 
 module.exports = createApp;
 module.exports.trustProxySetting = trustProxySetting;
+module.exports.apiDocsEnabled = apiDocsEnabled;

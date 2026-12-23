@@ -3,15 +3,20 @@
 const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 
+const { PURPOSES, masterSecret, deriveKey } = require('./crypto/secretKeys');
+
 const COOKIE_NAME = 'laprizza_session';
 const SESSION_DURATION_SECONDS = 60 * 60;
 
+// SEC-03: the master secret signs the session JWT; in production it must be
+// long enough and not the example value.
 function secret() {
-    if (!process.env.JWT_SECRET) {
-        throw new Error('JWT_SECRET não está configurado.');
-    }
+    return masterSecret();
+}
 
-    return process.env.JWT_SECRET;
+// SEC-03: the CSRF HMAC has its own derived key, not the JWT signing key.
+function csrfKey() {
+    return deriveKey(PURPOSES.CSRF_TOKEN);
 }
 
 function cookieOptions() {
@@ -131,7 +136,7 @@ class SessionManager {
         const nonce = crypto.randomBytes(24).toString('hex');
 
         const signature = crypto
-            .createHmac('sha256', secret())
+            .createHmac('sha256', csrfKey())
             .update(`${payload.jti}.${nonce}`)
             .digest('hex');
 
@@ -146,7 +151,7 @@ class SessionManager {
         const [nonce, signature] = token.split('.');
 
         const expected = crypto
-            .createHmac('sha256', secret())
+            .createHmac('sha256', csrfKey())
             .update(`${payload.jti}.${nonce}`)
             .digest();
 

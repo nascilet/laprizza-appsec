@@ -93,13 +93,18 @@ describe('AA04 - Secure session handling (real application)', () => {
             assert.doesNotMatch(setCookieHeader(development, COOKIE_NAME), /;\s*Secure/i);
 
             const previous = process.env.NODE_ENV;
+            const previousSecret = process.env.JWT_SECRET;
             process.env.NODE_ENV = 'production';
+            // SEC-03: production refuses a short session secret.
+            process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
 
             try {
                 const production = await login(user.email);
                 assert.equal(production.status, 200);
                 assert.match(setCookieHeader(production, COOKIE_NAME), /;\s*Secure/i);
             } finally {
+                process.env.JWT_SECRET = previousSecret;
+
                 if (previous === undefined) {
                     delete process.env.NODE_ENV;
                 } else {

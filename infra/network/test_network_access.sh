@@ -24,7 +24,7 @@ set -Eeuo pipefail
 cd "$(dirname "$0")/../.."
 REPO="$(pwd)"
 
-BASE_IMAGE="${NETWORK_TEST_BASE_IMAGE:-nginxinc/nginx-unprivileged:1.27-alpine}"
+BASE_IMAGE="${NETWORK_TEST_BASE_IMAGE:-nginxinc/nginx-unprivileged:1.31.7-alpine}"
 # The entry proxy image is read from the Compose file, so the test always uses the deployed one
 PROXY_IMAGE="$(awk '/^  proxy:/ {p=1} p && /image:/ {print $2; exit}' "$(dirname "$0")/../docker-compose.yml")"
 PREFIX="lpz-net-test"
@@ -110,7 +110,7 @@ touch "$WORK/sys03.lock"
 
 cp frontend/nginx.conf "$WORK/image/default.conf"
 mkdir -p "$WORK/proxy-conf"
-cp infra/proxy/nginx/proxy.conf infra/proxy/nginx/start-proxy.sh "$WORK/proxy-conf/"
+cp infra/proxy/nginx/proxy.conf infra/proxy/nginx/spa-security-headers.conf infra/proxy/nginx/start-proxy.sh "$WORK/proxy-conf/"
 mkdir -p "$WORK/image/html"
 echo '<!doctype html><title>LaPrizza</title>' > "$WORK/image/html/index.html"
 cat > "$WORK/image/Dockerfile" <<EOF

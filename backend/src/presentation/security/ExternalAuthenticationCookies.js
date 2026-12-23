@@ -2,26 +2,27 @@
 
 const crypto = require('node:crypto');
 
+const { PURPOSES, deriveKey } = require('./crypto/secretKeys');
+
 const FLOW_COOKIE = 'laprizza_google_flow';
 const PENDING_COOKIE = 'laprizza_google_registration';
 const FLOW_DURATION_MS = 10 * 60 * 1000;
 
+// SEC-04: AES-256-GCM with a 96-bit IV and a full 128-bit tag. The tag length is
+// fixed on both sides so a truncated tag can never be accepted.
+const IV_LENGTH = 12;
+const AUTH_TAG_LENGTH = 16;
+
+// SEC-03: a key of its own, derived from JWT_SECRET with HKDF.
 function flowKey() {
-    const secret = process.env.JWT_SECRET;
-
-    if (!secret) {
-        throw new Error('JWT_SECRET não configurado.');
-    }
-
-    return crypto
-        .createHash('sha256')
-        .update(`laprizza-oidc-flow:${secret}`)
-        .digest();
+    return deriveKey(PURPOSES.OIDC_FLOW_COOKIE);
 }
 
 function seal(data) {
-    const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv('aes-256-gcm', flowKey(), iv);
+    const iv = crypto.randomBytes(IV_LENGTH);
+    const cipher = crypto.createCipheriv('aes-256-gcm', flowKey(), iv, {
+        authTagLength: AUTH_TAG_LENGTH
+    });
 
     const encrypted = Buffer.concat([
         cipher.update(JSON.stringify(data), 'utf8'),
@@ -34,15 +35,22 @@ function seal(data) {
 function unseal(value) {
     const bytes = Buffer.from(value, 'base64url');
 
-    if (bytes.length < 29) {
+    const headerLength = IV_LENGTH + AUTH_TAG_LENGTH;
+
+    if (bytes.length <= headerLength) {
         throw new Error('Fluxo OAuth inválido.');
     }
 
-    const decipher = crypto.createDecipheriv('aes-256-gcm', flowKey(), bytes.subarray(0, 12));
-    decipher.setAuthTag(bytes.subarray(12, 28));
+    const decipher = crypto.createDecipheriv(
+        'aes-256-gcm',
+        flowKey(),
+        bytes.subarray(0, IV_LENGTH),
+        { authTagLength: AUTH_TAG_LENGTH }
+    );
+    decipher.setAuthTag(bytes.subarray(IV_LENGTH, headerLength));
 
     return JSON.parse(
-        Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8')
+        Buffer.concat([decipher.update(bytes.subarray(headerLength)), decipher.final()]).toString('utf8')
     );
 }
 

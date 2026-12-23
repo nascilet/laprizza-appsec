@@ -13,7 +13,7 @@
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/../.."
-BASE_IMAGE="${SYS12_TEST_BASE_IMAGE:-nginxinc/nginx-unprivileged:1.27-alpine}"
+BASE_IMAGE="${SYS12_TEST_BASE_IMAGE:-nginxinc/nginx-unprivileged:1.31.7-alpine}"
 P=lpz-sys12-test
 NET=$P-net IMAGE=$P-image PROXY=$P-proxy SPA1=$P-spa1 SPA2=$P-spa2 SPA3=$P-spa3 SPA4=$P-spa4
 BACKEND=$P-backend CLIENT=$P-client
@@ -63,7 +63,7 @@ client_results() { docker wait "$CLIENT" >/dev/null; docker logs "$CLIENT"; dock
 echo "== Preparing the isolated environment"
 mkdir -p "$WORK/image/html" "$WORK/network" "$WORK/proxy-conf"
 cp frontend/nginx.conf "$WORK/image/default.conf"
-cp infra/proxy/nginx/proxy.conf infra/proxy/nginx/start-proxy.sh "$WORK/proxy-conf/"
+cp infra/proxy/nginx/proxy.conf infra/proxy/nginx/spa-security-headers.conf infra/proxy/nginx/start-proxy.sh "$WORK/proxy-conf/"
 echo '<!doctype html><title>LaPrizza</title><app-root></app-root>' > "$WORK/image/html/index.html"
 cat > "$WORK/image/Dockerfile" <<EOF
 FROM $BASE_IMAGE

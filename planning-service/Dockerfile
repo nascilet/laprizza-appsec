@@ -2,6 +2,11 @@
 # Same SWI-Prolog version as the CI tests.
 FROM swipl:10.0.2
 
+# SEC-09: OS packages at their latest Debian security fixes.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY src ./src
