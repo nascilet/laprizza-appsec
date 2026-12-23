@@ -112,13 +112,18 @@ def reimport(args, path, scan_type, title):
 
 
 def summary(result):
-    stats = (result.get("statistics") or {}).get("delta") or {}
+    """Changes of a re-import (delta), or the totals of a test's first import."""
+    statistics = result.get("statistics") or {}
+    delta = statistics.get("delta") or {}
     parts = []
     for change in ("created", "closed", "reactivated", "untouched"):
-        total = (stats.get(change) or {}).get("total", {}).get("total")
+        total = ((delta.get(change) or {}).get("total") or {}).get("total")
         if total:
             parts.append(f"{total} {change}")
-    return ", ".join(parts) or "no changes"
+    if not delta:
+        active = ((statistics.get("after") or {}).get("total") or {}).get("active", 0)
+        parts.append(f"first import, {active} active")
+    return ", ".join(parts) or "no findings"
 
 
 def main():

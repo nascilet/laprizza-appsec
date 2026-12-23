@@ -45,7 +45,9 @@ cp "$ROOT/security/dast/zap-rules.tsv" "$WORK/zap-rules.tsv"
 
 # 3. Active scan with the session in every request. Two threads and a 100 ms delay keep
 #    the scanner under the proxy's rate limit (20 r/s per client): throttled answers
-#    would hide the application's real responses and produce false positives.
+#    would hide the application's real responses and produce false positives. Each rule
+#    gets at most 5 minutes and the whole active scan 45, so the pipeline stays bounded;
+#    rules for technologies the stack does not use are disabled in zap-rules.tsv.
 set +e
 docker run --rm --network host \
 	-v "$WORK":/zap/wrk:rw,Z \
@@ -53,6 +55,7 @@ docker run --rm --network host \
 	-t /zap/wrk/openapi.json -f openapi \
 	-c zap-rules.tsv -J api-scan.json -x api-scan.xml -r api-scan.html -I -T 60 \
 	-z "-config scanner.threadPerHost=2 -config scanner.delayInMs=100 \
+		-config scanner.maxRuleDurationInMins=5 -config scanner.maxScanDurationInMins=45 \
 		-config replacer.full_list(0).description=session \
 		-config replacer.full_list(0).enabled=true \
 		-config replacer.full_list(0).matchtype=REQ_HEADER \

@@ -19,7 +19,7 @@
 40012	FAIL	Cross Site Scripting (Reflected)
 40014	FAIL	Cross Site Scripting (Persistent)
 40018	FAIL	SQL Injection
-40033	FAIL	NoSQL Injection - MongoDB
+40033	FAIL	NoSQL Injection - MongoDB (alpha rule, used when installed; also covered by pentest PT-12)
 90019	FAIL	Server Side Code Injection
 90020	FAIL	Remote OS Command Injection
 40003	FAIL	CRLF Injection
@@ -30,3 +30,22 @@
 # Information disclosure
 10023	FAIL	Information Disclosure - Debug Error Messages
 90022	FAIL	Application Error Disclosure
+# Active scan policy tuned to the stack (Node.js, Express, MongoDB, Nginx, HTTP inside
+# the allowlisted network): rules for technologies LaPrizza does not use are disabled
+# (IGNORE), so the scan spends its time on what can exist here.
+40019	IGNORE	SQL Injection - MySQL time based: no SQL database (MongoDB)
+40020	IGNORE	SQL Injection - Hypersonic time based: no SQL database (MongoDB)
+40021	IGNORE	SQL Injection - Oracle time based: no SQL database (MongoDB)
+40022	IGNORE	SQL Injection - PostgreSQL time based: no SQL database (MongoDB)
+40027	IGNORE	SQL Injection - MsSQL time based: no SQL database (MongoDB)
+10045	IGNORE	Source code disclosure /WEB-INF: Java servlet containers only
+40043	IGNORE	Log4Shell: Java only
+40042	IGNORE	Spring Actuator: Java/Spring only
+20017	IGNORE	Source code disclosure CVE-2012-1823: PHP-CGI only
+20018	IGNORE	Remote code execution CVE-2012-1823: PHP-CGI only
+40028	IGNORE	ELMAH information leak: ASP.NET only
+40029	IGNORE	Trace.axd information leak: ASP.NET only
+90026	IGNORE	SOAP action spoofing: no SOAP services
+90029	IGNORE	SOAP XML injection: no SOAP services
+10048	IGNORE	Shellshock: no CGI scripts
+20015	IGNORE	Heartbleed: TLS is terminated in front of the stack (scan is HTTP)
