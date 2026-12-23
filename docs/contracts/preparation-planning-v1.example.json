@@ -1,0 +1,616 @@
+{
+  "$comment": "Synthetic example of laprizza.preparation-planning/v1 (WEB11). Shared by the back end, the AI planning service and the kitchen viewer documentation. Identifiers are synthetic; times are integer seconds from planOrigin.",
+  "input": {
+    "contractVersion": "laprizza.preparation-planning/v1",
+    "snapshotId": "PIS-3f6c1a52-8d1e-4b7a-9c20-5e8f0d4b7a11",
+    "capturedAt": "2026-12-09T19:30:00+00:00",
+    "planOrigin": "2026-12-09T19:30:00+00:00",
+    "timeUnit": "SECONDS",
+    "horizon": {
+      "fromOffsetS": 0,
+      "toOffsetS": 1800
+    },
+    "simulation": false,
+    "kitchenConfiguration": {
+      "code": "laprizza-kitchen-conf-a",
+      "revision": 3
+    },
+    "resources": [
+      {
+        "id": "employee-1",
+        "type": "ASSEMBLY_EMPLOYEE",
+        "capacity": 1
+      },
+      {
+        "id": "employee-2",
+        "type": "ASSEMBLY_EMPLOYEE",
+        "capacity": 1
+      },
+      {
+        "id": "oven-1",
+        "type": "OVEN",
+        "capacity": 3
+      },
+      {
+        "id": "oven-2",
+        "type": "OVEN",
+        "capacity": 2
+      }
+    ],
+    "blockingIntervals": [
+      {
+        "changeId": "RAC-7b2e9f40-1c3d-4e5f-8a6b-0c1d2e3f4a5b",
+        "resourceId": "oven-1",
+        "unavailableSlots": 2,
+        "startOffsetS": 0,
+        "endOffsetS": 120,
+        "reason": "Cleaning two oven slots"
+      }
+    ],
+    "timingRules": {
+      "version": "TR-001",
+      "assembly": {
+        "doughBaseSeconds": 20,
+        "doughPerUnitSeconds": 5,
+        "sauceBaseSeconds": 10,
+        "saucePerDoughUnitSeconds": 3,
+        "perToppingOrCheeseEntrySeconds": 3
+      },
+      "cooking": {
+        "firstDoughUnitSeconds": 60,
+        "perAdditionalDoughUnitSeconds": 10,
+        "perToppingEntrySeconds": 5
+      },
+      "componentTypeRoles": {
+        "BASE_DOUGH": "DOUGH",
+        "BASE_SAUCE": "SAUCE",
+        "CHEESE": "CHEESE",
+        "TOPPING": "TOPPING"
+      },
+      "activities": [
+        {
+          "code": "ASSEMBLY",
+          "resourceType": "ASSEMBLY_EMPLOYEE",
+          "dependsOn": []
+        },
+        {
+          "code": "COOKING",
+          "resourceType": "OVEN",
+          "dependsOn": [
+            "ASSEMBLY"
+          ]
+        }
+      ]
+    },
+    "groups": [
+      {
+        "groupId": "ORD-000101",
+        "kind": "TABLE_SERVICE",
+        "markerCode": "M07",
+        "markerAssignment": "ACTIVE",
+        "clientKind": "ACCOUNT",
+        "simulation": false,
+        "confirmedAt": "2026-12-09T19:28:00+00:00",
+        "confirmedOffsetS": -120,
+        "workItems": [
+          {
+            "workItemId": "ORD-000101-01",
+            "acceptanceSequence": 41,
+            "releaseOffsetS": -120,
+            "status": "PENDING",
+            "pizza": {
+              "kind": "PREDEFINED",
+              "name": "Margherita",
+              "pizzaSizeCode": "MEDIUM",
+              "doughUnits": 2,
+              "components": [
+                {
+                  "productId": "PRD-DOUGH",
+                  "pizzaComponentTypeCode": "BASE_DOUGH",
+                  "isAggregate": true
+                },
+                {
+                  "productId": "PRD-TOMATO-SAUCE",
+                  "pizzaComponentTypeCode": "BASE_SAUCE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-MOZZARELLA",
+                  "pizzaComponentTypeCode": "CHEESE",
+                  "isAggregate": false
+                }
+              ]
+            },
+            "execution": null
+          },
+          {
+            "workItemId": "ORD-000101-02",
+            "acceptanceSequence": 42,
+            "releaseOffsetS": -120,
+            "status": "PENDING",
+            "pizza": {
+              "kind": "PREDEFINED",
+              "name": "Pepperoni",
+              "pizzaSizeCode": "MEDIUM",
+              "doughUnits": 2,
+              "components": [
+                {
+                  "productId": "PRD-DOUGH",
+                  "pizzaComponentTypeCode": "BASE_DOUGH",
+                  "isAggregate": true
+                },
+                {
+                  "productId": "PRD-TOMATO-SAUCE",
+                  "pizzaComponentTypeCode": "BASE_SAUCE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-MOZZARELLA",
+                  "pizzaComponentTypeCode": "CHEESE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-PEPPERONI",
+                  "pizzaComponentTypeCode": "TOPPING",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-OREGANO",
+                  "pizzaComponentTypeCode": "TOPPING",
+                  "isAggregate": false
+                }
+              ]
+            },
+            "execution": null
+          },
+          {
+            "workItemId": "ORD-000101-03",
+            "acceptanceSequence": 43,
+            "releaseOffsetS": -120,
+            "status": "PENDING",
+            "pizza": {
+              "kind": "PREDEFINED",
+              "name": "Pepperoni",
+              "pizzaSizeCode": "LARGE",
+              "doughUnits": 3,
+              "components": [
+                {
+                  "productId": "PRD-DOUGH",
+                  "pizzaComponentTypeCode": "BASE_DOUGH",
+                  "isAggregate": true
+                },
+                {
+                  "productId": "PRD-TOMATO-SAUCE",
+                  "pizzaComponentTypeCode": "BASE_SAUCE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-MOZZARELLA",
+                  "pizzaComponentTypeCode": "CHEESE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-PEPPERONI",
+                  "pizzaComponentTypeCode": "TOPPING",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-OREGANO",
+                  "pizzaComponentTypeCode": "TOPPING",
+                  "isAggregate": false
+                }
+              ]
+            },
+            "execution": null
+          }
+        ]
+      },
+      {
+        "groupId": "ORD-000102",
+        "kind": "TABLE_SERVICE",
+        "markerCode": "M12",
+        "markerAssignment": "ACTIVE",
+        "clientKind": "ACCOUNT",
+        "simulation": false,
+        "confirmedAt": "2026-12-09T19:29:00+00:00",
+        "confirmedOffsetS": -60,
+        "workItems": [
+          {
+            "workItemId": "ORD-000102-01",
+            "acceptanceSequence": 44,
+            "releaseOffsetS": -60,
+            "status": "PENDING",
+            "pizza": {
+              "kind": "PREDEFINED",
+              "name": "Margherita",
+              "pizzaSizeCode": "SMALL",
+              "doughUnits": 1,
+              "components": [
+                {
+                  "productId": "PRD-DOUGH",
+                  "pizzaComponentTypeCode": "BASE_DOUGH",
+                  "isAggregate": true
+                },
+                {
+                  "productId": "PRD-TOMATO-SAUCE",
+                  "pizzaComponentTypeCode": "BASE_SAUCE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-MOZZARELLA",
+                  "pizzaComponentTypeCode": "CHEESE",
+                  "isAggregate": false
+                }
+              ]
+            },
+            "execution": null
+          },
+          {
+            "workItemId": "ORD-000102-02",
+            "acceptanceSequence": 45,
+            "releaseOffsetS": -60,
+            "status": "PENDING",
+            "pizza": {
+              "kind": "PERSONALIZED",
+              "name": "Personalized",
+              "pizzaSizeCode": "MEDIUM",
+              "doughUnits": 2,
+              "components": [
+                {
+                  "productId": "PRD-DOUGH",
+                  "pizzaComponentTypeCode": "BASE_DOUGH",
+                  "isAggregate": true
+                },
+                {
+                  "productId": "PRD-TOMATO-SAUCE",
+                  "pizzaComponentTypeCode": "BASE_SAUCE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-MOZZARELLA",
+                  "pizzaComponentTypeCode": "CHEESE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-MUSHROOM",
+                  "pizzaComponentTypeCode": "TOPPING",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-HAM",
+                  "pizzaComponentTypeCode": "TOPPING",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-OLIVES",
+                  "pizzaComponentTypeCode": "TOPPING",
+                  "isAggregate": false
+                }
+              ]
+            },
+            "execution": null
+          }
+        ]
+      },
+      {
+        "groupId": "ORD-000103",
+        "kind": "TABLE_SERVICE",
+        "markerCode": "M03",
+        "markerAssignment": "ACTIVE",
+        "clientKind": "GUEST",
+        "simulation": false,
+        "confirmedAt": "2026-12-09T19:29:30+00:00",
+        "confirmedOffsetS": -30,
+        "workItems": [
+          {
+            "workItemId": "ORD-000103-01",
+            "acceptanceSequence": 46,
+            "releaseOffsetS": -30,
+            "status": "PENDING",
+            "pizza": {
+              "kind": "PREDEFINED",
+              "name": "Funghi",
+              "pizzaSizeCode": "SMALL",
+              "doughUnits": 1,
+              "components": [
+                {
+                  "productId": "PRD-DOUGH",
+                  "pizzaComponentTypeCode": "BASE_DOUGH",
+                  "isAggregate": true
+                },
+                {
+                  "productId": "PRD-TOMATO-SAUCE",
+                  "pizzaComponentTypeCode": "BASE_SAUCE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-MOZZARELLA",
+                  "pizzaComponentTypeCode": "CHEESE",
+                  "isAggregate": false
+                },
+                {
+                  "productId": "PRD-MUSHROOM",
+                  "pizzaComponentTypeCode": "TOPPING",
+                  "isAggregate": false
+                }
+              ]
+            },
+            "execution": null
+          }
+        ]
+      }
+    ]
+  },
+  "request": {
+    "contractVersion": "laprizza.preparation-planning/v1",
+    "snapshotId": "PIS-3f6c1a52-8d1e-4b7a-9c20-5e8f0d4b7a11",
+    "algorithm": {
+      "id": "EXHAUSTIVE",
+      "parameters": {}
+    },
+    "computationBudget": {
+      "maxMillis": 10000,
+      "maxItems": 8
+    }
+  },
+  "result": {
+    "contractVersion": "laprizza.preparation-planning/v1",
+    "snapshotId": "PIS-3f6c1a52-8d1e-4b7a-9c20-5e8f0d4b7a11",
+    "simulation": false,
+    "planOrigin": "2026-12-09T19:30:00+00:00",
+    "timeUnit": "SECONDS",
+    "kitchenConfiguration": {
+      "code": "laprizza-kitchen-conf-a",
+      "revision": 3
+    },
+    "timingRulesVersion": "TR-001",
+    "algorithm": {
+      "id": "EXHAUSTIVE",
+      "parameters": {},
+      "computationBudget": {
+        "maxMillis": 10000,
+        "maxItems": 8
+      },
+      "runtimeMs": 38,
+      "searchSpace": {
+        "description": "Todas as permutações das 6 pizzas por iniciar, com o decoder partilhado",
+        "sequencesTotal": 720,
+        "sequencesEvaluated": 720,
+        "complete": true
+      },
+      "optimality": "BEST_IN_SEARCH_SPACE"
+    },
+    "feasible": true,
+    "dispatchSequence": [
+      "ORD-000102-02",
+      "ORD-000103-01",
+      "ORD-000102-01",
+      "ORD-000101-02",
+      "ORD-000101-03",
+      "ORD-000101-01"
+    ],
+    "activities": [
+      {
+        "activityId": "ORD-000102-02:ASSEMBLY",
+        "workItemId": "ORD-000102-02",
+        "groupId": "ORD-000102",
+        "activity": "ASSEMBLY",
+        "resourceId": "employee-1",
+        "slot": null,
+        "startOffsetS": 2,
+        "endOffsetS": 60,
+        "durationS": 58,
+        "dependsOn": [],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000102-02:COOKING",
+        "workItemId": "ORD-000102-02",
+        "groupId": "ORD-000102",
+        "activity": "COOKING",
+        "resourceId": "oven-1",
+        "slot": 1,
+        "startOffsetS": 60,
+        "endOffsetS": 145,
+        "durationS": 85,
+        "dependsOn": [
+          "ORD-000102-02:ASSEMBLY"
+        ],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000103-01:ASSEMBLY",
+        "workItemId": "ORD-000103-01",
+        "groupId": "ORD-000103",
+        "activity": "ASSEMBLY",
+        "resourceId": "employee-2",
+        "slot": null,
+        "startOffsetS": 0,
+        "endOffsetS": 44,
+        "durationS": 44,
+        "dependsOn": [],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000103-01:COOKING",
+        "workItemId": "ORD-000103-01",
+        "groupId": "ORD-000103",
+        "activity": "COOKING",
+        "resourceId": "oven-2",
+        "slot": 1,
+        "startOffsetS": 44,
+        "endOffsetS": 109,
+        "durationS": 65,
+        "dependsOn": [
+          "ORD-000103-01:ASSEMBLY"
+        ],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000102-01:ASSEMBLY",
+        "workItemId": "ORD-000102-01",
+        "groupId": "ORD-000102",
+        "activity": "ASSEMBLY",
+        "resourceId": "employee-2",
+        "slot": null,
+        "startOffsetS": 44,
+        "endOffsetS": 85,
+        "durationS": 41,
+        "dependsOn": [],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000102-01:COOKING",
+        "workItemId": "ORD-000102-01",
+        "groupId": "ORD-000102",
+        "activity": "COOKING",
+        "resourceId": "oven-2",
+        "slot": 2,
+        "startOffsetS": 85,
+        "endOffsetS": 145,
+        "durationS": 60,
+        "dependsOn": [
+          "ORD-000102-01:ASSEMBLY"
+        ],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000101-02:ASSEMBLY",
+        "workItemId": "ORD-000101-02",
+        "groupId": "ORD-000101",
+        "activity": "ASSEMBLY",
+        "resourceId": "employee-1",
+        "slot": null,
+        "startOffsetS": 64,
+        "endOffsetS": 119,
+        "durationS": 55,
+        "dependsOn": [],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000101-02:COOKING",
+        "workItemId": "ORD-000101-02",
+        "groupId": "ORD-000101",
+        "activity": "COOKING",
+        "resourceId": "oven-2",
+        "slot": 1,
+        "startOffsetS": 158,
+        "endOffsetS": 238,
+        "durationS": 80,
+        "dependsOn": [
+          "ORD-000101-02:ASSEMBLY"
+        ],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000101-03:ASSEMBLY",
+        "workItemId": "ORD-000101-03",
+        "groupId": "ORD-000101",
+        "activity": "ASSEMBLY",
+        "resourceId": "employee-2",
+        "slot": null,
+        "startOffsetS": 85,
+        "endOffsetS": 148,
+        "durationS": 63,
+        "dependsOn": [],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000101-03:COOKING",
+        "workItemId": "ORD-000101-03",
+        "groupId": "ORD-000101",
+        "activity": "COOKING",
+        "resourceId": "oven-1",
+        "slot": 1,
+        "startOffsetS": 148,
+        "endOffsetS": 238,
+        "durationS": 90,
+        "dependsOn": [
+          "ORD-000101-03:ASSEMBLY"
+        ],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000101-01:ASSEMBLY",
+        "workItemId": "ORD-000101-01",
+        "groupId": "ORD-000101",
+        "activity": "ASSEMBLY",
+        "resourceId": "employee-1",
+        "slot": null,
+        "startOffsetS": 119,
+        "endOffsetS": 168,
+        "durationS": 49,
+        "dependsOn": [],
+        "fixed": false
+      },
+      {
+        "activityId": "ORD-000101-01:COOKING",
+        "workItemId": "ORD-000101-01",
+        "groupId": "ORD-000101",
+        "activity": "COOKING",
+        "resourceId": "oven-1",
+        "slot": 2,
+        "startOffsetS": 168,
+        "endOffsetS": 238,
+        "durationS": 70,
+        "dependsOn": [
+          "ORD-000101-01:ASSEMBLY"
+        ],
+        "fixed": false
+      }
+    ],
+    "tables": [
+      {
+        "groupId": "ORD-000101",
+        "markerCode": "M07",
+        "pizzaCount": 3,
+        "confirmedOffsetS": -120,
+        "firstReadyOffsetS": 238,
+        "lastReadyOffsetS": 238,
+        "waitingS": 358,
+        "readinessGapS": 0,
+        "completesAfterHorizon": false
+      },
+      {
+        "groupId": "ORD-000102",
+        "markerCode": "M12",
+        "pizzaCount": 2,
+        "confirmedOffsetS": -60,
+        "firstReadyOffsetS": 145,
+        "lastReadyOffsetS": 145,
+        "waitingS": 205,
+        "readinessGapS": 0,
+        "completesAfterHorizon": false
+      },
+      {
+        "groupId": "ORD-000103",
+        "markerCode": "M03",
+        "pizzaCount": 1,
+        "confirmedOffsetS": -30,
+        "firstReadyOffsetS": 109,
+        "lastReadyOffsetS": 109,
+        "waitingS": 139,
+        "readinessGapS": 0,
+        "completesAfterHorizon": false
+      }
+    ],
+    "objectives": {
+      "priority": [
+        "totalTableWaitingS",
+        "totalReadinessGapS"
+      ],
+      "totalTableWaitingS": 702,
+      "totalReadinessGapS": 0,
+      "makespanS": 238
+    },
+    "diagnostics": [
+      {
+        "code": "RESOURCE_PARTIALLY_BLOCKED",
+        "severity": "INFO",
+        "message": "Os slots 2 e 3 de oven-1 estão indisponíveis entre os offsets 0 e 120.",
+        "resourceId": "oven-1"
+      }
+    ],
+    "blockedWorkItems": []
+  }
+}

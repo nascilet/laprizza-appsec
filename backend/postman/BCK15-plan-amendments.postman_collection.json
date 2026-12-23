@@ -1,0 +1,725 @@
+{
+  "info": {
+    "name": "BCK15 - Amend Plans and Identify Missing Work",
+    "description": "API tests for BCK15 (#209, ADR-0035). Lists the missing work, activates a plan after previewing its impact, revises the Active plan with the back end's own baseline, and confirms the revision with the superseded plans and a reason. It checks the refusals (unconfirmed supersession, missing reason, revision of a plan that is not Active, a client baseline) and the access of Restaurant Staff. It changes the Active preparation plan of the environment.\n\nPrerequisites: the planning service running, an active kitchen configuration with resources and active timing rules (run BCK13 first). Pending pizzas are optional.\n\nA preview made stale by another activation, started work and the old/new values of a reassigned pizza are covered by backend/test/Planning/api/PlanAmendments.api.test.js.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- managerEmail/managerPassword, staffEmail/staffPassword",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Manager",
+      "item": [
+        {
+          "name": "Log in as manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Missing work",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('unfinished pizzas only', () => { const items = pm.response.json(); pm.expect(items).to.be.an('array'); items.forEach((item) => pm.expect(item.status).to.be.oneOf(['PENDING', 'IN_PROGRESS'])); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/missing-work"
+          }
+        },
+        {
+          "name": "Request a schedule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('currentPlanId', pm.response.json().planId);",
+                  "pm.collectionVariables.set('currentVersion', pm.response.json().version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/schedules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizonSeconds\": 3600,\n  \"algorithm\": { \"id\": \"BASELINE\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "A Proposed plan cannot be revised",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 PLAN_NOT_ACTIVE', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('PLAN_NOT_ACTIVE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{currentPlanId}}/revisions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizonSeconds\": 3600,\n  \"algorithm\": { \"id\": \"BASELINE\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Save it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('currentVersion', pm.response.json().version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{currentPlanId}}/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{currentVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Preview its impact",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const impact = pm.response.json();",
+                  "pm.test('nothing blocks it', () => { pm.expect(impact.blockers).to.eql([]); pm.expect(impact.changes).to.be.an('array'); });",
+                  "pm.collectionVariables.set('supersedesJson', JSON.stringify(impact.supersedes.map((plan) => plan.planId)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{currentPlanId}}/impact"
+          }
+        },
+        {
+          "name": "Activate it, confirming what it supersedes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('Active', () => pm.expect(pm.response.json().status).to.eql('ACTIVE'));",
+                  "pm.collectionVariables.set('plannedJson', JSON.stringify([...new Set(pm.response.json().result.activities.map((activity) => activity.workItemId))]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{currentPlanId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{currentVersion}},\n  \"supersedes\": {{supersedesJson}},\n  \"reason\": \"Postman BCK15\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Its pizzas are no longer missing work",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('none of the planned pizzas is listed', () => { const planned = JSON.parse(pm.collectionVariables.get('plannedJson')); pm.response.json().forEach((item) => pm.expect(planned).to.not.include(item.workItemId)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/missing-work"
+          }
+        },
+        {
+          "name": "A revision cannot bring its own baseline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{currentPlanId}}/revisions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"algorithm\": { \"id\": \"BASELINE\" },\n  \"baseline\": { \"snapshotId\": \"PIS-00000000-0000-4000-8000-000000000000\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Revise the Active plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const revision = pm.response.json();",
+                  "pm.test('Proposed revision of the Active plan', () => { pm.expect(revision.status).to.eql('PROPOSED'); pm.expect(revision.revisionOf).to.eql(pm.collectionVariables.get('currentPlanId')); pm.expect(revision.baselineSnapshotId).to.match(/^PIS-/); pm.expect(revision.result.revision).to.be.an('object'); });",
+                  "pm.collectionVariables.set('revisionPlanId', revision.planId);",
+                  "pm.collectionVariables.set('revisionVersion', revision.version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{currentPlanId}}/revisions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizonSeconds\": 3600,\n  \"algorithm\": { \"id\": \"BASELINE\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Save the revision",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('revisionVersion', pm.response.json().version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{revisionPlanId}}/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{revisionVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Preview the revision: it supersedes the Active plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const impact = pm.response.json();",
+                  "pm.test('names the Active plan and shows old/new values', () => { pm.expect(impact.revisionOf).to.eql(pm.collectionVariables.get('currentPlanId')); pm.expect(impact.supersedes.map((plan) => plan.planId)).to.eql([pm.collectionVariables.get('currentPlanId')]); pm.expect(impact.blockers).to.eql([]); impact.changes.forEach((change) => pm.expect(change.change).to.be.oneOf(['ADDED', 'REMOVED', 'REASSIGNED', 'RESCHEDULED'])); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{revisionPlanId}}/impact"
+          }
+        },
+        {
+          "name": "Activating without confirmation is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 SUPERSESSION_NOT_CONFIRMED', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('SUPERSESSION_NOT_CONFIRMED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{revisionPlanId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{revisionVersion}},\n  \"reason\": \"Postman BCK15\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Activating without a reason is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{revisionPlanId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{revisionVersion}},\n  \"supersedes\": [\"{{currentPlanId}}\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirm the revision with a reason",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json();",
+                  "pm.test('amendment with author, time, reason and superseded plan', () => { pm.expect(plan.status).to.eql('ACTIVE'); pm.expect(plan.activatedBy).to.be.a('string'); pm.expect(plan.activatedAt).to.be.a('string'); pm.expect(plan.amendment.reason).to.eql('Forno 2 avariado'); pm.expect(plan.amendment.supersedes).to.eql([pm.collectionVariables.get('currentPlanId')]); pm.expect(plan.amendment.changes).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{revisionPlanId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{revisionVersion}},\n  \"supersedes\": [\"{{currentPlanId}}\"],\n  \"reason\": \"Forno 2 avariado\"\n}"
+            }
+          }
+        },
+        {
+          "name": "The revised plan is kept as Superseded",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('Superseded by the revision', () => { const plan = pm.response.json(); pm.expect(plan.status).to.eql('SUPERSEDED'); pm.expect(plan.supersededBy).to.eql(pm.collectionVariables.get('revisionPlanId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{currentPlanId}}"
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "item": [
+        {
+          "name": "Log in as staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Staff cannot see missing work",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/missing-work"
+          }
+        },
+        {
+          "name": "Staff cannot preview an impact",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{revisionPlanId}}/impact"
+          }
+        },
+        {
+          "name": "Staff cannot revise plans",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{revisionPlanId}}/revisions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizonSeconds\": 3600,\n  \"algorithm\": { \"id\": \"BASELINE\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Without a session missing work is not readable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/missing-work"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "currentPlanId",
+      "value": ""
+    },
+    {
+      "key": "currentVersion",
+      "value": ""
+    },
+    {
+      "key": "supersedesJson",
+      "value": ""
+    },
+    {
+      "key": "plannedJson",
+      "value": ""
+    },
+    {
+      "key": "revisionPlanId",
+      "value": ""
+    },
+    {
+      "key": "revisionVersion",
+      "value": ""
+    }
+  ]
+}

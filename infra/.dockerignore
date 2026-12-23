@@ -1,0 +1,6 @@
+# Only the Compose file and the entry proxy configuration (SYS12) go into the
+# deployment bundle (never .env)
+*
+!docker-compose.yml
+!proxy/nginx/proxy.conf
+!proxy/nginx/start-proxy.sh

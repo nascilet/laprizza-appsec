@@ -1,0 +1,364 @@
+{
+  "info": {
+    "name": "WEB11 - Planning Data and Viewer Timeline Integration",
+    "description": "API tests for the back-end part of WEB11 (#210, ADR-0036). Requests a plan, reads the input snapshot of the plan with the Manager session (never the planning service token) and checks the contract values the SPA timeline relies on: contract version, seconds from one plan origin, positive durations equal to end minus start, and the objective priority. It checks the refusals and the access of Restaurant Staff.\n\nPrerequisites: the planning service running, an active kitchen configuration with resources and active timing rules (run BCK13 first). Pending pizzas are optional.\n\nThe playback check, the timeline and the clock run in the SPA and are covered by the frontend unit tests (frontend/src/app/features/preparation-planning).\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- managerEmail/managerPassword, staffEmail/staffPassword",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "planId",
+      "value": ""
+    },
+    {
+      "key": "snapshotId",
+      "value": ""
+    },
+    {
+      "key": "planOrigin",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Manager",
+      "item": [
+        {
+          "name": "Log in as manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Request a schedule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('planId', body.planId);",
+                  "pm.collectionVariables.set('snapshotId', body.result.snapshotId);",
+                  "pm.collectionVariables.set('planOrigin', body.result.planOrigin);",
+                  "pm.test('contract v1 in seconds from one origin', () => {",
+                  "  pm.expect(body.result.contractVersion).to.eql('laprizza.preparation-planning/v1');",
+                  "  pm.expect(body.result.timeUnit).to.eql('SECONDS');",
+                  "  pm.expect(body.result.planOrigin).to.match(/([zZ]|[+-]\\d{2}:\\d{2})$/);",
+                  "});",
+                  "pm.test('every activity has a positive duration equal to end minus start', () => {",
+                  "  body.result.activities.forEach((a) => {",
+                  "    pm.expect(a.durationS > 0).to.eql(true);",
+                  "    pm.expect(a.endOffsetS - a.startOffsetS).to.eql(a.durationS);",
+                  "  });",
+                  "});",
+                  "pm.test('objectives in lexicographic priority', () => pm.expect(body.result.objectives.priority).to.eql(['totalTableWaitingS', 'totalReadinessGapS']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/schedules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizonSeconds\": 3600,\n  \"algorithm\": { \"id\": \"BASELINE\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Read the inputs of the plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('same snapshot and origin as the result', () => {",
+                  "  pm.expect(body.snapshotId).to.eql(pm.collectionVariables.get('snapshotId'));",
+                  "  pm.expect(body.planOrigin).to.eql(pm.collectionVariables.get('planOrigin'));",
+                  "});",
+                  "pm.test('resources, groups, blocking intervals and timing rules', () => {",
+                  "  pm.expect(Array.isArray(body.resources) && body.resources.length > 0).to.eql(true);",
+                  "  pm.expect(Array.isArray(body.groups)).to.eql(true);",
+                  "  pm.expect(Array.isArray(body.blockingIntervals)).to.eql(true);",
+                  "  pm.expect(body.timingRules.version).to.be.a('string');",
+                  "});",
+                  "pm.test('no customer data', () => pm.expect(/email|phone|customerName/i.test(JSON.stringify(body))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{planId}}/inputs"
+          }
+        },
+        {
+          "name": "The active kitchen revision",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('code and revision', () => { pm.expect(pm.response.json().code).to.be.a('string'); pm.expect(pm.response.json().revision).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/kitchen-configurations/active"
+          }
+        },
+        {
+          "name": "An unknown plan has no inputs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/PLN-00000000-0000-4000-8000-000000000000/inputs"
+          }
+        },
+        {
+          "name": "A malformed plan id is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/not-a-plan/inputs"
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "item": [
+        {
+          "name": "Log in as staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Staff cannot read plan inputs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{planId}}/inputs"
+          }
+        },
+        {
+          "name": "Staff logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Without a session plan inputs are not readable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{planId}}/inputs"
+          }
+        }
+      ]
+    }
+  ]
+}

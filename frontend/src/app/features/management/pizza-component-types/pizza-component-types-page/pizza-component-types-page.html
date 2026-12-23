@@ -1,0 +1,239 @@
+<section class="management-page">
+  <span class="eyebrow">{{ 'management.products.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.pizzaComponentTypes' | transloco }}</h1>
+
+  <p class="intro">{{ 'management.componentTypes.pageDescription' | transloco }}</p>
+
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="layers" /></span>
+      <h2>{{ 'management.componentTypes.newTitle' | transloco }}</h2>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="type-name">{{ 'management.common.name' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+        <input
+          #nameInput
+          id="type-name"
+          type="text"
+          formControlName="name"
+          [placeholder]="'management.componentTypes.namePlaceholder' | transloco"
+          [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched"
+          aria-describedby="type-name-error"
+        />
+        <app-field-error [control]="form.controls.name" errorId="type-name-error" />
+      </div>
+
+      <div>
+        <label for="type-order">{{ 'management.componentTypes.assemblyOrder' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+        <input
+          id="type-order"
+          type="number"
+          min="1"
+          step="1"
+          formControlName="assemblyOrder"
+          [placeholder]="'management.componentTypes.assemblyOrderPlaceholder' | transloco"
+          [attr.aria-invalid]="form.controls.assemblyOrder.invalid && form.controls.assemblyOrder.touched"
+          aria-describedby="type-order-error"
+        />
+        <app-field-error [control]="form.controls.assemblyOrder" errorId="type-order-error" />
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="type-min">{{ 'management.componentTypes.minComponents' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+        <input
+          id="type-min"
+          type="number"
+          min="0"
+          step="1"
+          formControlName="minComponents"
+          [attr.aria-invalid]="form.controls.minComponents.invalid && form.controls.minComponents.touched"
+          aria-describedby="type-min-error"
+        />
+        <app-field-error [control]="form.controls.minComponents" errorId="type-min-error" />
+      </div>
+
+      <div>
+        <label for="type-max">{{ 'management.componentTypes.maxComponents' | transloco }}</label>
+        <input
+          id="type-max"
+          type="number"
+          min="0"
+          step="1"
+          formControlName="maxComponents"
+          aria-describedby="type-max-error"
+        />
+        <app-field-error [control]="form.controls.maxComponents" errorId="type-max-error" />
+
+        <label class="checkbox spaced">
+          <input type="checkbox" formControlName="unbounded" />
+          {{ 'management.componentTypes.unbounded' | transloco }}
+        </label>
+      </div>
+    </div>
+
+    @if (form.hasError('minAboveMax') && form.touched) {
+      <p class="form-error" role="alert">{{ 'management.componentTypes.minAboveMax' | transloco }}</p>
+    }
+
+    @if (saveErrorKey()) {
+      <p class="form-error" role="alert">{{ saveErrorKey() | transloco }}</p>
+    }
+
+    <div class="form-footer">
+      <button type="button" class="secondary" [disabled]="saving()" (click)="clearForm()">
+        {{ 'management.common.clear' | transloco }}
+      </button>
+
+      <button type="submit" class="primary" [disabled]="saving()">
+        {{ (saving() ? 'management.common.saving' : 'management.componentTypes.create') | transloco }}
+      </button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="list" /></span>
+
+      <div>
+        <h2>{{ 'management.componentTypes.listTitle' | transloco }}</h2>
+        <p class="card-subtitle">{{ 'management.componentTypes.listHint' | transloco }}</p>
+      </div>
+
+      <form class="toolbar" [formGroup]="searchForm" (ngSubmit)="load()" role="search" novalidate>
+        <div class="search-field">
+          <label for="type-search" class="visually-hidden">{{ 'management.products.searchName' | transloco }}</label>
+          <app-icon name="search" />
+          <input
+            id="type-search"
+            type="search"
+            formControlName="name"
+            [placeholder]="'management.common.searchPlaceholder' | transloco"
+          />
+        </div>
+
+        <button type="submit" class="visually-hidden">{{ 'management.products.searchAction' | transloco }}</button>
+
+        @if (searchedTerm()) {
+          <button type="button" class="link" (click)="clearSearch()">{{ 'management.products.clearFilters' | transloco }}</button>
+        }
+      </form>
+    </div>
+
+    @if (loading()) {
+      <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+      <div class="state" role="alert">
+        <p>{{ loadErrorKey() | transloco }}</p>
+        <button type="button" class="secondary" (click)="load()">{{ 'feedback.retry' | transloco }}</button>
+      </div>
+    } @else if (types().length === 0) {
+      <div class="empty-state">
+        <span class="card-icon"><app-icon name="layers" /></span>
+
+        @if (searchedTerm()) {
+          <strong>{{ 'management.common.noResults' | transloco: { term: searchedTerm() } }}</strong>
+          <button type="button" class="secondary" (click)="clearSearch()">{{ 'management.products.clearFilters' | transloco }}</button>
+        } @else {
+          <strong>{{ 'management.componentTypes.emptyTitle' | transloco }}</strong>
+          <p>{{ 'management.componentTypes.empty' | transloco }}</p>
+          <button type="button" class="primary" (click)="focusForm()">{{ 'management.componentTypes.create' | transloco }}</button>
+        }
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <caption class="visually-hidden">{{ 'management.componentTypes.listTitle' | transloco }}</caption>
+
+          <thead>
+          <tr>
+            <th scope="col">{{ 'management.componentTypes.assemblyOrder' | transloco }}</th>
+            <th scope="col">{{ 'management.common.name' | transloco }}</th>
+            <th scope="col">{{ 'management.componentTypes.minComponents' | transloco }}</th>
+            <th scope="col">{{ 'management.componentTypes.maxComponents' | transloco }}</th>
+            <th scope="col" class="actions-column">{{ 'management.products.actions' | transloco }}</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (type of types(); track type.code) {
+              @if (editing()?.code === type.code) {
+                <!-- Edited in its own row: Enter saves, Escape cancels -->
+                <tr class="selected editing-row" (keydown.escape)="cancelEdit()">
+                  <td class="narrow-cell">
+                    <label class="visually-hidden" [for]="'edit-order-' + type.code">{{ 'management.componentTypes.assemblyOrder' | transloco }}</label>
+                    <input [id]="'edit-order-' + type.code" type="number" min="1" step="1"
+                           [formControl]="editForm.controls.assemblyOrder"
+                           [attr.aria-invalid]="editForm.controls.assemblyOrder.invalid && editForm.controls.assemblyOrder.touched"
+                           (keydown.enter)="saveEdit()" />
+                  </td>
+                  <td>
+                    <label class="visually-hidden" [for]="'edit-name-' + type.code">{{ 'management.common.name' | transloco }}</label>
+                    <input #editInput [id]="'edit-name-' + type.code" type="text"
+                           [formControl]="editForm.controls.name"
+                           [attr.aria-invalid]="editForm.controls.name.invalid && editForm.controls.name.touched"
+                           [attr.aria-describedby]="'edit-name-error-' + type.code"
+                           (keydown.enter)="saveEdit()" />
+                    <app-field-error [control]="editForm.controls.name" [errorId]="'edit-name-error-' + type.code" />
+
+                    @if (editForm.hasError('minAboveMax') && editForm.touched) {
+                      <span class="form-error" role="alert">{{ 'management.componentTypes.minAboveMax' | transloco }}</span>
+                    }
+                    @if (editErrorKey()) {
+                      <span class="form-error" role="alert">{{ editErrorKey() | transloco }}</span>
+                    }
+                  </td>
+                  <td class="narrow-cell">
+                    <label class="visually-hidden" [for]="'edit-min-' + type.code">{{ 'management.componentTypes.minComponents' | transloco }}</label>
+                    <input [id]="'edit-min-' + type.code" type="number" min="0" step="1"
+                           [formControl]="editForm.controls.minComponents"
+                           [attr.aria-invalid]="editForm.controls.minComponents.invalid && editForm.controls.minComponents.touched"
+                           (keydown.enter)="saveEdit()" />
+                  </td>
+                  <td class="narrow-cell">
+                    <label class="visually-hidden" [for]="'edit-max-' + type.code">{{ 'management.componentTypes.maxComponents' | transloco }}</label>
+                    <input [id]="'edit-max-' + type.code" type="number" min="0" step="1"
+                           [formControl]="editForm.controls.maxComponents"
+                           (keydown.enter)="saveEdit()" />
+                    <label class="checkbox">
+                      <input type="checkbox" [formControl]="editForm.controls.unbounded" />
+                      {{ 'management.componentTypes.unboundedShort' | transloco }}
+                    </label>
+                  </td>
+                  <td class="actions-column">
+                    <button type="button" class="secondary" [disabled]="updating()" (click)="cancelEdit()">
+                      {{ 'feedback.cancel' | transloco }}
+                    </button>
+                    <button type="button" class="primary" [disabled]="updating()" (click)="saveEdit()">
+                      {{ (updating() ? 'management.common.saving' : 'management.common.save') | transloco }}
+                    </button>
+                  </td>
+                </tr>
+              } @else {
+                <tr>
+                  <td><span class="badge">{{ type.assemblyOrder }}</span></td>
+                  <td><strong>{{ type.name }}</strong></td>
+                  <td>{{ type.minComponents ?? 0 }}</td>
+                  <td>{{ type.maxComponents ?? ('management.componentTypes.unboundedShort' | transloco) }}</td>
+                  <td class="actions-column">
+                    <button type="button" class="link" [disabled]="updating() || deletingId() !== null" (click)="startEdit(type)">
+                      {{ 'management.products.edit' | transloco }}
+                    </button>
+
+                    <button type="button" class="link danger" [disabled]="deletingId() !== null" (click)="delete(type)">
+                      {{ (deletingId() === type.code ? 'management.common.deleting' : 'management.common.delete') | transloco }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>

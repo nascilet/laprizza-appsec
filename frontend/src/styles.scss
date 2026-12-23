@@ -1,0 +1,42 @@
+// Colour tokens (light by default; the account area redefines them).
+@use './app/shared/styles/tokens';
+
+// Shared look of the management pages, scoped under `.management-page`
+// (see the partial for how to use it).
+@use './app/features/management/styles/management-page';
+
+/* You can add global styles to this file, and also import other style files */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  overflow-x: hidden;
+  font-family: var(--lp-font-body);
+}
+
+// Form controls do not inherit the font by default.
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+// The page opened in the customer layout grows to the footer (see
+// customer-layout.scss); the router outlet itself is an empty marker.
+.customer-main > :not(router-outlet) {
+  flex: 1 0 auto;
+}

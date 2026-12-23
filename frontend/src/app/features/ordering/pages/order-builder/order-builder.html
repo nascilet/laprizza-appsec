@@ -1,0 +1,216 @@
+<!-- WEB08: the pizza studio, opened over the order page. -->
+<section class="studio" aria-labelledby="custom-title">
+  <header class="studio-top">
+    <h2 id="custom-title">{{ 'ordering.builder.customTitle' | transloco }}</h2>
+
+    <!-- Progress: every step is shown at once; a step jumps to its choices. -->
+    <ol class="progress" [attr.aria-label]="'ordering.builder.stepsLabel' | transloco">
+      @for (item of steps(); track $index; let index = $index; let last = $last) {
+        <li>
+          <button type="button" class="progress-step" [class.done]="isStepDone(item)" (click)="scrollTo(index)">
+            <span class="number">{{ index + 1 }}</span>
+            <span class="name">{{ item.kind === 'size' ? ('ordering.size' | transloco) : item.type.name }}</span>
+          </button>
+          @if (!last) {
+            <span class="connector" aria-hidden="true"></span>
+          }
+        </li>
+      }
+    </ol>
+
+    <button type="button" class="btn-ghost close" data-testid="close-studio"
+            [attr.aria-label]="'ordering.builder.close' | transloco" (click)="closed.emit()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </header>
+
+  @switch (options().state) {
+    @case ('loading') {
+      <app-loading-indicator />
+    }
+    @case ('error') {
+      <div class="state error" role="alert">
+        <p>{{ 'ordering.builder.optionsError' | transloco }}</p>
+        <button type="button" class="btn-ghost" (click)="loadOptions()">{{ 'ordering.retry' | transloco }}</button>
+      </div>
+    }
+    @case ('ready') {
+      @let builder = $any(options()).value;
+      @if (customSize() === null) {
+        <p class="state empty">{{ 'ordering.builder.noComponents' | transloco }}</p>
+      } @else {
+        <div class="studio-grid">
+          <!-- All the choices, step by step, already on show -->
+          <div class="choices">
+            <div class="groups">
+              @for (item of steps(); track $index; let index = $index) {
+                <section class="group" [id]="uid + '-step-' + index" [class.done]="isStepDone(item)"
+                         [class.locked]="isLocked(index)"
+                         [attr.aria-labelledby]="uid + '-step-title-' + index">
+                  <h3 [id]="uid + '-step-title-' + index">
+                    <span class="badge">{{ index + 1 }}</span>
+                    @if (item.kind === 'size') {
+                      {{ 'ordering.builder.chooseSize' | transloco }}
+                    } @else {
+                      {{ 'ordering.builder.chooseType' | transloco: { type: item.type.name } }}
+                    }
+                  </h3>
+
+                  @if (item.kind === 'size') {
+                    <div class="sizes" role="group" [attr.aria-label]="'ordering.size' | transloco">
+                      @for (size of sizesFor(builder); track size.code) {
+                        @let chosen = isDecided('SIZE') && customSize() === size.code;
+                        <button type="button" class="size" [attr.data-size]="size.code"
+                                [class.selected]="chosen" [attr.aria-pressed]="chosen"
+                                (click)="chooseCustomSize(size.code)">
+                          {{ size.name }}
+                        </button>
+                      }
+                    </div>
+                  } @else {
+                    @let type = item.type;
+                    @let rule = ruleOf(type);
+                    @let locked = isLocked(index);
+                    @if (locked) {
+                      <p class="rule locked-hint" data-testid="locked-hint">
+                        {{ 'ordering.builder.chooseFirst' | transloco: { steps: lockedBy(index).join(', ') } }}
+                      </p>
+                    } @else {
+                      <p class="rule">{{ rule.key | transloco: rule.params }}</p>
+                    }
+
+                    <fieldset class="options" [disabled]="locked" [attr.aria-label]="type.name" [attr.data-type]="type.code">
+                      @if (type.minComponents === 0) {
+                        <button type="button" class="option none" data-testid="choose-none"
+                                [class.selected]="isNone(type)" [attr.aria-pressed]="isNone(type)"
+                                (click)="chooseNone(type)">
+                          <span class="none-plate" aria-hidden="true"></span>
+                          <span class="name">{{ 'ordering.builder.without' | transloco: { type: type.name } }}</span>
+                        </button>
+                      }
+                      @for (component of componentsIn(builder, customSize(), type.code); track component.id) {
+                        <button type="button" class="option component"
+                                [class.selected]="isSelected(type.code, component.id)"
+                                [attr.aria-pressed]="isSelected(type.code, component.id)"
+                                [disabled]="locked || isBlocked(type, component.id)"
+                                [attr.data-component]="component.id"
+                                (click)="toggle(type, component.id)">
+                          <app-ingredient-icon [component]="{ id: component.id, name: component.name, typeCode: type.code }" />
+                          <span class="name">{{ component.name }}</span>
+                          @if (priceIn(component); as price) {
+                            <span class="price">+{{ price.toFixed(2) }} €</span>
+                          }
+                          @if (component.allergens.length) {
+                            <span class="allergens">
+                              @for (allergen of component.allergens; track allergen.code; let last = $last) {
+                                {{ allergen | allergenName }}{{ last ? '' : ', ' }}
+                              }
+                            </span>
+                          }
+                          <span class="check" aria-hidden="true">✓</span>
+                        </button>
+                      } @empty {
+                        <p class="hint">{{ 'ordering.builder.noneInSize' | transloco }}</p>
+                      }
+                    </fieldset>
+                  }
+                </section>
+              }
+            </div>
+
+            <!-- Add: quantity, button and price, always at hand -->
+            <footer class="choices-footer">
+              @if (missingSteps().length) {
+                <p class="hint missing" data-testid="missing-steps">
+                  {{ 'ordering.builder.stillToChoose' | transloco: { steps: missingSteps().join(', ') } }}
+                </p>
+              }
+              <div class="add-row">
+                <div class="quantity" role="group" [attr.aria-label]="'ordering.quantity' | transloco">
+                  <button type="button" class="stepper-button" [disabled]="customQuantity() <= 1"
+                          [attr.aria-label]="'ordering.builder.less' | transloco" (click)="changeCustomQuantity(-1)">−</button>
+                  <input type="number" min="1" [max]="maxQuantity" [value]="customQuantity()"
+                         [attr.aria-label]="'ordering.quantity' | transloco"
+                         (change)="chooseCustomQuantity($any($event.target).value)" />
+                  <button type="button" class="stepper-button" [disabled]="customQuantity() >= maxQuantity"
+                          [attr.aria-label]="'ordering.builder.more' | transloco" (click)="changeCustomQuantity(1)">+</button>
+                </div>
+                <button type="button" class="btn-primary add" data-testid="add-custom"
+                        [disabled]="!customReady() || !draft.canAddPizzas()"
+                        (click)="addCustom()">
+                  {{ 'ordering.builder.add' | transloco }}
+                </button>
+              </div>
+            </footer>
+          </div>
+
+          <!-- The pizza, on its board -->
+          <div class="board">
+            <div class="board-stage">
+              <app-pizza-canvas [components]="canvasComponents()" [label]="canvasLabel()" />
+            </div>
+            <!-- Starting over only makes sense for a pizza built from scratch. -->
+            @if (!pizza()) {
+              <button type="button" class="btn-ghost" data-testid="clear-pizza" (click)="startFromScratch()">
+                {{ 'ordering.builder.startOver' | transloco }}
+              </button>
+            }
+          </div>
+
+          <!-- Summary -->
+          <aside class="summary" [attr.aria-label]="'ordering.builder.yourPizza' | transloco">
+            <h3 class="summary-title">{{ 'ordering.builder.yourPizza' | transloco }}</h3>
+            <p class="hint" data-testid="custom-name">{{ customName() }}</p>
+
+            <dl class="rows">
+              @for (item of steps(); track $index; let index = $index) {
+                @let several = item.kind === 'type' && (item.type.maxComponents ?? 2) > 1;
+                <div class="row" [class.empty]="!isStepDone(item)" [class.list]="several">
+                  <dt>
+                    <button type="button" class="row-link" (click)="scrollTo(index)">
+                      {{ item.kind === 'size' ? ('ordering.size' | transloco) : item.type.name }}:
+                    </button>
+                  </dt>
+                  <dd>
+                    @if (item.kind === 'size') {
+                      {{ isDecided('SIZE') ? customSizeName() : '—' }}
+                    } @else if (isNone(item.type)) {
+                      <span class="none-chosen">{{ 'ordering.builder.noneChosen' | transloco }}</span>
+                    } @else if (several && chosenNamesOf(item.type.code).length) {
+                      <ul>
+                        @for (name of chosenNamesOf(item.type.code); track name) {
+                          <li class="chosen">{{ name }}</li>
+                        }
+                      </ul>
+                    } @else {
+                      @for (name of chosenNamesOf(item.type.code); track name; let last = $last) {
+                        <span class="chosen">{{ name }}{{ last ? '' : ',' }}</span>
+                      } @empty {
+                        —
+                      }
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+
+            @if (customAllergens().length) {
+              <p class="hint">
+                {{ 'catalogue.allergens' | transloco }}:
+                @for (allergen of customAllergens(); track allergen.code; let last = $last) {
+                  {{ allergen | allergenName }}{{ last ? '' : ', ' }}
+                }
+              </p>
+            }
+
+            <div class="total">
+              <span>{{ 'ordering.total' | transloco }}</span>
+              <strong data-testid="custom-price">{{ customPrice().toFixed(2) }} €</strong>
+            </div>
+            <p class="hint estimate">{{ 'ordering.builder.estimatedPrice' | transloco }}</p>
+          </aside>
+        </div>
+      }
+    }
+  }
+</section>

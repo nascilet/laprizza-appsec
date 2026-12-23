@@ -1,0 +1,222 @@
+<section class="management-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">
+        {{ 'management.invitations.eyebrow' | transloco }}
+      </span>
+
+      <h1>
+        {{ 'management.invitations.title' | transloco }}
+      </h1>
+
+      <p class="intro">
+        {{ 'management.invitations.description' | transloco }}
+      </p>
+    </div>
+
+    <div class="page-actions">
+      <button
+        type="button"
+        class="secondary"
+        (click)="loadInvitations()"
+        [disabled]="isLoading()"
+      >
+        <span aria-hidden="true">↻</span>
+        {{ 'management.invitations.refresh' | transloco }}
+      </button>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+  <div class="alert error" role="alert">
+    {{ errorMessage() | transloco }}
+  </div>
+  }
+
+  @if (successMessage()) {
+  <div class="alert success" role="status">
+    {{ successMessage() }}
+  </div>
+  }
+
+  <div class="stats">
+    <article class="stat-card">
+      <span>{{ 'management.invitations.total' | transloco }}</span>
+      <strong>{{ totalInvitationsCount() }}</strong>
+    </article>
+
+    <article class="stat-card">
+      <span>{{ 'management.invitations.pending' | transloco }}</span>
+      <strong>{{ pendingInvitationsCount() }}</strong>
+    </article>
+
+    <article class="stat-card">
+      <span>{{ 'management.invitations.expired' | transloco }}</span>
+      <strong>{{ expiredInvitationsCount() }}</strong>
+    </article>
+
+    <article class="stat-card">
+      <span>{{ 'management.invitations.used' | transloco }}</span>
+      <strong>{{ usedInvitationsCount() }}</strong>
+    </article>
+  </div>
+
+  <div class="alert info" role="note">
+    <app-icon name="info" />
+    <p>{{ 'management.invitations.information' | transloco }}</p>
+  </div>
+
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="list" /></span>
+
+      <div>
+        <h2>{{ 'management.invitations.listTitle' | transloco }}</h2>
+        <p class="card-subtitle">
+          {{ filteredInvitations().length }}
+          {{ 'management.invitations.results' | transloco }}
+        </p>
+      </div>
+
+      <div class="toolbar" role="search">
+        <div class="search-field">
+          <label for="invitation-email-search" class="visually-hidden">
+            {{ 'management.invitations.searchEmail' | transloco }}
+          </label>
+          <app-icon name="search" />
+          <input
+            id="invitation-email-search"
+            type="search"
+            [ngModel]="searchEmail()"
+            (ngModelChange)="searchEmail.set($event)"
+            [placeholder]="'management.invitations.emailPlaceholder' | transloco"
+          />
+        </div>
+
+        <div>
+          <label for="invitation-status-filter">
+            {{ 'management.invitations.filterStatus' | transloco }}
+          </label>
+
+          <select
+            id="invitation-status-filter"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="statusFilter.set($event)"
+          >
+            <option value="all">
+              {{ 'management.invitations.allStatuses' | transloco }}
+            </option>
+            <option value="pending">
+              {{ 'management.invitations.status.pending' | transloco }}
+            </option>
+            <option value="expired">
+              {{ 'management.invitations.status.expired' | transloco }}
+            </option>
+            <option value="used">
+              {{ 'management.invitations.status.used' | transloco }}
+            </option>
+            <option value="revoked">
+              {{ 'management.invitations.status.revoked' | transloco }}
+            </option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          class="link"
+          (click)="clearFilters()"
+        >
+          {{ 'management.invitations.clearFilters' | transloco }}
+        </button>
+      </div>
+    </div>
+
+    @if (isLoading()) {
+    <app-loading-indicator labelKey="management.invitations.loading" />
+    } @else if (filteredInvitations().length === 0) {
+    <div class="empty-state">
+      <span class="card-icon"><app-icon name="list" /></span>
+      <strong>{{ 'management.invitations.emptyTitle' | transloco }}</strong>
+      <p>{{ 'management.invitations.emptyDescription' | transloco }}</p>
+    </div>
+    } @else {
+    <div class="table-wrapper">
+      <table>
+        <caption class="visually-hidden">{{ 'management.invitations.listTitle' | transloco }}</caption>
+
+        <thead>
+        <tr>
+          <th scope="col">{{ 'management.invitations.email' | transloco }}</th>
+          <th scope="col">{{ 'management.invitations.statusLabel' | transloco }}</th>
+          <th scope="col">{{ 'management.invitations.createdAt' | transloco }}</th>
+          <th scope="col">{{ 'management.invitations.expiresAt' | transloco }}</th>
+          <th scope="col">{{ 'management.invitations.usedAt' | transloco }}</th>
+          <th scope="col" class="actions-column">{{ 'management.invitations.actions' | transloco }}</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        @for (invitation of filteredInvitations(); track invitation.id) {
+        <tr>
+          <td><strong>{{ invitation.email }}</strong></td>
+
+          <td>
+            <span
+              class="badge"
+              [class.warning]="invitation.status === 'pending'"
+              [class.success]="invitation.status === 'used'"
+              [class.danger]="invitation.status === 'revoked'"
+            >
+              {{ ('management.invitations.status.' + invitation.status) | transloco }}
+            </span>
+          </td>
+
+          <td>{{ invitation.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+
+          <td>{{ invitation.expiresAt | date:'dd/MM/yyyy HH:mm' }}</td>
+
+          <td>
+            @if (invitation.usedAt) {
+            {{ invitation.usedAt | date:'dd/MM/yyyy HH:mm' }}
+            } @else {
+            —
+            }
+          </td>
+
+          <td class="actions-column">
+            <button
+              type="button"
+              class="link"
+              (click)="resendInvitation(invitation)"
+              [disabled]="!!processingAction() || isLoading()"
+            >
+              @if (isProcessing(invitation.id, 'resend')) {
+              {{ 'management.invitations.resending' | transloco }}
+              } @else {
+              {{ 'management.invitations.resend' | transloco }}
+              }
+            </button>
+
+            @if (invitation.status === 'pending') {
+            <button
+              type="button"
+              class="link danger"
+              (click)="revokeInvitation(invitation)"
+              [disabled]="!!processingAction() || isLoading()"
+            >
+              @if (isProcessing(invitation.id, 'revoke')) {
+              {{ 'management.invitations.revoking' | transloco }}
+              } @else {
+              {{ 'management.invitations.revoke' | transloco }}
+              }
+            </button>
+            }
+          </td>
+        </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+    }
+  </section>
+</section>

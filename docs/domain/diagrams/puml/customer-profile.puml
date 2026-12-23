@@ -1,0 +1,51 @@
+@startuml
+title LaPrizza - Customer Profile Domain Model
+
+skinparam classAttributeIconSize 10
+skinparam shadowing false
+skinparam packageStyle rectangle
+left to right direction
+
+package "Customer Aggregate" {
+    class Customer <<AggregateRoot>> {
+        - customerNumber : String <<identity>>
+        - name : String
+        - email : String
+        - phoneNumber : String
+    }
+
+    class Address <<ValueObject>> {
+        - street : String
+        - city : String
+        - postalCode : String
+    }
+
+    class MarketingConsent <<ValueObject>> {
+        - granted : boolean
+        - updatedAt : DateTime [0..1]
+    }
+
+    class DietaryConsent <<ValueObject>> {
+        - granted : boolean
+        - updatedAt : DateTime [0..1]
+    }
+
+    class DietaryRestriction <<ValueObject>> {
+        - description : String
+    }
+
+    Customer "1" *-- "0..10" Address : has registered
+    Customer "1" *-- "1" MarketingConsent : expresses
+    Customer "1" *-- "1" DietaryConsent : consents to restrictions through
+    Customer "1" *-- "0..*" DietaryRestriction : declares
+}
+
+' Referenced from Product Catalogue and Stock.
+package "Allergen Aggregate" {
+    class Allergen <<AggregateRoot>> {
+        - code : String <<identity>>
+    }
+}
+
+DietaryRestriction "0..*" --> "0..*" Allergen : may relate to
+@enduml

@@ -1,0 +1,39 @@
+
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Frontend Security - Component Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+Container_Ext(backend, "Backend API", "Node.js / Express", "Provides local authentication, backend-mediated Google OIDC and server-side security")
+
+Container_Boundary(web, "Web Application - Angular SPA") {
+
+  Component(authUI, "Authentication UI", "Angular", "Login, registration (local and Google) and access-denied pages")
+
+  Component(accountRecoveryUI, "Password Recovery & Activation UI", "Angular", "Password recovery, password reset and account activation pages")
+
+  Component(recoveryService, "PasswordRecoveryService", "Angular Service", "Requests recovery links and resets passwords")
+
+  Component(authService, "AuthService", "Angular Service", "Keeps the session state (the session cookie is HttpOnly) and starts Google sign-in through the backend")
+
+  Component(guards, "Authentication & Access Guards", "Angular Guards", "Protect account, management and kitchen routes according to the user roles")
+
+  Component(csrf, "CSRF Interceptor", "Angular HttpInterceptor", "Adds the session CSRF token to state-changing requests")
+
+}
+
+Rel(authUI, authService, "Requests authentication")
+
+Rel(guards, authService, "Checks authentication state and roles")
+
+Rel(accountRecoveryUI, recoveryService, "Requests recovery and reset")
+
+Rel(recoveryService, backend, "Requests password recovery", "REST / JSON")
+
+Rel(authService, backend, "Requests local and external authentication", "HTTP(S)")
+
+Rel(csrf, backend, "Processes applicable outgoing HTTP requests", "HTTP / CSRF")
+
+@enduml

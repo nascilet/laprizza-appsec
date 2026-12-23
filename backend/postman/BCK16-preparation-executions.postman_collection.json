@@ -1,0 +1,1212 @@
+{
+  "info": {
+    "name": "BCK16 - Start Preparation Execution",
+    "description": "API tests for BCK16 (#261, ADR-0038). Submits a guest order with two pizzas, activates a plan that covers them, and starts each pizza as an authenticated Staff member: the first one with the planned resources, the second one with another employee and oven and a reason. It checks that reading the Active plan and the queue (viewer, replay) starts nothing, the refusals (unknown pizza, invalid request, pizza without an Active plan, resource not in the kitchen, departure without a reason, a second start), the access of guests and customers, and the EXECUTION_STARTED audit event. It changes the Active preparation plan of the environment and puts the two new pizzas In Progress.\n\nPrerequisites: the planning service running, the seeded demonstration catalogue, an active kitchen configuration with resources and active timing rules (run BCK13 first).\n\nSimultaneous starts, a completed pizza (409 WORK_NOT_ELIGIBLE) and a kitchen revision changed after activation (409 PLAN_STALE) are covered by backend/test/PreparationExecution/api/PreparationExecutions.api.test.js.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- managerEmail/managerPassword, staffEmail/staffPassword, customerEmail/customerPassword, adminEmail/adminPassword",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Setup (guest order)",
+      "item": [
+        {
+          "name": "Find the Margherita in the public catalogue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const list = Array.isArray(body) ? body : (body.items ?? body.products ?? []);",
+                  "const pizza = list.find((product) => product.name === 'Margherita');",
+                  "pm.test('Margherita exists', () => pm.expect(pizza).to.be.an('object'));",
+                  "pm.collectionVariables.set('pizzaId', pizza.id);",
+                  "pm.collectionVariables.set('orderKey', 'postman-bck16-' + Date.now());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/catalogue/products?name=Margherita"
+          }
+        },
+        {
+          "name": "Submit an order with two pizzas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "const order = pm.response.json();",
+                  "pm.test('two pending pizzas', () => { pm.expect(order.pizzas).to.have.length(2); order.pizzas.forEach((pizza) => pm.expect(pizza.status).to.eql('PENDING')); });",
+                  "pm.collectionVariables.set('orderId', order.id);",
+                  "pm.collectionVariables.set('firstPizza', order.pizzas[0].id);",
+                  "pm.collectionVariables.set('secondPizza', order.pizzas[1].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{orderKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"kind\": \"PREDEFINED\",\n      \"productId\": \"{{pizzaId}}\",\n      \"pizzaSizeCode\": \"MEDIUM\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfilment\": {\n    \"type\": \"NON_TABLE\"\n  }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager (Active plan)",
+      "item": [
+        {
+          "name": "Log in as manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Request a schedule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('planId', pm.response.json().planId);",
+                  "pm.collectionVariables.set('planVersion', pm.response.json().version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/schedules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizonSeconds\": 3600,\n  \"algorithm\": {\n    \"id\": \"BASELINE\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Save it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('planVersion', pm.response.json().version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{planId}}/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{planVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Preview which Active plans it supersedes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('supersedesJson', JSON.stringify(pm.response.json().supersedes.map((plan) => plan.planId)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{planId}}/impact"
+          }
+        },
+        {
+          "name": "Activate it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json();",
+                  "const find = (pizza, activity) => plan.result.activities.find((a) => a.workItemId === pm.collectionVariables.get(pizza) && a.activity === activity);",
+                  "pm.test('Active, covering both pizzas', () => { pm.expect(plan.status).to.eql('ACTIVE'); pm.expect(find('firstPizza', 'ASSEMBLY')).to.be.an('object'); pm.expect(find('secondPizza', 'ASSEMBLY')).to.be.an('object'); });",
+                  "pm.collectionVariables.set('plannedEmployee', find('firstPizza', 'ASSEMBLY').resourceId);",
+                  "pm.collectionVariables.set('plannedOven', find('firstPizza', 'COOKING').resourceId);",
+                  "pm.collectionVariables.set('plannedSlot', find('firstPizza', 'COOKING').slot);",
+                  "pm.collectionVariables.set('planActivitiesJson', JSON.stringify(plan.result.activities));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{planId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{planVersion}},\n  \"supersedes\": {{supersedesJson}},\n  \"reason\": \"Postman BCK16\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guest and Customer",
+      "item": [
+        {
+          "name": "Submit an order after the activation (not in the Active plan)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('lateOrderKey', 'postman-bck16-late-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('latePizza', pm.response.json().pizzas[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{lateOrderKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"kind\": \"PREDEFINED\",\n      \"productId\": \"{{pizzaId}}\",\n      \"pizzaSizeCode\": \"MEDIUM\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfilment\": {\n    \"type\": \"NON_TABLE\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Without a session a pizza cannot be started",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"{{firstPizza}}\",\n  \"assemblyResourceId\": \"{{plannedEmployee}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Log in as customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Customers cannot start a pizza",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"{{firstPizza}}\",\n  \"assemblyResourceId\": \"{{plannedEmployee}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Customer logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "item": [
+        {
+          "name": "Log in as staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Reading the Active plan (viewer, replay) starts nothing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('the plan is Active', () => pm.expect(pm.response.json().map((plan) => plan.id)).to.include(pm.collectionVariables.get('planId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/active"
+          }
+        },
+        {
+          "name": "Both pizzas are still pending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().items.map((item) => item.id);",
+                  "pm.test('first and second pizza pending', () => { pm.expect(ids).to.include(pm.collectionVariables.get('firstPizza')); pm.expect(ids).to.include(pm.collectionVariables.get('secondPizza')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-queue/items?status=PENDING"
+          }
+        },
+        {
+          "name": "Read the active kitchen: another employee and oven",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const resources = pm.response.json().content.operationalResources;",
+                  "const employee = resources.find((r) => r.type === 'ASSEMBLY_EMPLOYEE' && r.id !== pm.collectionVariables.get('plannedEmployee'));",
+                  "const oven = resources.find((r) => r.type === 'OVEN' && r.id !== pm.collectionVariables.get('plannedOven'));",
+                  "pm.test('the kitchen has another employee and another oven', () => { pm.expect(employee).to.be.an('object'); pm.expect(oven).to.be.an('object'); });",
+                  "pm.collectionVariables.set('otherEmployee', employee.id);",
+                  "pm.collectionVariables.set('otherOven', oven.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/kitchen-configurations/active"
+          }
+        },
+        {
+          "name": "An unknown pizza is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"ORD-999999-99\",\n  \"assemblyResourceId\": \"{{plannedEmployee}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "A malformed request is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"pizza-1\"\n}"
+            }
+          }
+        },
+        {
+          "name": "A pizza without an Active plan is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 NO_ACTIVE_PLAN', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('NO_ACTIVE_PLAN'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"{{latePizza}}\",\n  \"assemblyResourceId\": \"{{plannedEmployee}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "A resource that is not in the kitchen is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 RESOURCE_INVALID', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().details.map((d) => d.code)).to.include('RESOURCE_INVALID'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"{{firstPizza}}\",\n  \"assemblyResourceId\": \"employee-99\",\n  \"reason\": \"Postman BCK16\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Another employee without a reason is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 DEPARTURE_REASON_REQUIRED', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().details.map((d) => d.code)).to.include('DEPARTURE_REASON_REQUIRED'); });",
+                  "pm.test('names the departure', () => { const departure = pm.response.json().details.find((d) => d.code === 'PLAN_DEPARTURE'); pm.expect(departure.field).to.eql('assemblyResourceId'); pm.expect(departure.planned).to.eql(pm.collectionVariables.get('plannedEmployee')); pm.expect(departure.actual).to.eql(pm.collectionVariables.get('otherEmployee')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"{{firstPizza}}\",\n  \"assemblyResourceId\": \"{{otherEmployee}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Start the first pizza as planned",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "const execution = pm.response.json();",
+                  "pm.test('unique execution of the pizza and the Active plan version', () => { pm.expect(execution.id).to.match(/^EXE-[0-9a-f-]{36}$/); pm.expect(execution.workItemId).to.eql(pm.collectionVariables.get('firstPizza')); pm.expect(execution.plan.planId).to.eql(pm.collectionVariables.get('planId')); pm.expect(execution.plan.version).to.be.a('number'); pm.expect(execution.plan.kitchenConfiguration.revision).to.be.a('number'); });",
+                  "pm.test('In Progress, with start time and user', () => { pm.expect(execution.status).to.eql('IN_PROGRESS'); pm.expect(execution.startedAt).to.be.a('string'); pm.expect(execution.startedBy).to.be.a('string'); });",
+                  "pm.test('actual resources as planned, no departures', () => { pm.expect(execution.actual.assemblyResourceId).to.eql(pm.collectionVariables.get('plannedEmployee')); pm.expect(execution.actual.ovenResourceId).to.eql(pm.collectionVariables.get('plannedOven')); pm.expect(execution.departures).to.eql([]); pm.expect(execution.startDelaySeconds).to.be.a('number'); });",
+                  "pm.collectionVariables.set('executionId', execution.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"{{firstPizza}}\",\n  \"assemblyResourceId\": \"{{plannedEmployee}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Starting the same pizza again is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 EXECUTION_ALREADY_ACTIVE', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('EXECUTION_ALREADY_ACTIVE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"{{firstPizza}}\",\n  \"assemblyResourceId\": \"{{plannedEmployee}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Read the execution",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('the same execution', () => { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('executionId')); pm.expect(pm.response.json().status).to.eql('IN_PROGRESS'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-executions/{{executionId}}"
+          }
+        },
+        {
+          "name": "The first pizza is In Progress",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('listed In Progress', () => pm.expect(pm.response.json().items.map((item) => item.id)).to.include(pm.collectionVariables.get('firstPizza')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-queue/items?status=IN_PROGRESS"
+          }
+        },
+        {
+          "name": "Start the second pizza with another employee and oven, with a reason",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "const execution = pm.response.json();",
+                  "pm.test('the oven departure and the reason are recorded', () => { pm.expect(execution.departures.map((d) => d.field)).to.include('ovenResourceId'); pm.expect(execution.departureReason).to.eql('Postman BCK16: employee and oven changed'); pm.expect(execution.actual.ovenResourceId).to.eql(pm.collectionVariables.get('otherOven')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workItemId\": \"{{secondPizza}}\",\n  \"assemblyResourceId\": \"{{otherEmployee}}\",\n  \"ovenResourceId\": \"{{otherOven}}\",\n  \"ovenSlot\": 1,\n  \"reason\": \"Postman BCK16: employee and oven changed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager",
+      "item": [
+        {
+          "name": "Log in as manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "The saved plan was not changed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('same activities', () => pm.expect(JSON.stringify(pm.response.json().result.activities)).to.eql(pm.collectionVariables.get('planActivitiesJson')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{planId}}"
+          }
+        },
+        {
+          "name": "A malformed execution identifier is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-executions/execution-1"
+          }
+        },
+        {
+          "name": "An unknown execution is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-executions/EXE-00000000-0000-4000-8000-000000000000"
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administrator (audit)",
+      "item": [
+        {
+          "name": "Log in as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "The start is audited",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const [event] = pm.response.json();",
+                  "pm.test('success with actor, pizza and plan', () => { pm.expect(event.outcome).to.eql('SUCCESS'); pm.expect(event.userId).to.be.a('string'); pm.expect(event.targetType).to.eql('preparation_execution'); pm.expect(event.details.workItemId).to.eql(pm.collectionVariables.get('firstPizza')); pm.expect(event.details.planId).to.eql(pm.collectionVariables.get('planId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/security-events?action=EXECUTION_STARTED&targetId={{executionId}}"
+          }
+        },
+        {
+          "name": "Administrator logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "pizzaId",
+      "value": ""
+    },
+    {
+      "key": "orderKey",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "firstPizza",
+      "value": ""
+    },
+    {
+      "key": "secondPizza",
+      "value": ""
+    },
+    {
+      "key": "planId",
+      "value": ""
+    },
+    {
+      "key": "planVersion",
+      "value": ""
+    },
+    {
+      "key": "supersedesJson",
+      "value": ""
+    },
+    {
+      "key": "plannedEmployee",
+      "value": ""
+    },
+    {
+      "key": "plannedOven",
+      "value": ""
+    },
+    {
+      "key": "plannedSlot",
+      "value": ""
+    },
+    {
+      "key": "planActivitiesJson",
+      "value": ""
+    },
+    {
+      "key": "lateOrderKey",
+      "value": ""
+    },
+    {
+      "key": "latePizza",
+      "value": ""
+    },
+    {
+      "key": "otherEmployee",
+      "value": ""
+    },
+    {
+      "key": "otherOven",
+      "value": ""
+    },
+    {
+      "key": "executionId",
+      "value": ""
+    }
+  ]
+}

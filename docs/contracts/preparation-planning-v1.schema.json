@@ -1,0 +1,520 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://laprizza.example/contracts/preparation-planning-v1.schema.json",
+  "title": "LaPrizza preparation planning contract v1",
+  "description": "Shared contract between the back end, the AI planning service and the kitchen viewer (ADR-0025, AI07, WEB11). All times are integer seconds; offsets are relative to planOrigin. Readers ignore unknown properties; adding an optional property is a minor change, removing or redefining one requires v2.",
+  "type": "object",
+  "properties": {
+    "input": { "$ref": "#/$defs/planningInputSnapshot" },
+    "request": { "$ref": "#/$defs/scheduleRequest" },
+    "result": { "$ref": "#/$defs/scheduleResult" }
+  },
+  "$defs": {
+    "contractVersion": { "const": "laprizza.preparation-planning/v1" },
+    "offset": {
+      "description": "Seconds from planOrigin. Negative only for times before the origin (confirmation, release, fixed execution).",
+      "type": "integer"
+    },
+    "nonNegativeOffset": { "type": "integer", "minimum": 0 },
+    "duration": { "type": "integer", "minimum": 1 },
+    "timestamp": {
+      "description": "ISO-8601 timestamp with an explicit offset or Z.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "workItemId": { "type": "string", "pattern": "^(ORD-[0-9]{6,}-[0-9]{2,}|SIM-[A-Za-z0-9][A-Za-z0-9_-]{0,63}-[0-9]{2,})$" },
+    "groupId": { "type": "string", "pattern": "^(ORD-[0-9]{6,}|SIM-[A-Za-z0-9][A-Za-z0-9_-]{0,63})$" },
+    "snapshotId": { "type": "string", "pattern": "^PIS-[0-9a-f-]{36}$" },
+    "resourceId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "resourceType": { "enum": ["ASSEMBLY_EMPLOYEE", "OVEN"] },
+    "activity": { "enum": ["ASSEMBLY", "COOKING"] },
+    "markerCode": { "type": "string", "pattern": "^M(0[1-9]|[1-9][0-9])$" },
+    "algorithmId": {
+      "description": "BASELINE and EXHAUSTIVE are provided by AI07; the two AI12 heuristics add their names as a minor version.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+    },
+    "computationBudget": {
+      "description": "Mandatory for exhaustive search. The back-end timeout must exceed maxMillis.",
+      "type": "object",
+      "properties": {
+        "maxMillis": { "type": "integer", "minimum": 1, "maximum": 600000 },
+        "maxItems": { "type": "integer", "minimum": 1, "maximum": 10 }
+      },
+      "additionalProperties": true
+    },
+    "kitchenConfigurationRef": {
+      "type": "object",
+      "required": ["code", "revision"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "revision": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "planningInputSnapshot": {
+      "description": "Immutable input created by the back end and read by the planning service through GET /api/planning/schedule-inputs/{snapshotId}. Contains no customer names, contacts or dietary profiles.",
+      "type": "object",
+      "required": [
+        "contractVersion", "snapshotId", "capturedAt", "planOrigin", "timeUnit", "horizon", "simulation",
+        "kitchenConfiguration", "resources", "blockingIntervals", "timingRules", "groups"
+      ],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "snapshotId": { "$ref": "#/$defs/snapshotId" },
+        "capturedAt": { "$ref": "#/$defs/timestamp" },
+        "planOrigin": { "$ref": "#/$defs/timestamp" },
+        "timeUnit": { "const": "SECONDS" },
+        "horizon": {
+          "description": "Groups with pending pizzas released before toOffsetS are selected; their pizzas may finish after it.",
+          "type": "object",
+          "required": ["fromOffsetS", "toOffsetS"],
+          "properties": {
+            "fromOffsetS": { "$ref": "#/$defs/nonNegativeOffset" },
+            "toOffsetS": { "$ref": "#/$defs/nonNegativeOffset" }
+          }
+        },
+        "simulation": { "type": "boolean", "description": "True when at least one group is synthetic." },
+        "kitchenConfiguration": { "$ref": "#/$defs/kitchenConfigurationRef" },
+        "resources": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["id", "type", "capacity"],
+            "properties": {
+              "id": { "$ref": "#/$defs/resourceId" },
+              "type": { "$ref": "#/$defs/resourceType" },
+              "capacity": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "blockingIntervals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["changeId", "resourceId", "startOffsetS", "endOffsetS"],
+            "properties": {
+              "changeId": { "type": "string", "minLength": 1 },
+              "resourceId": { "$ref": "#/$defs/resourceId" },
+              "unavailableSlots": {
+                "description": "Oven only. When present, the highest-numbered slots are unavailable; when absent, the whole resource is.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "startOffsetS": { "$ref": "#/$defs/offset" },
+              "endOffsetS": { "description": "null when open-ended.", "type": ["integer", "null"] },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "timingRules": {
+          "description": "Active PreparationTimingRules version (BCK13). The planning service calculates every duration from these parameters.",
+          "type": "object",
+          "required": ["version", "assembly", "cooking", "componentTypeRoles", "activities"],
+          "properties": {
+            "version": { "type": "string", "minLength": 1 },
+            "assembly": {
+              "type": "object",
+              "required": ["doughBaseSeconds", "doughPerUnitSeconds", "sauceBaseSeconds", "saucePerDoughUnitSeconds", "perToppingOrCheeseEntrySeconds"],
+              "additionalProperties": { "type": "integer", "minimum": 0 }
+            },
+            "cooking": {
+              "type": "object",
+              "required": ["firstDoughUnitSeconds", "perAdditionalDoughUnitSeconds", "perToppingEntrySeconds"],
+              "additionalProperties": { "type": "integer", "minimum": 0 }
+            },
+            "componentTypeRoles": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "enum": ["DOUGH", "SAUCE", "CHEESE", "TOPPING"] }
+            },
+            "activities": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["code", "resourceType", "dependsOn"],
+                "properties": {
+                  "code": { "$ref": "#/$defs/activity" },
+                  "resourceType": { "$ref": "#/$defs/resourceType" },
+                  "dependsOn": { "type": "array", "items": { "$ref": "#/$defs/activity" } }
+                }
+              }
+            }
+          }
+        },
+        "groups": {
+          "description": "Complete order groups: every pizza of each selected group, including completed and in-progress ones.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/group" }
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["groupId", "kind", "simulation", "confirmedAt", "confirmedOffsetS", "workItems"],
+      "properties": {
+        "groupId": { "$ref": "#/$defs/groupId" },
+        "kind": { "enum": ["TABLE_SERVICE", "NON_TABLE", "SYNTHETIC"] },
+        "markerCode": { "$ref": "#/$defs/markerCode" },
+        "markerAssignment": { "description": "State of this order's marker assignment.", "enum": ["ACTIVE", "RELEASED"] },
+        "clientKind": { "description": "Type of client only; never an account or guest identifier.", "enum": ["ACCOUNT", "GUEST", null] },
+        "simulation": { "type": "boolean" },
+        "confirmedAt": { "$ref": "#/$defs/timestamp" },
+        "confirmedOffsetS": { "$ref": "#/$defs/offset" },
+        "workItems": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/workItem" } }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "TABLE_SERVICE" } } }, "then": { "required": ["markerCode", "markerAssignment"] } },
+        { "if": { "properties": { "kind": { "const": "SYNTHETIC" } } }, "then": { "properties": { "simulation": { "const": true }, "markerCode": false } } }
+      ]
+    },
+    "workItem": {
+      "type": "object",
+      "required": ["workItemId", "acceptanceSequence", "releaseOffsetS", "status", "pizza", "execution"],
+      "properties": {
+        "workItemId": { "$ref": "#/$defs/workItemId" },
+        "acceptanceSequence": { "type": "integer", "minimum": 1 },
+        "releaseOffsetS": { "$ref": "#/$defs/offset" },
+        "status": { "enum": ["PENDING", "IN_PROGRESS", "COMPLETED"] },
+        "startedOffsetS": { "description": "When the pizza started (BCK12), for IN_PROGRESS and COMPLETED pizzas.", "$ref": "#/$defs/offset" },
+        "completedOffsetS": { "description": "When the pizza was completed (BCK12), for COMPLETED pizzas.", "$ref": "#/$defs/offset" },
+        "pizza": {
+          "description": "Order-time snapshot of what must be prepared (BCK12).",
+          "type": "object",
+          "required": ["kind", "pizzaSizeCode", "doughUnits", "components"],
+          "properties": {
+            "kind": { "enum": ["PREDEFINED", "PERSONALIZED", "SPECIAL"] },
+            "name": { "type": "string" },
+            "pizzaSizeCode": { "type": "string", "minLength": 1 },
+            "doughUnits": { "type": "integer", "minimum": 1 },
+            "components": {
+              "description": "One entry per BOM entry; an aggregate counts as one entry.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["productId", "pizzaComponentTypeCode"],
+                "properties": {
+                  "productId": { "type": "string", "minLength": 1 },
+                  "pizzaComponentTypeCode": { "type": "string", "minLength": 1 },
+                  "isAggregate": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "execution": {
+          "description": "Recorded execution (BCK16/BCK17), kept fixed by the planner. null when nothing has started.",
+          "type": ["object", "null"],
+          "required": ["activities"],
+          "properties": {
+            "activities": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["activity", "resourceId", "startOffsetS", "endOffsetS"],
+                "properties": {
+                  "activity": { "$ref": "#/$defs/activity" },
+                  "resourceId": { "$ref": "#/$defs/resourceId" },
+                  "slot": { "type": ["integer", "null"], "minimum": 1 },
+                  "startOffsetS": { "$ref": "#/$defs/offset" },
+                  "endOffsetS": { "description": "null while in progress.", "type": ["integer", "null"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "scheduleRequest": {
+      "description": "Body of POST /schedule sent by the back end to the planning service.",
+      "type": "object",
+      "required": ["contractVersion", "snapshotId", "algorithm"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "snapshotId": { "$ref": "#/$defs/snapshotId" },
+        "algorithm": {
+          "type": "object",
+          "required": ["id"],
+          "properties": {
+            "id": { "$ref": "#/$defs/algorithmId" },
+            "parameters": { "type": "object" }
+          }
+        },
+        "computationBudget": { "$ref": "#/$defs/computationBudget" },
+        "baseline": {
+          "description": "AI08: the previous result that the new schedule revises. When present, the result carries a revision section comparing both plans over the same groups.",
+          "$ref": "#/$defs/scheduleResult"
+        }
+      },
+      "if": { "properties": { "algorithm": { "properties": { "id": { "const": "EXHAUSTIVE" } } } } },
+      "then": { "required": ["computationBudget"] }
+    },
+    "scheduledActivity": {
+      "type": "object",
+      "required": ["activityId", "workItemId", "groupId", "activity", "resourceId", "slot", "startOffsetS", "endOffsetS", "durationS", "dependsOn", "fixed"],
+      "properties": {
+        "activityId": { "type": "string", "pattern": "^.+:(ASSEMBLY|COOKING)$" },
+        "workItemId": { "$ref": "#/$defs/workItemId" },
+        "groupId": { "$ref": "#/$defs/groupId" },
+        "activity": { "$ref": "#/$defs/activity" },
+        "resourceId": { "$ref": "#/$defs/resourceId" },
+        "slot": { "description": "Oven slot from 1 to capacity; null for assembly.", "type": ["integer", "null"], "minimum": 1 },
+        "startOffsetS": { "$ref": "#/$defs/offset" },
+        "endOffsetS": { "$ref": "#/$defs/offset" },
+        "durationS": { "$ref": "#/$defs/duration" },
+        "dependsOn": { "type": "array", "items": { "type": "string" } },
+        "fixed": { "description": "True for recorded execution the planner did not move.", "type": "boolean" }
+      }
+    },
+    "tableMetrics": {
+      "type": "object",
+      "required": ["groupId", "pizzaCount", "confirmedOffsetS", "firstReadyOffsetS", "lastReadyOffsetS", "waitingS", "readinessGapS", "completesAfterHorizon"],
+      "properties": {
+        "groupId": { "$ref": "#/$defs/groupId" },
+        "markerCode": { "$ref": "#/$defs/markerCode" },
+        "pizzaCount": { "type": "integer", "minimum": 1 },
+        "confirmedOffsetS": { "$ref": "#/$defs/offset" },
+        "firstReadyOffsetS": { "$ref": "#/$defs/offset" },
+        "lastReadyOffsetS": { "$ref": "#/$defs/offset" },
+        "waitingS": { "description": "lastReadyOffsetS - confirmedOffsetS.", "type": "integer", "minimum": 0 },
+        "readinessGapS": { "description": "lastReadyOffsetS - firstReadyOffsetS; 0 for a single pizza.", "type": "integer", "minimum": 0 },
+        "completesAfterHorizon": { "type": "boolean" }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": ["code", "severity", "message"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]+$" },
+        "severity": { "enum": ["INFO", "WARNING", "ERROR"] },
+        "message": { "type": "string" },
+        "workItemId": { "$ref": "#/$defs/workItemId" },
+        "groupId": { "$ref": "#/$defs/groupId" },
+        "resourceId": { "$ref": "#/$defs/resourceId" }
+      }
+    },
+    "scheduleResult": {
+      "description": "Proposed schedule returned by the planning service. The back end validates it against this schema before exposing it.",
+      "type": "object",
+      "required": [
+        "contractVersion", "snapshotId", "simulation", "planOrigin", "timeUnit", "kitchenConfiguration", "timingRulesVersion",
+        "algorithm", "feasible", "dispatchSequence", "activities", "tables", "objectives", "diagnostics", "blockedWorkItems"
+      ],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "snapshotId": { "$ref": "#/$defs/snapshotId" },
+        "simulation": { "type": "boolean" },
+        "planOrigin": { "$ref": "#/$defs/timestamp" },
+        "timeUnit": { "const": "SECONDS" },
+        "kitchenConfiguration": { "$ref": "#/$defs/kitchenConfigurationRef" },
+        "timingRulesVersion": { "type": "string", "minLength": 1 },
+        "algorithm": {
+          "type": "object",
+          "required": ["id", "parameters", "runtimeMs", "searchSpace", "optimality"],
+          "properties": {
+            "id": { "$ref": "#/$defs/algorithmId" },
+            "parameters": { "type": "object" },
+            "computationBudget": { "$ref": "#/$defs/computationBudget" },
+            "runtimeMs": { "type": "integer", "minimum": 0 },
+            "searchSpace": {
+              "type": "object",
+              "required": ["description", "complete"],
+              "properties": {
+                "description": { "type": "string" },
+                "sequencesTotal": { "type": ["integer", "null"], "minimum": 0 },
+                "sequencesEvaluated": { "type": "integer", "minimum": 0 },
+                "complete": { "type": "boolean" }
+              }
+            },
+            "optimality": {
+              "description": "NOT_CLAIMED for baseline, heuristics and incomplete searches; BEST_IN_SEARCH_SPACE for a complete search under the shared decoder; GLOBAL only when proven for the full model.",
+              "enum": ["NOT_CLAIMED", "BEST_IN_SEARCH_SPACE", "GLOBAL"]
+            }
+          }
+        },
+        "feasible": { "type": "boolean" },
+        "dispatchSequence": { "type": "array", "items": { "$ref": "#/$defs/workItemId" } },
+        "activities": { "type": "array", "items": { "$ref": "#/$defs/scheduledActivity" } },
+        "tables": { "type": "array", "items": { "$ref": "#/$defs/tableMetrics" } },
+        "objectives": {
+          "type": "object",
+          "required": ["priority", "totalTableWaitingS", "totalReadinessGapS", "makespanS"],
+          "properties": {
+            "priority": { "const": ["totalTableWaitingS", "totalReadinessGapS"] },
+            "totalTableWaitingS": { "type": "integer", "minimum": 0 },
+            "totalReadinessGapS": { "type": "integer", "minimum": 0 },
+            "makespanS": { "description": "Overall plan finishing time: latest cooking end offset.", "type": "integer" }
+          }
+        },
+        "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } },
+        "blockedWorkItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["workItemId", "reason"],
+            "properties": {
+              "workItemId": { "$ref": "#/$defs/workItemId" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "revision": { "$ref": "#/$defs/planRevision" }
+      }
+    },
+    "allocation": {
+      "description": "Resource and interval of one activity, in offsets from the new plan origin.",
+      "type": ["object", "null"],
+      "required": ["resourceId", "slot", "startOffsetS", "endOffsetS"],
+      "properties": {
+        "resourceId": { "$ref": "#/$defs/resourceId" },
+        "slot": { "type": ["integer", "null"], "minimum": 1 },
+        "startOffsetS": { "$ref": "#/$defs/offset" },
+        "endOffsetS": { "$ref": "#/$defs/offset" }
+      }
+    },
+    "revisionTotals": {
+      "type": "object",
+      "required": ["totalTableWaitingS", "totalReadinessGapS", "tables"],
+      "properties": {
+        "totalTableWaitingS": { "type": "integer", "minimum": 0 },
+        "totalReadinessGapS": { "type": "integer", "minimum": 0 },
+        "tables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["groupId", "firstReadyOffsetS", "lastReadyOffsetS", "waitingS", "readinessGapS"],
+            "properties": {
+              "groupId": { "$ref": "#/$defs/groupId" },
+              "firstReadyOffsetS": { "$ref": "#/$defs/offset" },
+              "lastReadyOffsetS": { "$ref": "#/$defs/offset" },
+              "waitingS": { "type": "integer", "minimum": 0 },
+              "readinessGapS": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "planRevision": {
+      "description": "AI08: comparison of a revised schedule with the previous one. Old times are converted to the new plan origin; old and new totals cover the same groups (comparedGroups).",
+      "type": "object",
+      "required": [
+        "baselineSnapshotId", "baselinePlanOrigin", "originShiftS", "inputChanges", "membershipChanges", "comparedGroups",
+        "old", "new", "difference", "affectedWorkItems", "baselineValid", "baselineConflicts"
+      ],
+      "properties": {
+        "baselineSnapshotId": { "$ref": "#/$defs/snapshotId" },
+        "baselinePlanOrigin": { "$ref": "#/$defs/timestamp" },
+        "originShiftS": { "description": "New origin minus old origin, in seconds: new offset = old offset - originShiftS.", "type": "integer" },
+        "inputChanges": {
+          "type": "object",
+          "required": ["kitchenConfigurationChanged", "timingRulesChanged"],
+          "properties": {
+            "kitchenConfigurationChanged": { "type": "boolean" },
+            "timingRulesChanged": { "type": "boolean" }
+          }
+        },
+        "membershipChanges": {
+          "type": "object",
+          "required": ["addedGroups", "removedGroups", "uncomparableGroups"],
+          "properties": {
+            "addedGroups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["groupId", "simulation", "workItemIds", "reason"],
+                "properties": {
+                  "groupId": { "$ref": "#/$defs/groupId" },
+                  "simulation": { "type": "boolean" },
+                  "workItemIds": { "type": "array", "items": { "$ref": "#/$defs/workItemId" } },
+                  "reason": { "type": "string" }
+                }
+              }
+            },
+            "removedGroups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["groupId", "reason"],
+                "properties": { "groupId": { "$ref": "#/$defs/groupId" }, "reason": { "type": "string" } }
+              }
+            },
+            "uncomparableGroups": {
+              "description": "Groups in both plans whose values cannot be compared, e.g. because one plan has blocked pizzas in them.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["groupId", "reason"],
+                "properties": { "groupId": { "$ref": "#/$defs/groupId" }, "reason": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "comparedGroups": { "type": "array", "items": { "$ref": "#/$defs/groupId" } },
+        "old": { "$ref": "#/$defs/revisionTotals" },
+        "new": { "$ref": "#/$defs/revisionTotals" },
+        "difference": {
+          "description": "new - old. The verdict is lexicographic: the readiness gap decides only when total waiting is equal.",
+          "type": "object",
+          "required": ["totalTableWaitingS", "totalReadinessGapS", "verdict"],
+          "properties": {
+            "totalTableWaitingS": { "type": "integer" },
+            "totalReadinessGapS": { "type": "integer" },
+            "verdict": { "enum": ["BETTER", "EQUAL", "WORSE"] }
+          }
+        },
+        "affectedWorkItems": {
+          "description": "Pizzas of compared groups whose unstarted activities got another resource or interval, or became blocked.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["workItemId", "groupId", "changes", "old", "new"],
+            "properties": {
+              "workItemId": { "$ref": "#/$defs/workItemId" },
+              "groupId": { "$ref": "#/$defs/groupId" },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "ASSEMBLY_REASSIGNED", "ASSEMBLY_RESCHEDULED", "ASSEMBLY_NEWLY_PLANNED",
+                    "COOKING_REASSIGNED", "COOKING_RESCHEDULED", "COOKING_NEWLY_PLANNED", "BLOCKED"
+                  ]
+                }
+              },
+              "old": {
+                "type": "object",
+                "required": ["assembly", "cooking"],
+                "properties": { "assembly": { "$ref": "#/$defs/allocation" }, "cooking": { "$ref": "#/$defs/allocation" } }
+              },
+              "new": {
+                "type": "object",
+                "required": ["assembly", "cooking"],
+                "properties": { "assembly": { "$ref": "#/$defs/allocation" }, "cooking": { "$ref": "#/$defs/allocation" } }
+              }
+            }
+          }
+        },
+        "baselineValid": { "description": "False when the previous plan conflicts with the current situation.", "type": "boolean" },
+        "baselineConflicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["workItemId", "activity", "code", "resourceId", "slot", "startOffsetS", "endOffsetS", "message"],
+            "properties": {
+              "workItemId": { "$ref": "#/$defs/workItemId" },
+              "activity": { "$ref": "#/$defs/activity" },
+              "code": { "enum": ["RESOURCE_REMOVED", "RESOURCE_UNAVAILABLE", "START_PASSED"] },
+              "resourceId": { "$ref": "#/$defs/resourceId" },
+              "slot": { "type": ["integer", "null"], "minimum": 1 },
+              "startOffsetS": { "$ref": "#/$defs/offset" },
+              "endOffsetS": { "$ref": "#/$defs/offset" },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

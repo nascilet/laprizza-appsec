@@ -1,0 +1,40 @@
+<section class="pending-panel" aria-labelledby="pending-pizzas-title">
+  <h2 id="pending-pizzas-title">{{ 'management.kitchen.pending.title' | transloco }}</h2>
+
+  @switch (feed().status) {
+    @case ('connecting') {
+      <p class="pending-message" role="status">{{ 'management.kitchen.pending.loading' | transloco }}</p>
+    }
+
+    @case ('unavailable') {
+      <p class="pending-message pending-message--warning" role="status">
+        {{ 'management.kitchen.pending.unavailable' | transloco }}
+      </p>
+    }
+
+    @case ('stale') {
+      <p class="pending-message pending-message--warning" role="status">
+        {{ 'management.kitchen.pending.stale' | transloco: { time: (feed().lastUpdatedAt | date: 'mediumTime') } }}
+      </p>
+    }
+
+    @default {
+      @if (feed().pizzas.length === 0) {
+        <p class="pending-message" role="status">{{ 'management.kitchen.pending.empty' | transloco }}</p>
+      } @else {
+        <p class="pending-message" role="status">
+          {{ 'management.kitchen.pending.count' | transloco: { count: feed().pizzas.length } }}
+        </p>
+
+        <ul class="pending-list">
+          @for (pizza of feed().pizzas; track pizza.workItemId) {
+            <li>
+              <strong>{{ pizza.workItemId }}</strong>
+              <span>{{ pizza.name }} · {{ pizza.sizeName }}</span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>

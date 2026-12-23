@@ -1,0 +1,196 @@
+<section class="management-page">
+  <span class="eyebrow">{{ 'management.pizzaSizes.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.pizzaSizes' | transloco }}</h1>
+
+  <p class="intro">{{ 'management.pizzaSizes.description' | transloco }}</p>
+
+  <form class="card" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="ruler" /></span>
+      <h2>{{ 'management.pizzaSizes.newTitle' | transloco }}</h2>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="pizza-size-name">{{ 'management.pizzaSizes.name' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+
+        <input
+          #nameInput
+          id="pizza-size-name"
+          type="text"
+          formControlName="name"
+          [attr.maxlength]="maxLength"
+          [placeholder]="'management.pizzaSizes.namePlaceholder' | transloco"
+          [attr.aria-invalid]="createForm.controls.name.invalid && createForm.controls.name.touched"
+          aria-describedby="pizza-size-name-error"
+          (input)="createErrorKey.set('')"
+        />
+
+        <app-field-error
+          [control]="createForm.controls.name"
+          errorId="pizza-size-name-error"
+        />
+
+        @if (createErrorKey()) {
+          <span class="form-error" role="alert">
+            {{ createErrorKey() | transloco }}
+          </span>
+        }
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <button type="button" class="secondary" [disabled]="creating()" (click)="clearForm()">
+        {{ 'management.common.clear' | transloco }}
+      </button>
+
+      <button type="submit" class="primary" [disabled]="creating()">
+        {{ (creating() ? 'management.pizzaSizes.creating' : 'management.pizzaSizes.create') | transloco }}
+      </button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="list" /></span>
+      <h2>{{ 'management.navigation.pizzaSizes' | transloco }}</h2>
+
+      <form class="toolbar" [formGroup]="searchForm" (ngSubmit)="search()" role="search" novalidate>
+        <div class="search-field">
+          <label for="pizza-size-search" class="visually-hidden">{{ 'management.pizzaSizes.search' | transloco }}</label>
+          <app-icon name="search" />
+          <input
+            id="pizza-size-search"
+            type="search"
+            formControlName="name"
+            [attr.maxlength]="maxLength"
+            [placeholder]="'management.common.searchPlaceholder' | transloco"
+          />
+        </div>
+
+        <button type="submit" class="visually-hidden">{{ 'management.pizzaSizes.searchAction' | transloco }}</button>
+
+        @if (searchedTerm()) {
+          <button type="button" class="link" (click)="clearSearch()">
+            {{ 'management.pizzaSizes.clearSearch' | transloco }}
+          </button>
+        }
+      </form>
+    </div>
+
+    @if (loading()) {
+      <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+      <div class="state" role="alert">
+        <p>{{ loadErrorKey() | transloco }}</p>
+
+        <button type="button" class="secondary" (click)="load()">
+          {{ 'feedback.retry' | transloco }}
+        </button>
+      </div>
+    } @else if (sizes().length === 0) {
+      <div class="empty-state">
+        <span class="card-icon"><app-icon name="ruler" /></span>
+
+        @if (searchedTerm()) {
+          <strong>{{ 'management.pizzaSizes.noResults' | transloco: { term: searchedTerm() } }}</strong>
+
+          <button type="button" class="secondary" (click)="clearSearch()">
+            {{ 'management.pizzaSizes.clearSearch' | transloco }}
+          </button>
+        } @else {
+          <strong>{{ 'management.pizzaSizes.emptyTitle' | transloco }}</strong>
+          <p>{{ 'management.pizzaSizes.empty' | transloco }}</p>
+
+          <button type="button" class="primary" (click)="focusForm()">
+            {{ 'management.pizzaSizes.create' | transloco }}
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <caption class="visually-hidden">{{ 'management.navigation.pizzaSizes' | transloco }}</caption>
+
+          <thead>
+          <tr>
+            <th scope="col">{{ 'management.pizzaSizes.name' | transloco }}</th>
+            <th scope="col" class="actions-column">{{ 'management.pizzaSizes.actions' | transloco }}</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (size of sizes(); track size.code) {
+              <tr>
+                @if (editingId() === size.code) {
+                  <td colspan="2">
+                    <form class="field-row" [formGroup]="renameForm" (ngSubmit)="rename(size)" novalidate>
+                      <div class="field">
+                        <label class="visually-hidden" [for]="'rename-' + size.code">
+                          {{ 'management.pizzaSizes.newName' | transloco }}
+                        </label>
+
+                        <input
+                          #renameInput
+                          [id]="'rename-' + size.code"
+                          type="text"
+                          formControlName="name"
+                          [attr.maxlength]="maxLength"
+                          [attr.aria-invalid]="renameForm.controls.name.invalid && renameForm.controls.name.touched"
+                          [attr.aria-describedby]="'rename-error-' + size.code"
+                          (input)="renameErrorKey.set('')"
+                        />
+
+                        <app-field-error
+                          [control]="renameForm.controls.name"
+                          [errorId]="'rename-error-' + size.code"
+                        />
+
+                        @if (renameErrorKey()) {
+                          <span class="form-error" role="alert">
+                            {{ renameErrorKey() | transloco }}
+                          </span>
+                        }
+                      </div>
+
+                      <button type="button" class="secondary" [disabled]="renaming()" (click)="cancelRename()">
+                        {{ 'feedback.cancel' | transloco }}
+                      </button>
+
+                      <button type="submit" class="primary" [disabled]="renaming()">
+                        {{ (renaming() ? 'management.pizzaSizes.saving' : 'management.pizzaSizes.save') | transloco }}
+                      </button>
+                    </form>
+                  </td>
+                } @else {
+                  <td><strong>{{ size.name }}</strong></td>
+
+                  <td class="actions-column">
+                    <button
+                      type="button"
+                      class="link"
+                      [disabled]="deletingId() !== null"
+                      (click)="startRename(size)"
+                    >
+                      {{ 'management.pizzaSizes.rename' | transloco }}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="link danger"
+                      [disabled]="deletingId() !== null"
+                      (click)="delete(size)"
+                    >
+                      {{ (deletingId() === size.code ? 'management.pizzaSizes.deleting' : 'management.pizzaSizes.delete') | transloco }}
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>

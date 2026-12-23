@@ -1,0 +1,102 @@
+@startuml
+title LaPrizza - Orders Domain Model
+
+skinparam classAttributeIconSize 10
+skinparam shadowing false
+skinparam packageStyle rectangle
+left to right direction
+
+package "Order Aggregate" {
+    class Order <<AggregateRoot>> {
+        - orderNumber : String <<identity>>
+        - confirmedAt : DateTime
+        - readyAt : DateTime
+    }
+
+    class OrderItem <<Entity>> {
+        - lineNo : int <<identity>>
+        - quantity : int
+        - unitPrice : Decimal
+    }
+
+    class OrderStatus <<ValueObject>> {
+        - value : CONFIRMED | IN_PREPARATION | READY
+    }
+
+    class ClientReference <<ValueObject>> {
+        - kind : ACCOUNT | GUEST
+        - customerNumber : String
+        - guestAccessReference : String
+    }
+
+    class Fulfilment <<ValueObject>> {
+        - type : TABLE | NON_TABLE
+    }
+
+    class DeliveryMarker <<ValueObject>> {
+        - code : String
+    }
+
+    class "PizzaConfiguration\n(order-time snapshot)" as OrderedPizzaConfiguration <<ValueObject>> {
+        - kind : PREDEFINED | PERSONALIZED
+        - components : component details
+        - allergenCodes : String[]
+        - doughUnits : int
+        - unitPrice : Decimal
+    }
+
+    Order "1" *-- "1" OrderStatus : has status
+    Order "1" *-- "1..*" OrderItem : contains
+    Order "1" *-- "1" ClientReference : submitted by
+    Order "1" *-- "1" Fulfilment : fulfilled as
+    Fulfilment "1" *-- "0..1" DeliveryMarker : delivered to
+    OrderItem "1" *-- "1" OrderedPizzaConfiguration : preserves what was ordered
+}
+
+package "Pizza Work Item Aggregate" {
+    class PizzaWorkItem <<AggregateRoot>> {
+        - id : String <<identity>>
+        - lineNo : int
+        - unitIndex : int
+        - acceptanceSequence : int
+        - status : PENDING | IN_PROGRESS | COMPLETED
+    }
+}
+
+package "Delivery Marker Assignment Aggregate" {
+    class DeliveryMarkerAssignment <<AggregateRoot>> {
+        - id : String <<identity>>
+        - markerCode : String
+        - status : ACTIVE | RELEASED
+        - assignedAt : DateTime
+        - releasedAt : DateTime
+    }
+}
+
+' Referenced from Customer Profile.
+package "Customer Aggregate" {
+    class Customer <<AggregateRoot>> {
+        - customerNumber : String <<identity>>
+    }
+}
+
+' Referenced from Product Catalogue and Stock.
+package "Product Aggregate" {
+    class Product <<AggregateRoot>> {
+        - id : String <<identity>>
+    }
+}
+
+package "Pizza Size Aggregate" {
+    class PizzaSize <<AggregateRoot>> {
+        - code : String <<identity>>
+    }
+}
+
+ClientReference "0..*" --> "0..1" Customer : identifies
+PizzaWorkItem "1..*" --> "1" Order : pizza of
+DeliveryMarkerAssignment "0..1" --> "1" Order : reserves the marker of
+OrderedPizzaConfiguration "0..*" --> "1..*" Product : composed of
+OrderedPizzaConfiguration "0..*" --> "0..1" Product : based on predefined pizza
+OrderedPizzaConfiguration "0..*" --> "1" PizzaSize : configured for
+@enduml

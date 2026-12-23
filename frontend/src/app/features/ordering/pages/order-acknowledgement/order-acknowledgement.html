@@ -1,0 +1,97 @@
+<section class="ordering-page">
+  @switch (view().state) {
+    @case ('loading') {
+      <app-loading-indicator />
+    }
+    @case ('notFound') {
+      <div class="state error" role="alert">
+        <p>{{ 'ordering.acknowledgement.notFound' | transloco }}</p>
+        <a class="btn-secondary" routerLink="/">{{ 'ordering.acknowledgement.home' | transloco }}</a>
+      </div>
+    }
+    @case ('error') {
+      <div class="state error" role="alert">
+        <p>{{ 'ordering.errors.SERVER' | transloco }}</p>
+        <button type="button" class="btn-secondary" (click)="load()">{{ 'ordering.retry' | transloco }}</button>
+      </div>
+    }
+    @case ('ready') {
+      @let order = $any(shownOrder());
+      <header class="page-header">
+        <span class="eyebrow">{{ 'ordering.eyebrow' | transloco }}</span>
+        <h1>{{ 'ordering.acknowledgement.title' | transloco }}</h1>
+        <p>{{ 'ordering.acknowledgement.description' | transloco }}</p>
+      </header>
+
+      <dl class="facts">
+        <div>
+          <dt>{{ 'ordering.acknowledgement.orderNumber' | transloco }}</dt>
+          <dd data-testid="order-number">{{ order.orderNumber }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'ordering.acknowledgement.status' | transloco }}</dt>
+          <dd data-testid="order-status">{{ ('ordering.status.' + order.status) | transloco }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'ordering.acknowledgement.submittedAt' | transloco }}</dt>
+          <dd><time [attr.datetime]="order.confirmedAt">{{ order.confirmedAt | date: 'medium' }}</time></dd>
+        </div>
+        <div>
+          <dt>{{ 'ordering.cart.delivery' | transloco }}</dt>
+          <dd data-testid="order-marker">
+            @if (order.fulfilment.type === 'TABLE') {
+              {{ 'ordering.acknowledgement.table' | transloco: { marker: order.fulfilment.markerCode } }}
+            } @else {
+              {{ 'ordering.cart.notAtTable' | transloco }}
+            }
+          </dd>
+        </div>
+      </dl>
+
+      <section class="block" aria-labelledby="ack-lines">
+        <h2 id="ack-lines">{{ 'ordering.cart.pizzas' | transloco: { count: order.pizzaCount } }}</h2>
+        <ul class="lines">
+          @for (line of order.items; track line.lineNo) {
+            <li>
+              <span class="line-name">
+                <!-- How far the kitchen is with the pizzas of this line, first -->
+                @for (state of lineStatus(order, line.lineNo); track state.status) {
+                  <span class="pizza-state" [attr.data-status]="state.status" data-testid="pizza-state">
+                    @if (state.count > 1 || lineStatus(order, line.lineNo).length > 1) {
+                      {{ state.count }}
+                    }
+                    {{ ('ordering.pizzaStatus.' + state.status) | transloco }}
+                  </span>
+                }
+                {{ line.quantity }} × {{ line.pizza.name }} ({{ line.pizza.sizeName }})
+              </span>
+              <span>{{ line.lineTotal.toFixed(2) }} €</span>
+            </li>
+          }
+        </ul>
+        <p class="total">
+          <span>{{ 'ordering.total' | transloco }}</span>
+          <strong>{{ order.totalPrice.toFixed(2) }} €</strong>
+        </p>
+      </section>
+
+      <!-- Ready: the client says when the order was received, and it leaves the header -->
+      @if (order.status === 'READY' && isOpenOrder()) {
+        <div class="ready" role="status" data-testid="order-ready">
+          <div>
+            <strong>{{ 'ordering.acknowledgement.readyTitle' | transloco }}</strong>
+            <p>{{ (order.fulfilment.type === 'TABLE' ? 'ordering.acknowledgement.readyTable' : 'ordering.acknowledgement.readyCounter') | transloco }}</p>
+          </div>
+          <button type="button" class="btn-primary" data-testid="order-received" (click)="received()">
+            {{ 'ordering.acknowledgement.received' | transloco }}
+          </button>
+        </div>
+      }
+
+      @if (order.client.kind === 'GUEST') {
+        <p class="hint">{{ 'ordering.acknowledgement.guestNote' | transloco }}</p>
+      }
+
+    }
+  }
+</section>

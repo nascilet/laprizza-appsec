@@ -1,0 +1,40 @@
+
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Frontend User Administration - Component Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam linetype spline
+skinparam nodesep 50
+skinparam ranksep 70
+
+Container_Ext(backend, "Backend API", "Node.js / Express", "Provides user administration, role assignment and activation invitation endpoints")
+
+Container_Boundary(web, "Web Application - Angular SPA") {
+
+    Component(shell, "Application Shell & Navigation", "Angular Router / Layouts", "Provides navigation to user administration features")
+
+    Component(userManagementUI, "User Management UI", "Angular", "Allows administrators to manage user accounts and roles, and activation invitations")
+
+    Component(userManagementService, "User Management Service", "Angular Service", "Handles user accounts, status and role assignments")
+
+    Component(invitationService, "Invitation Management Service", "Angular Service", "Lists, resends and revokes activation invitations")
+
+    Component(dataProtectionUI, "Data Protection Requests UI", "Angular", "Handles account-related personal data requests - Planned")
+}
+
+Rel(shell, userManagementUI, "Provides navigation")
+
+Rel(userManagementUI, userManagementService, "Manages users and roles")
+
+Rel(userManagementUI, invitationService, "Manages invitations")
+
+Rel(shell, dataProtectionUI, "Provides navigation", "Planned")
+
+Rel(invitationService, backend, "Requests invitation operations", "REST / JSON")
+
+Rel(userManagementService, backend, "Requests user administration operations", "REST / JSON")
+
+@enduml

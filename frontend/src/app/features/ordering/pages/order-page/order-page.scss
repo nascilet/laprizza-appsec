@@ -1,0 +1,290 @@
+// WEB08: "Order now". A light page of products under a dark bar of
+// categories, like a take-away site; the pizza studio opens inside it.
+
+:host {
+  // Height of the fixed header of the customer layout at each width.
+  --header-height: 137px;
+
+  display: block;
+  background: var(--lp-background);
+  color: var(--lp-text);
+  font-family: var(--lp-font-body);
+
+  @media (max-width: 1100px) {
+    --header-height: 150px;
+  }
+
+  @media (max-width: 600px) {
+    --header-height: 155px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ---- Categories -----------------------------------------------------------
+
+.category-bar {
+  // Stays under the fixed header while the products scroll.
+  position: sticky;
+  top: var(--header-height);
+  z-index: 10;
+
+  background:
+    linear-gradient(rgba(16, 12, 11, 0.86), rgba(16, 12, 11, 0.92)),
+    url('/images/home/hero-background.webp') center / cover no-repeat,
+    #161110;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.categories {
+  display: flex;
+  justify-content: center;
+  gap: clamp(16px, 3vw, 40px);
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+  overflow-x: auto;
+
+  button {
+    position: relative;
+    padding: 14px 2px 13px;
+    border: 0;
+    background: none;
+    color: #fff4e8;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: #fff;
+    }
+
+    &[aria-selected='true']::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      bottom: 6px;
+      left: 0;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--lp-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #f0b49c;
+      outline-offset: -4px;
+    }
+  }
+}
+
+// ---- Content ----------------------------------------------------------------
+
+.order-inner {
+  display: grid;
+  gap: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+// The pizza studio, in the middle of the screen: a dark counter dusted
+// with flour (fine fractal noise in an inline SVG, nothing to download),
+// denser around the board.
+.studio-dialog {
+  width: min(1360px, 96vw);
+  height: min(860px, 94vh);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 0.98  0 0 0 0 0.95  0 0 0 2.6 -1.75'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='0.5'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 40% 45% at 50% 55%, rgba(255, 248, 236, 0.1), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, #1f1c1a 0%, #0e0c0b 78%);
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5);
+
+  &::backdrop {
+    background: rgba(16, 8, 7, 0.7);
+    backdrop-filter: blur(3px);
+  }
+}
+
+// "Build your pizza": the photo of the customer area, as on take-away sites.
+.build-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 110px;
+  padding: 22px clamp(20px, 3vw, 36px);
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, #1d0f0b 0%, rgba(29, 15, 11, 0.92) 40%, rgba(29, 15, 11, 0.2) 100%),
+    url('/images/account/account-pizza.webp') right center / cover no-repeat,
+    #1d0f0b;
+  color: #fff4e8;
+  box-shadow: 0 16px 34px rgba(42, 24, 21, 0.18);
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: clamp(22px, 2.4vw, 28px);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  p {
+    margin: 0;
+    color: rgba(255, 244, 234, 0.85);
+    font-size: 15px;
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.build-button {
+  flex: none;
+  min-height: 42px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lp-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(200, 50, 42, 0.35);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+
+  &:hover {
+    background: var(--lp-accent-bright);
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid #fff4e8;
+    outline-offset: 3px;
+  }
+}
+
+.section-title {
+  margin: 4px 0 16px;
+  font-size: clamp(20px, 2vw, 24px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+app-catalogue-grid {
+  --catalogue-card-min: 300px;
+}
+
+.added {
+  position: sticky;
+  top: calc(var(--header-height) + 56px);
+  z-index: 5;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #2f5a22;
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  .search-message {
+    margin-right: auto;
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 320px);
+  padding: 0 14px;
+  border: 1px solid #e2d5cb;
+  border-radius: 999px;
+  background: #fff;
+
+  &:focus-within {
+    border-color: var(--lp-accent);
+    box-shadow: 0 0 0 3px rgba(200, 50, 42, 0.15);
+  }
+
+  svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--lp-muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: var(--lp-text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+}
+
+.search-message,
+.state {
+  margin: 0;
+  color: var(--lp-text-secondary);
+}
+
+.link {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lp-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build-button {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}

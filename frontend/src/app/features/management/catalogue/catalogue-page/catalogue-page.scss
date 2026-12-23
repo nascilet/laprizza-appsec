@@ -1,0 +1,99 @@
+// Shared management look comes from styles/_management-page.scss (global).
+
+.catalogue {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  padding: 18px;
+  border: 1px solid #eee5dd;
+  border-radius: 12px;
+  font-size: 13px;
+
+  h2 {
+    margin: 0;
+    color: #271713;
+    font-family: var(--lp-font-heading);
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 8px 0 0;
+    color: #271713;
+  }
+}
+
+.entry-image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin: -18px -18px 14px;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: #f6efe9;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  // Products without a picture keep the same card height.
+  &.placeholder {
+    color: #c9b2a5;
+    font-size: 40px;
+  }
+}
+
+.entry-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.price {
+  font-weight: 600;
+}
+
+.sizes {
+  margin: 10px 0 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px dashed #eee5dd;
+  }
+
+  dt {
+    color: #271713;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .unavailable dd {
+    color: #b3261e;
+    font-weight: 400;
+  }
+}
+
+.allergens {
+  color: #8b756a;
+}
+
+// Opens the full information of the product (BCK11).
+.entry-details {
+  margin-top: 10px;
+  padding: 0;
+  font-weight: 600;
+}

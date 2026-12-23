@@ -1,0 +1,61 @@
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Backend Planning & Optimization - Pizza Preparation Scheduling and Plans (AI07, BCK14, BCK15)
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam nodesep 40
+skinparam ranksep 60
+
+Container_Ext(spa, "Web Application", "Angular SPA", "Manager planning workspace (WEB09, WEB11)")
+Container_Ext(ai, "AI Planning Service", "SWI-Prolog", "Calculates durations and schedules pizzas")
+
+Container_Boundary(backend, "Backend API - Node.js / Express") {
+
+    Component(security, "Security & Request Validation", "Express Middleware", "Manager session and CSRF, or the AI service token")
+
+    Component(scheduleApi, "Preparation Schedule API", "Express REST API", "POST /api/planning/schedules")
+
+    Component(scheduleService, "Request Preparation Schedule Service", "Application Service", "Captures the snapshot and requests the schedule through the planning port")
+
+    Component(snapshotService, "Planning Input Snapshot Service", "Application Service", "Combines the open order groups, kitchen revision, availability and timing rules in one immutable snapshot")
+
+    Component(contract, "Planning Contract Validator", "JSON Schema", "Validates results against laprizza.preparation-planning/v1")
+
+    Component(dataApi, "Planning Data API", "Express REST API", "GET /api/planning/schedule-inputs/{snapshotId}")
+
+    Component(adapter, "AI Planning HTTP Adapter", "HTTP / JSON", "POST /schedule; rejects results that break the contract")
+
+    Component(planApi, "Preparation Plan API", "Express REST API", "/api/preparation-plans: list, read, save, activate (BCK14); missing work, impact, revisions (BCK15); plan inputs for the SPA (WEB11)")
+
+    Component(planServices, "Preparation Plan Services", "Application Services", "Save and activate plans; supersede replaced plans in one transaction (BCK14); revise the Active plan, preview and record amendments (BCK15)")
+
+    Component(planDomain, "Preparation Plan", "Domain Aggregate", "Lifecycle Proposed, Saved, Active, Superseded; staleness and replacement rules (BCK14)")
+
+    Component(persistence, "Persistence Adapters", "Mongoose / Repositories", "Pizza work items, kitchen revisions, availability, timing rules, snapshots, plans and allocations (one per pizza)")
+}
+
+ContainerDb_Ext(db, "Database", "MongoDB", "Business data")
+
+Rel(spa, scheduleApi, "Requests a proposed schedule", "HTTP / JSON")
+Rel_D(scheduleApi, security, "Uses")
+Rel(scheduleApi, scheduleService, "Invokes")
+Rel(scheduleService, snapshotService, "Captures the planning input snapshot")
+Rel(scheduleService, adapter, "Requests the schedule through the planning port")
+Rel(adapter, contract, "Validates the result")
+Rel(adapter, ai, "POST /schedule", "HTTP / JSON")
+Rel(ai, dataApi, "Reads the snapshot", "HTTP / JSON, service token")
+Rel_D(dataApi, security, "Uses")
+Rel(dataApi, snapshotService, "Reads a snapshot by identifier")
+Rel(snapshotService, persistence, "Reads inputs and stores the snapshot")
+Rel(scheduleService, persistence, "Stores the result as a Proposed plan")
+Rel(spa, planApi, "Saves, revises and activates plans", "HTTP / JSON")
+Rel_D(planApi, security, "Uses")
+Rel(planApi, planServices, "Invokes")
+Rel(planServices, planDomain, "Applies the lifecycle rules")
+Rel(planServices, persistence, "Reads versions and work items; writes plans and allocations")
+Rel(planServices, scheduleService, "Requests a revision with the Active plan as baseline (BCK15)")
+Rel(persistence, db, "Reads and writes", "MongoDB")
+
+@enduml

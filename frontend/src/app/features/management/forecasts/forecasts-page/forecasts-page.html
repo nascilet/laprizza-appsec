@@ -1,0 +1,367 @@
+<section class="management-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">{{ 'management.planning.eyebrow' | transloco }}</span>
+      <h1>{{ 'management.navigation.consumptionForecasts' | transloco }}</h1>
+      <p class="intro">{{ 'management.forecasts.description' | transloco }}</p>
+    </div>
+  </header>
+
+  @if (errorKey()) {
+    <div class="alert error" role="alert">
+      <strong>{{ errorKey() | transloco }}</strong>
+      @if (problems().length) {
+        <ul class="problem-list">
+          @for (problem of problems(); track $index) { <li>{{ problem }}</li> }
+        </ul>
+      }
+      @if (forecasts().length === 0 && !draft) {
+        <button type="button" class="secondary" (click)="load()">{{ 'feedback.retry' | transloco }}</button>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <p role="status">{{ 'management.common.loading' | transloco }}</p>
+  }
+
+  <div class="card">
+    <div class="card-header"><h2>{{ 'management.forecasts.saved' | transloco }}</h2></div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr>
+          <th scope="col">{{ 'management.common.name' | transloco }}</th>
+          <th scope="col">{{ 'management.forecasts.start' | transloco }}</th>
+          <th scope="col">{{ 'management.forecasts.end' | transloco }}</th>
+          <th scope="col">{{ 'management.forecasts.version' | transloco }}</th>
+          <th scope="col">{{ 'management.forecasts.entries' | transloco }}</th>
+          <th scope="col">{{ 'management.products.actions' | transloco }}</th>
+        </tr></thead>
+        <tbody>
+          @for (forecast of forecasts(); track forecast.id) {
+            <tr>
+              <td>{{ forecast.name }}</td><td>{{ forecast.startDate }}</td><td>{{ forecast.endDate }}</td>
+              <td>{{ forecast.version }}</td><td>{{ forecast.entryCount }}</td>
+              <td>
+                <button type="button" class="link" [disabled]="saving()" (click)="edit(forecast.id)">{{ 'management.forecasts.edit' | transloco }}</button>
+                <button type="button" class="link danger" [disabled]="saving() || running()" (click)="delete(forecast)">{{ 'management.common.delete' | transloco }}</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6">{{ 'management.forecasts.noForecasts' | transloco }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="form-footer">
+      <button type="button" class="primary" [disabled]="loading() || saving()" (click)="newForecast()">
+        {{ 'management.forecasts.new' | transloco }}
+      </button>
+    </div>
+
+    @if (draft; as form) {
+      <form class="forecast-editor" #editor="ngForm" (ngSubmit)="save(editor, form)">
+        <div class="card-header">
+          <h2>{{ (editingId ? 'management.forecasts.edit' : 'management.forecasts.new') | transloco }}</h2>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="forecast-name">{{ 'management.common.name' | transloco }}</label>
+            <input id="forecast-name" name="name" [(ngModel)]="form.name" required maxlength="100" />
+          </div>
+          <div>
+            <label for="forecast-start">{{ 'management.forecasts.start' | transloco }}</label>
+            <input id="forecast-start" type="date" name="start" [(ngModel)]="form.startDate" required />
+          </div>
+          <div>
+            <label for="forecast-end">{{ 'management.forecasts.end' | transloco }}</label>
+            <input id="forecast-end" type="date" name="end" [(ngModel)]="form.endDate" [min]="form.startDate" required />
+          </div>
+        </div>
+        <div class="section forecast-entries">
+          <div>
+            <h3>{{ 'management.forecasts.entries' | transloco }}</h3>
+            <p class="hint">{{ 'management.forecasts.omitted' | transloco }}</p>
+          </div>
+          @for (entry of form.entries; track entry; let i = $index; let last = $last) {
+            <div class="form-grid">
+              <div>
+                <label [attr.for]="'entry-date-' + i">{{ 'management.forecasts.day' | transloco }}</label>
+                <input [id]="'entry-date-' + i" [name]="'date' + i" type="date" [(ngModel)]="entry.date"
+                  [min]="form.startDate" [max]="form.endDate" required />
+              </div>
+              <div>
+                <label [attr.for]="'entry-product-' + i">{{ 'management.suppliers.product' | transloco }}</label>
+                <select [id]="'entry-product-' + i" [name]="'product' + i" [ngModel]="entry.productId"
+                  (ngModelChange)="changeProduct(entry, $event)" required>
+                  <option value="">{{ 'management.forecasts.chooseProduct' | transloco }}</option>
+                  @if (entry.productId && !isSelectableProduct(entry.productId)) {
+                    <option [value]="entry.productId" disabled>{{ productName(entry.productId) }}</option>
+                  }
+                  @for (product of sellableProducts(); track product.id) {
+                    <option [value]="product.id">{{ product.name }}</option>
+                  }
+                </select>
+              </div>
+              @if (isPizza(entry.productId)) {
+                <div>
+                  <label [attr.for]="'entry-size-' + i">{{ 'management.forecasts.pizzaSize' | transloco }}</label>
+                  <select [id]="'entry-size-' + i" [name]="'size' + i" [(ngModel)]="entry.pizzaSizeCode" required>
+                    <option [ngValue]="null">{{ 'management.forecasts.chooseSize' | transloco }}</option>
+                    @for (size of availableSizes(entry.productId); track size.code) {
+                      <option [ngValue]="size.code">{{ size.name }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              <div>
+                <label [attr.for]="'entry-quantity-' + i">{{ 'management.forecasts.quantity' | transloco }}</label>
+                <input [id]="'entry-quantity-' + i" [name]="'quantity' + i" type="number" min="0" step="1"
+                  [(ngModel)]="entry.quantity" required />
+              </div>
+              <div class="entry-actions">
+                @if (last) {
+                  <button type="button" class="add-entry" (click)="addEntry(form)">
+                    {{ 'management.forecasts.addEntry' | transloco }}
+                  </button>
+                }
+                <button type="button" class="secondary" (click)="form.entries.splice(i, 1)">
+                  {{ 'management.forecasts.removeEntry' | transloco }}
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <button type="button" class="add-entry" (click)="addEntry(form)">
+              {{ 'management.forecasts.addEntry' | transloco }}
+            </button>
+          }
+        </div>
+        <div class="form-footer">
+          <button type="button" class="secondary" [disabled]="saving()" (click)="draft = null">{{ 'management.common.close' | transloco }}</button>
+          <button type="submit" class="primary" [disabled]="saving() || editor.invalid">
+            {{ (saving() ? 'management.common.saving' : 'management.forecasts.save') | transloco }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+
+  <form class="card" (ngSubmit)="execute()">
+    <div class="card-header"><h2>{{ 'management.forecasts.runTitle' | transloco }}</h2></div>
+    <div class="form-grid">
+      <div>
+        <label for="forecast-id">{{ 'management.forecasts.saved' | transloco }}</label>
+        <select id="forecast-id" name="forecastId" [(ngModel)]="forecastId" [disabled]="running()" required>
+          <option value="">{{ 'management.forecasts.chooseForecast' | transloco }}</option>
+          @for (forecast of forecasts(); track forecast.id) {
+            <option [value]="forecast.id">{{ forecast.name }} · v{{ forecast.version }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="supplier-scenario">{{ 'management.navigation.supplierScenarios' | transloco }}</label>
+        <select id="supplier-scenario" name="supplierScenario" [(ngModel)]="supplierScenarioId" [disabled]="running()">
+          <option value="">{{ 'management.forecasts.withoutScenario' | transloco }}</option>
+          @for (scenario of scenarios(); track scenario.id) {
+            <option [value]="scenario.id">{{ scenario.name }} · v{{ scenario.version }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="reference-date">{{ 'management.forecasts.referenceDate' | transloco }}</label>
+        <input id="reference-date" name="referenceDate" type="date" [(ngModel)]="referenceDate" [disabled]="running()" />
+        <p class="hint">{{ 'management.forecasts.referenceDefault' | transloco }}</p>
+      </div>
+    </div>
+    <div class="form-footer">
+      <button type="submit" class="primary" [disabled]="!forecastId || running()">
+        {{ (running() ? 'management.planning.running' : 'management.forecasts.run') | transloco }}
+      </button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>{{ 'management.forecasts.history' | transloco }}</h2>
+      <div class="toolbar history-toolbar">
+        @if (historyRefreshedAt(); as refreshedAt) {
+          <span class="hint" role="status">{{ 'management.forecasts.refreshedAt' | transloco: { time: (refreshedAt | date: 'HH:mm:ss') } }}</span>
+        }
+        <button type="button" class="secondary" [disabled]="refreshingHistory()" (click)="refreshHistory()">
+          {{ (refreshingHistory() ? 'management.forecasts.refreshing' : 'management.forecasts.refresh') | transloco }}
+        </button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr>
+          <th scope="col">{{ 'management.planning.executedAt' | transloco }}</th>
+          <th scope="col">{{ 'management.forecasts.saved' | transloco }}</th>
+          <th scope="col">{{ 'management.forecasts.referenceDate' | transloco }}</th>
+          <th scope="col">{{ 'management.products.state' | transloco }}</th>
+          <th scope="col">{{ 'management.products.actions' | transloco }}</th>
+        </tr></thead>
+        <tbody>
+          @for (entry of history(); track entry.id) {
+            <tr [class.selected]="selected()?.id === entry.id">
+              <td>{{ entry.startedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>{{ entry.forecastName }} · v{{ entry.forecastVersion }}</td>
+              <td>{{ entry.referenceDate }}</td>
+              <td>{{ 'management.forecasts.status.' + entry.status | transloco }}</td>
+              <td><button type="button" class="link" (click)="view(entry.id)">{{ 'management.predefinedPizzas.details' | transloco }}</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5">{{ 'management.planning.noRuns' | transloco }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (selected(); as execution) {
+    <article class="card" aria-live="polite">
+      <div class="card-header">
+        <div>
+          <h2>{{ execution.forecastName }} · v{{ execution.forecastVersion }}</h2>
+          <p class="card-subtitle">
+            {{ 'management.forecasts.status.' + execution.status | transloco }} ·
+            {{ 'management.forecasts.referenceDate' | transloco }} {{ execution.referenceDate }}
+          </p>
+        </div>
+        @if (execution.result?.simulation || execution.simulated) {
+          <span class="badge warning">{{ 'management.planning.simulation' | transloco }}</span>
+        }
+        <div class="toolbar execution-toolbar">
+          <button type="button" class="secondary" (click)="selected.set(null)">{{ 'management.common.close' | transloco }}</button>
+        </div>
+      </div>
+      <div class="execution-overview">
+        <div class="details-grid">
+          <div>
+            <h3>{{ 'management.forecasts.stockSnapshot' | transloco }}</h3>
+            <p>{{ execution.inputs.stockSnapshot.capturedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
+          </div>
+          <div>
+            <h3>BOM</h3>
+            <p [title]="execution.inputs.bom.version">{{ execution.inputs.bom.version.slice(0, 12) }}</p>
+          </div>
+          <div>
+            <h3>{{ 'management.navigation.supplierScenarios' | transloco }}</h3>
+            <p>{{ execution.inputs.supplierScenario ? execution.inputs.supplierScenario.name + ' · v' + execution.inputs.supplierScenario.version : ('management.forecasts.withoutScenario' | transloco) }}</p>
+          </div>
+        </div>
+        <details class="execution-entries">
+          <summary>
+            {{ 'management.forecasts.entries' | transloco }}
+            <span class="hint">{{ execution.inputs.forecast.startDate | date: 'dd/MM/yyyy' }} – {{ execution.inputs.forecast.endDate | date: 'dd/MM/yyyy' }}</span>
+          </summary>
+          <ul class="problem-list">
+            @for (entry of execution.inputs.forecast.entries; track $index) {
+              <li>{{ entry.date }} · {{ productName(entry.productId) }} @if (entry.pizzaSizeCode) { · {{ sizeName(entry.pizzaSizeCode) }} } · {{ entry.quantity }}</li>
+            }
+          </ul>
+        </details>
+        @if (execution.error; as error) {
+          <div class="alert error" role="alert">
+            <p>{{ error.message }}</p>
+            @for (problem of error.problems ?? []; track $index) { <p>{{ typeof problem === 'string' ? problem : problem.message }}</p> }
+          </div>
+        }
+      </div>
+      @if (execution.result; as result) {
+        <p class="hint">{{ 'management.planning.stockUnchanged' | transloco }}</p>
+        @if (result.planStatus; as planStatus) {
+          <p role="status">
+            <span class="badge" [class.success]="planStatus === 'COMPLETE'" [class.warning]="planStatus === 'NEEDS_CONFIRMATION'"
+              [class.danger]="planStatus === 'INCOMPLETE'">{{ 'management.forecasts.planStatus.' + planStatus | transloco }}</span>
+          </p>
+        }
+        @if ((result.shortages ?? []).length) {
+          <div class="alert warning" role="status">
+            <strong>{{ 'management.forecasts.unmet' | transloco }} · {{ result.shortages.length }}</strong>
+            <ul>
+              @for (shortage of (result.shortageDiagnostics?.length ? result.shortageDiagnostics : result.shortages); track $index) {
+                <li>{{ shortage.date }} · {{ productName(shortage.itemId) }} · {{ shortage.quantity }}
+                  @if (shortage.reason) { · {{ 'management.forecasts.reasons.' + shortage.reason | transloco }} }
+                  @if (shortage.earliestDelivery) { · {{ 'management.forecasts.earliestDelivery' | transloco: { date: shortage.earliestDelivery } }} }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (result.capacityConfirmationRequired) {
+          <p class="hint">{{ 'management.forecasts.capacityUnknown' | transloco }}
+            @for (itemId of result.unknownCapacityItems; track itemId; let last = $last) {
+              {{ productName(itemId) }}{{ last ? '' : ', ' }}
+            }
+          </p>
+        }
+        <div class="section">
+          <h3>{{ 'management.forecasts.purchasePlan' | transloco }}</h3>
+          @if (result.purchaseProposals.length) {
+            <div class="table-wrapper">
+              <table>
+                <thead><tr>
+                  <th scope="col">{{ 'management.forecasts.neededOn' | transloco }}</th>
+                  <th scope="col">{{ 'management.forecasts.item' | transloco }}</th>
+                  <th scope="col">{{ 'management.forecasts.quantity' | transloco }}</th>
+                  <th scope="col">{{ 'management.suppliers.supplier' | transloco }}</th>
+                  <th scope="col">{{ 'management.forecasts.orderDate' | transloco }}</th>
+                  <th scope="col">{{ 'management.forecasts.deliveryDate' | transloco }}</th>
+                  <th scope="col">{{ 'management.forecasts.cost' | transloco }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (proposal of result.purchaseProposals; track $index) {
+                    <tr>
+                      <td>{{ proposal.date }}</td><td>{{ productName(proposal.itemId) }}</td>
+                      <td>{{ proposal.quantity }} <span class="hint">({{ proposal.packages }} × {{ proposal.packageSize }})</span></td>
+                      <td [title]="proposal.supplierId">{{ supplierName(proposal.supplierId) }}
+                        @if (proposal.capacityConfirmed === false) {
+                          <span class="badge warning">{{ 'management.forecasts.toConfirm' | transloco }}</span>
+                        }
+                      </td><td>{{ proposal.orderDate }}</td><td>{{ proposal.deliveryDate }}</td>
+                      <td>{{ proposal.totalCost | number: '1.2-2' }} €</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p>{{ 'management.forecasts.totalCost' | transloco }} · {{ result.totalPurchaseCost | number: '1.2-2' }} €</p>
+          } @else {
+            <p class="hint">{{ ((result.shortages ?? []).length ? 'management.forecasts.noFeasiblePurchases' : 'management.forecasts.noPurchases') | transloco }}</p>
+          }
+        </div>
+        <div class="section">
+          <h3>{{ 'management.forecasts.dailyPlan' | transloco }}</h3>
+          @for (day of dailyPlan(); track day.date) {
+            <h4>{{ day.date }}</h4>
+            @if (day.items.length) {
+              <div class="table-wrapper">
+                <table>
+                  <thead><tr>
+                    <th scope="col">{{ 'management.forecasts.item' | transloco }}</th>
+                    <th scope="col">{{ 'management.forecasts.openingStock' | transloco }}</th>
+                    <th scope="col">{{ 'management.forecasts.delivered' | transloco }}</th>
+                    <th scope="col">{{ 'management.forecasts.required' | transloco }}</th>
+                    <th scope="col">{{ 'management.forecasts.shortage' | transloco }}</th>
+                    <th scope="col">{{ 'management.forecasts.remaining' | transloco }}</th>
+                  </tr></thead>
+                  <tbody>
+                    @for (item of day.items; track item.id) {
+                      <tr>
+                        <td>{{ productName(item.id) }}</td><td>{{ item.opening }}</td><td>{{ item.delivered }}</td>
+                        <td>{{ item.required }}</td><td>{{ item.shortage }}</td><td>{{ item.remaining }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          } @empty {
+            <p class="hint">{{ 'management.forecasts.noDays' | transloco }}</p>
+          }
+        </div>
+      }
+    </article>
+  }
+</section>

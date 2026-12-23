@@ -1,0 +1,40 @@
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Backend Planning & Optimization - Planning Data for the AI Planning Service (AI06)
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam nodesep 40
+skinparam ranksep 60
+
+Container_Ext(ai, "AI Planning Service", "SWI-Prolog", "Retrieves the data for each calculation")
+
+Container_Boundary(backend, "Backend API - Node.js / Express") {
+
+    Component(security, "Security & Request Validation", "Express Middleware", "Requires the AI service token")
+
+    Component(dataApi, "Planning Data API", "Express REST API", "Serves captured datasets and confirmed supplier offers")
+
+    Component(dataset, "Planning Dataset Service", "Application Service", "Selects an execution, BOM calculation or enabled demo snapshot")
+
+    Component(supplierService, "Supplier Scenario Service", "Application Service", "Confirmed supplier offers")
+
+    Component(persistence, "Persistence Adapters", "Mongoose / Repositories", "Stored runs, captured inputs and supplier scenarios")
+    Component(demo, "Demo scenario reader", "JSON repository adapter", "Versioned simulation data when enabled")
+}
+
+ContainerDb_Ext(db, "Database", "MongoDB", "Business data")
+
+Rel(ai, dataApi, "Retrieves planning data", "HTTP / JSON, service token")
+
+Rel_D(dataApi, security, "Uses")
+
+Rel(dataApi, dataset, "Reads a dataset by input reference")
+Rel(dataApi, supplierService, "Obtains offers for a confirmed scenario")
+Rel(dataset, persistence, "Reads captured inputs through repository ports")
+Rel(dataset, demo, "Reads an enabled simulation scenario")
+Rel(supplierService, persistence, "Reads the confirmed scenario")
+Rel(persistence, db, "Reads", "MongoDB")
+
+@enduml

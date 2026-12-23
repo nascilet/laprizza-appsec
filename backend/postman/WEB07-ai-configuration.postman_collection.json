@@ -1,0 +1,2187 @@
+{
+  "info": {
+    "name": "WEB07 - AI Configuration and Execution",
+    "description": "API tests for WEB07 (#97). Run the folders in order.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- managerEmail, managerPassword, staffEmail, staffPassword, customerEmail, customerPassword\n\nThe Setup folder creates its own catalogue data (category, sizes, component, pizza, products) with unique names, so the collection can run against a database that already has data.\n\nExecutions: without the Planning Service the execution is recorded as FAILED with PLANNING_UNAVAILABLE (503); with the Docker Compose stack the AI service answer is recorded. Completed executions, duplicate submissions (409) and interrupted executions are covered by backend/test/PlanningExecution/api/ForecastExecution.api.test.js.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('runId')) {",
+          "    pm.collectionVariables.set('runId', String(Date.now()));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1 Setup (Manager)",
+      "item": [
+        {
+          "name": "Login as Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Manager CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('categoryCode', pm.response.json().code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/product-categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 {{runId}}\",\n  \"forPredefinedPizzas\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Bootstrapped pizza component types",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const types = Array.isArray(body) ? body : (body.pizzaComponentTypes || body.types || body.items);",
+                  "const byName = name => types.find(t => t.name === name).code;",
+                  "pm.collectionVariables.set('doughTypeId', byName('Base Dough'));",
+                  "pm.collectionVariables.set('cheeseTypeId', byName('Cheese'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/pizza-component-types"
+          }
+        },
+        {
+          "name": "Pizza size - medium",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('mediumSizeId', pm.response.json().code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/pizza-sizes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 medium {{runId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Pizza size - large (not configured)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('largeSizeId', pm.response.json().code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/pizza-sizes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 large {{runId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Component - dough (stock-controlled)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('doughId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 Dough {{runId}}\",\n  \"description\": \"Pizza base\",\n  \"categoryCode\": \"{{categoryCode}}\",\n  \"stockInformation\": {\n    \"stockUnits\": 30\n  },\n  \"pizzaComponentTypeCode\": \"{{doughTypeId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Component - mozzarella (stock-controlled)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('cheeseId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 Mozzarella {{runId}}\",\n  \"description\": \"Pizza component\",\n  \"categoryCode\": \"{{categoryCode}}\",\n  \"stockInformation\": {\n    \"stockUnits\": 400\n  },\n  \"pizzaComponentTypeCode\": \"{{cheeseTypeId}}\",\n  \"productionMode\": \"PURCHASED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Dough configured for medium",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Configured', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{doughId}}/size-configurations/{{mediumSizeId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 2,\n  \"stockUnitsConsumed\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Mozzarella configured for medium",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Configured', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{cheeseId}}/size-configurations/{{mediumSizeId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 1.5,\n  \"stockUnitsConsumed\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Dough also configured for large (mozzarella is not)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Configured', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{doughId}}/size-configurations/{{largeSizeId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 3,\n  \"stockUnitsConsumed\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Predefined pizza with dough and mozzarella",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('pizzaId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/predefined-pizzas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 Pizza {{runId}}\",\n  \"description\": \"Predefined pizza\",\n  \"categoryCode\": \"{{categoryCode}}\",\n  \"components\": [\n    \"{{doughId}}\",\n    \"{{cheeseId}}\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Directly sold product - water (price and stock)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('waterId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 Water {{runId}}\",\n  \"description\": \"Bottle\",\n  \"categoryCode\": \"{{categoryCode}}\",\n  \"isSellable\": true,\n  \"sellingInformation\": {\n    \"price\": 1.2,\n    \"stockUnitsConsumed\": 1\n  },\n  \"stockInformation\": {\n    \"stockUnits\": 48\n  },\n  \"productionMode\": \"PURCHASED\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Consumption forecasts",
+      "item": [
+        {
+          "name": "Create forecast - pizza on two days and a directly sold product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const f = pm.response.json();",
+                  "pm.collectionVariables.set('forecastId', f.id);",
+                  "pm.test('Has identifier, name and period', () => { pm.expect(f.id).to.be.a('string'); pm.expect(f.name).to.equal('WEB07 weekend'); pm.expect(f.startDate).to.equal('2026-12-04'); pm.expect(f.endDate).to.equal('2026-12-06'); });",
+                  "pm.test('First version', () => pm.expect(f.version).to.equal(1));",
+                  "pm.test('Three entries stored', () => pm.expect(f.entries).to.have.lengthOf(3));",
+                  "pm.test('Omitted entries mean zero consumption', () => pm.expect(f.omittedEntriesMeaning).to.equal('ZERO_CONSUMPTION'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 weekend\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 12,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    },\n    {\n      \"date\": \"2026-12-05\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 20,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    },\n    {\n      \"date\": \"2026-12-05\",\n      \"productId\": \"{{waterId}}\",\n      \"quantity\": 30\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Get forecast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const f = pm.response.json();",
+                  "pm.test('Pizza entries keep the size', () => pm.expect(f.entries.filter(e => e.pizzaSizeCode === pm.collectionVariables.get('mediumSizeId'))).to.have.lengthOf(2));",
+                  "pm.test('Directly sold entry has no size', () => pm.expect(f.entries.find(e => e.productId === pm.collectionVariables.get('waterId')).pizzaSizeCode).to.equal(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{forecastId}}"
+          }
+        },
+        {
+          "name": "List forecasts - summary without entries",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const item = pm.response.json().forecasts.find(f => f.id === pm.collectionVariables.get('forecastId'));",
+                  "pm.test('Forecast listed with entry count', () => { pm.expect(item.entryCount).to.equal(3); pm.expect(item.entries).to.be.undefined; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts"
+          }
+        },
+        {
+          "name": "Reject unknown product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[0].productId', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[0].productId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"00000000-0000-4000-8000-000000000000\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject incompatible pizza size",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[0].pizzaSizeCode', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[0].pizzaSizeCode'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 5,\n      \"pizzaSizeCode\": \"{{largeSizeId}}\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject pizza without size",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[0].pizzaSizeCode', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[0].pizzaSizeCode'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 5\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject size on a product that is not a pizza",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[0].pizzaSizeCode', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[0].pizzaSizeCode'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{waterId}}\",\n      \"quantity\": 5,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject product that is not sellable (pizza component)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[0].productId', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[0].productId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{cheeseId}}\",\n      \"quantity\": 5\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject date outside the forecast period",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[1].date', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[1].date'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{waterId}}\",\n      \"quantity\": 5\n    },\n    {\n      \"date\": \"2026-12-08\",\n      \"productId\": \"{{waterId}}\",\n      \"quantity\": 5\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject duplicate date/product/size entries",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[1]', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[1]'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-05\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 5,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    },\n    {\n      \"date\": \"2026-12-05\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 7,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject negative quantity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[0].quantity', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[0].quantity'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{waterId}}\",\n      \"quantity\": -1\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject non-integer quantity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[0].quantity', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[0].quantity'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{waterId}}\",\n      \"quantity\": 2.5\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject start date after end date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to endDate', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('endDate'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-06\",\n  \"endDate\": \"2026-12-04\",\n  \"entries\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject invalid calendar date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to startDate', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('startDate'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-02-30\",\n  \"endDate\": \"2026-12-04\",\n  \"entries\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "Edit forecast - new version",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const f = pm.response.json();",
+                  "pm.test('Version incremented', () => pm.expect(f.version).to.equal(2));",
+                  "pm.test('Quantity changed', () => pm.expect(f.entries.find(e => e.date === '2026-12-04').quantity).to.equal(15));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{forecastId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 weekend\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 15,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    },\n    {\n      \"date\": \"2026-12-05\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 20,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    },\n    {\n      \"date\": \"2026-12-05\",\n      \"productId\": \"{{waterId}}\",\n      \"quantity\": 30\n    }\n  ],\n  \"version\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Edit with a stale version - rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{forecastId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 stale edit\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 12,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    },\n    {\n      \"date\": \"2026-12-05\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 20,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    },\n    {\n      \"date\": \"2026-12-05\",\n      \"productId\": \"{{waterId}}\",\n      \"quantity\": 30\n    }\n  ],\n  \"version\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Edit with invalid entries - rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('The problem is explained', () => pm.expect(body.message).to.be.a('string').and.not.empty);",
+                  "pm.test('The problem points to entries[0].pizzaSizeCode', () => pm.expect(body.details.map(d => d.path).join(' ')).to.include('entries[0].pizzaSizeCode'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{forecastId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 rejected forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 5,\n      \"pizzaSizeCode\": \"{{largeSizeId}}\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Forecast unchanged after the rejected edits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const f = pm.response.json();",
+                  "pm.test('Still version 2 with the same name', () => { pm.expect(f.version).to.equal(2); pm.expect(f.name).to.equal('WEB07 weekend'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{forecastId}}"
+          }
+        },
+        {
+          "name": "Create second forecast - pizza varying over two days",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('secondForecastId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"WEB07 second forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": [\n    {\n      \"date\": \"2026-12-04\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 4,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    },\n    {\n      \"date\": \"2026-12-06\",\n      \"productId\": \"{{pizzaId}}\",\n      \"quantity\": 9,\n      \"pizzaSizeCode\": \"{{mediumSizeId}}\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete second forecast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{secondForecastId}}"
+          }
+        },
+        {
+          "name": "Deleted forecast is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{secondForecastId}}"
+          }
+        },
+        {
+          "name": "Delete unknown forecast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/ffffffffffffffffffffffff"
+          }
+        },
+        {
+          "name": "Malformed forecast identifier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/not.an.id"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Product export",
+      "item": [
+        {
+          "name": "Export products for planning",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const doc = pm.response.json();",
+                  "const byId = id => doc.products.find(p => p.id === pm.collectionVariables.get(id));",
+                  "pm.test('Offered as a JSON file', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment'));",
+                  "pm.test('Abstract stock units', () => pm.expect(doc.stockUnit).to.equal('ABSTRACT'));",
+                  "pm.test('Pizza component exported with identifier, name and stock units', () => { const p = byId('cheeseId'); pm.expect(p.kind).to.equal('PIZZA_COMPONENT'); pm.expect(p.name).to.include('Mozzarella'); pm.expect(p.stockUnits).to.equal(400); });",
+                  "pm.test('Product without selling price is still exported', () => pm.expect(byId('cheeseId').sellingPrice).to.equal(null));",
+                  "pm.test('Directly sold stock-controlled product exported with its price', () => { const p = byId('waterId'); pm.expect(p.kind).to.equal('DIRECTLY_SOLD'); pm.expect(p.sellingPrice).to.equal(1.2); });",
+                  "pm.test('Pizzas themselves are not stock items', () => pm.expect(byId('pizzaId')).to.be.undefined);",
+                  "pm.test('Purchased products identified by production mode', () => { pm.expect(byId('cheeseId').productionMode).to.equal('PURCHASED'); pm.expect(byId('waterId').productionMode).to.equal('PURCHASED'); });",
+                  "pm.test('Directly sold product has stock units per sale', () => pm.expect(byId('waterId').stockUnitsPerSale).to.equal(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planning-exports/products"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 Supplier scenario with real products",
+      "item": [
+        {
+          "name": "Preview supplier JSON with real product identifiers - two offers for one product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json().scenario;",
+                  "const cheese = s.products.find(p => p.productId === pm.collectionVariables.get('cheeseId'));",
+                  "pm.test('Two offers for the same product', () => pm.expect(cheese.offers).to.have.lengthOf(2));",
+                  "pm.test('Offers labelled as simulated', () => { pm.expect(s.simulated).to.equal(true); pm.expect(cheese.offers.every(o => o.simulated)).to.equal(true); });",
+                  "pm.test('Product without offers stays visible', () => pm.expect(s.productsWithoutOffers).to.include(pm.collectionVariables.get('doughId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/supplier-scenarios/preview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenario\": {\n    \"name\": \"WEB07 suppliers {{runId}}\",\n    \"source\": \"LLM_ASSISTED\",\n    \"suppliers\": [\n      {\n        \"id\": \"W7-{{runId}}-A\",\n        \"name\": \"Lacticinios\"\n      },\n      {\n        \"id\": \"W7-{{runId}}-B\"\n      }\n    ],\n    \"products\": [\n      {\n        \"productId\": \"{{cheeseId}}\",\n        \"offers\": [\n          {\n            \"supplierId\": \"W7-{{runId}}-A\",\n            \"priceEur\": 12.5,\n            \"stockUnits\": 100,\n            \"leadTimeDays\": 1\n          },\n          {\n            \"supplierId\": \"W7-{{runId}}-B\",\n            \"priceEur\": 11,\n            \"stockUnits\": 100,\n            \"leadTimeDays\": 4,\n            \"supplyLimit\": 20\n          }\n        ]\n      },\n      {\n        \"productId\": \"{{waterId}}\",\n        \"offers\": [\n          {\n            \"supplierId\": \"W7-{{runId}}-B\",\n            \"priceEur\": 6,\n            \"stockUnits\": 24,\n            \"leadTimeDays\": 2\n          }\n        ]\n      },\n      {\n        \"productId\": \"{{doughId}}\",\n        \"offers\": []\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject offer for an unknown product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('The problem is explained', () => pm.expect(JSON.stringify(pm.response.json().details)).to.include('productId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/supplier-scenarios/preview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenario\": {\n    \"name\": \"WEB07 suppliers {{runId}}\",\n    \"source\": \"LLM_ASSISTED\",\n    \"suppliers\": [\n      {\n        \"id\": \"W7-{{runId}}-A\",\n        \"name\": \"Lacticinios\"\n      },\n      {\n        \"id\": \"W7-{{runId}}-B\"\n      }\n    ],\n    \"products\": [\n      {\n        \"productId\": \"00000000-0000-4000-8000-000000000000\",\n        \"offers\": [\n          {\n            \"supplierId\": \"W7-{{runId}}-A\",\n            \"priceEur\": 10,\n            \"stockUnits\": 10,\n            \"leadTimeDays\": 2\n          }\n        ]\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject offer from a supplier that is not listed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('The problem is explained', () => pm.expect(JSON.stringify(pm.response.json().details)).to.include('supplierId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/supplier-scenarios/preview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenario\": {\n    \"name\": \"WEB07 suppliers {{runId}}\",\n    \"source\": \"LLM_ASSISTED\",\n    \"suppliers\": [\n      {\n        \"id\": \"W7-{{runId}}-A\",\n        \"name\": \"Lacticinios\"\n      },\n      {\n        \"id\": \"W7-{{runId}}-B\"\n      }\n    ],\n    \"products\": [\n      {\n        \"productId\": \"{{cheeseId}}\",\n        \"offers\": [\n          {\n            \"supplierId\": \"W7-{{runId}}-Z\",\n            \"priceEur\": 10,\n            \"stockUnits\": 10,\n            \"leadTimeDays\": 2\n          }\n        ]\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject offer without price",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Missing price explained', () => pm.expect(JSON.stringify(pm.response.json().details)).to.include('priceEur'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/supplier-scenarios/preview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenario\": {\n    \"name\": \"WEB07 suppliers {{runId}}\",\n    \"source\": \"LLM_ASSISTED\",\n    \"suppliers\": [\n      {\n        \"id\": \"W7-{{runId}}-A\",\n        \"name\": \"Lacticinios\"\n      },\n      {\n        \"id\": \"W7-{{runId}}-B\"\n      }\n    ],\n    \"products\": [\n      {\n        \"productId\": \"{{cheeseId}}\",\n        \"offers\": [\n          {\n            \"supplierId\": \"W7-{{runId}}-A\",\n            \"stockUnits\": 10,\n            \"leadTimeDays\": 1\n          }\n        ]\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject offer without delivery lead time",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Missing lead time explained', () => pm.expect(JSON.stringify(pm.response.json().details)).to.include('leadTimeDays'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/supplier-scenarios/preview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenario\": {\n    \"name\": \"WEB07 suppliers {{runId}}\",\n    \"source\": \"LLM_ASSISTED\",\n    \"suppliers\": [\n      {\n        \"id\": \"W7-{{runId}}-A\",\n        \"name\": \"Lacticinios\"\n      },\n      {\n        \"id\": \"W7-{{runId}}-B\"\n      }\n    ],\n    \"products\": [\n      {\n        \"productId\": \"{{cheeseId}}\",\n        \"offers\": [\n          {\n            \"supplierId\": \"W7-{{runId}}-A\",\n            \"priceEur\": 3,\n            \"stockUnits\": 10\n          }\n        ]\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirm the supplier scenario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const s = pm.response.json();",
+                  "pm.collectionVariables.set('supplierScenarioId', s.id);",
+                  "pm.test('Confirmed and simulated', () => { pm.expect(s.confirmed).to.equal(true); pm.expect(s.simulated).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/supplier-scenarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmed\": true,\n  \"scenario\": {\n    \"name\": \"WEB07 suppliers {{runId}}\",\n    \"source\": \"LLM_ASSISTED\",\n    \"suppliers\": [\n      {\n        \"id\": \"W7-{{runId}}-A\",\n        \"name\": \"Lacticinios\"\n      },\n      {\n        \"id\": \"W7-{{runId}}-B\"\n      }\n    ],\n    \"products\": [\n      {\n        \"productId\": \"{{cheeseId}}\",\n        \"offers\": [\n          {\n            \"supplierId\": \"W7-{{runId}}-A\",\n            \"priceEur\": 12.5,\n            \"stockUnits\": 100,\n            \"leadTimeDays\": 1\n          },\n          {\n            \"supplierId\": \"W7-{{runId}}-B\",\n            \"priceEur\": 11,\n            \"stockUnits\": 100,\n            \"leadTimeDays\": 4,\n            \"supplyLimit\": 20\n          }\n        ]\n      },\n      {\n        \"productId\": \"{{waterId}}\",\n        \"offers\": [\n          {\n            \"supplierId\": \"W7-{{runId}}-B\",\n            \"priceEur\": 6,\n            \"stockUnits\": 24,\n            \"leadTimeDays\": 2\n          }\n        ]\n      },\n      {\n        \"productId\": \"{{doughId}}\",\n        \"offers\": []\n      }\n    ]\n  }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 Forecast executions",
+      "item": [
+        {
+          "name": "Stock before the execution",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('cheeseStockBefore', String(pm.response.json().stockUnits));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/stock/{{cheeseId}}"
+          }
+        },
+        {
+          "name": "Execute the forecast with the confirmed supplier scenario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Executed, or the AI service answer is reported', () => pm.expect([201, 404, 422, 503]).to.include(pm.response.code));",
+                  "if (pm.response.code !== 201) {",
+                  "    pm.test('Error has a machine-readable code and a message', () => { pm.expect(pm.response.json().code).to.be.a('string'); pm.expect(pm.response.json().message).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{forecastId}}/executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"referenceDate\": \"2026-12-04\",\n  \"supplierScenarioId\": \"{{supplierScenarioId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Execution history of the forecast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const e = pm.response.json().executions[0];",
+                  "pm.collectionVariables.set('executionId', e.id);",
+                  "pm.test('Finished (completed or failed with an explained error)', () => { pm.expect(['COMPLETED', 'FAILED']).to.include(e.status); if (e.status === 'FAILED') pm.expect(e.error.code).to.be.a('string'); });",
+                  "pm.test('Associated with the forecast version', () => pm.expect(e.forecastVersion).to.equal(2));",
+                  "pm.test('Associated with the supplier scenario', () => pm.expect(e.supplierScenario.id).to.equal(pm.collectionVariables.get('supplierScenarioId')));",
+                  "pm.test('Marked as simulated', () => pm.expect(e.simulated).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planning-executions?forecastId={{forecastId}}"
+          }
+        },
+        {
+          "name": "Execution details - inputs used",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const e = pm.response.json();",
+                  "pm.test('Copy of the forecast used', () => pm.expect(e.inputs.forecast.entries).to.have.lengthOf(3));",
+                  "pm.test('Stock snapshot used', () => pm.expect(e.inputs.stockSnapshot.items.find(i => i.productId === pm.collectionVariables.get('cheeseId')).stockUnits).to.equal(Number(pm.collectionVariables.get('cheeseStockBefore'))));",
+                  "pm.test('BOM version used', () => pm.expect(e.inputs.bom.version).to.match(/^[a-f0-9]{64}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planning-executions/{{executionId}}"
+          }
+        },
+        {
+          "name": "Stored stock unchanged by the execution",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Same stock units as before', () => pm.expect(pm.response.json().stockUnits).to.equal(Number(pm.collectionVariables.get('cheeseStockBefore'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/stock/{{cheeseId}}"
+          }
+        },
+        {
+          "name": "Execute an unknown forecast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/ffffffffffffffffffffffff/executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Execute with an invalid reference date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{forecastId}}/executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"referenceDate\": \"2026-02-30\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 Access control",
+      "item": [
+        {
+          "name": "Guest - forecasts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts"
+          }
+        },
+        {
+          "name": "Guest - product export",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planning-exports/products"
+          }
+        },
+        {
+          "name": "Guest - execute forecast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{forecastId}}/executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Guest - executions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planning-executions"
+          }
+        },
+        {
+          "name": "Login as Staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Staff - forecasts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts"
+          }
+        },
+        {
+          "name": "Staff - create forecast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Staff forecast\",\n  \"startDate\": \"2026-12-04\",\n  \"endDate\": \"2026-12-06\",\n  \"entries\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff - product export",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planning-exports/products"
+          }
+        },
+        {
+          "name": "Staff - execute forecast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts/{{forecastId}}/executions",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Staff - executions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planning-executions"
+          }
+        },
+        {
+          "name": "Staff logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Login as Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Customer CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Customer - forecasts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/consumption-forecasts"
+          }
+        },
+        {
+          "name": "Customer - product export",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planning-exports/products"
+          }
+        },
+        {
+          "name": "Customer logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "categoryCode",
+      "value": ""
+    },
+    {
+      "key": "doughTypeId",
+      "value": ""
+    },
+    {
+      "key": "cheeseTypeId",
+      "value": ""
+    },
+    {
+      "key": "doughId",
+      "value": ""
+    },
+    {
+      "key": "mediumSizeId",
+      "value": ""
+    },
+    {
+      "key": "largeSizeId",
+      "value": ""
+    },
+    {
+      "key": "cheeseId",
+      "value": ""
+    },
+    {
+      "key": "pizzaId",
+      "value": ""
+    },
+    {
+      "key": "waterId",
+      "value": ""
+    },
+    {
+      "key": "forecastId",
+      "value": ""
+    },
+    {
+      "key": "secondForecastId",
+      "value": ""
+    },
+    {
+      "key": "supplierScenarioId",
+      "value": ""
+    },
+    {
+      "key": "cheeseStockBefore",
+      "value": ""
+    },
+    {
+      "key": "executionId",
+      "value": ""
+    }
+  ]
+}

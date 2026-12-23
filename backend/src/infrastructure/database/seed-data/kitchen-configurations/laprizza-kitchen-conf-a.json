@@ -1,0 +1,970 @@
+{
+  "id": "laprizza-kitchen-conf-a",
+  "name": "LaPrizza Kitchen - Configuration A",
+  "version": 1,
+  "units": "meters",
+  "coordinateSystem": {
+    "widthAxis": "x",
+    "depthAxis": "y",
+    "upAxis": "z",
+    "origin": "floor-center",
+    "positionReference": "base-center",
+    "rotationUnit": "radians"
+  },
+  "dimensions": {
+    "width": 15,
+    "depth": 11,
+    "height": 3
+  },
+  "environment": {
+    "walls": {
+      "brick": {
+        "colorMap": "/textures/kitchen/red-brick/brick_diff.jpg",
+        "roughnessMap": "/textures/kitchen/red-brick/brick_rough.jpg",
+        "normalMap": "/textures/kitchen/red-brick/brick_nor_gl.jpg",
+        "metalness": 0.05,
+        "roughness": 0.9
+      },
+      "painted": {
+        "colorMap": "/textures/kitchen/painted-wall/painted_diff.jpg",
+        "roughnessMap": "/textures/kitchen/painted-wall/painted_rough.jpg",
+        "normalMap": "/textures/kitchen/painted-wall/painted_nor.jpg",
+        "metalness": 0.02,
+        "roughness": 0.88,
+        "color": 15787491
+      },
+      "back": {
+        "finish": "brick",
+        "openings": []
+      },
+      "left": {
+        "finish": "brick",
+        "openings": []
+      },
+      "right": {
+        "finish": "brick",
+        "openings": [
+          {
+            "id": "kitchen-door",
+            "type": "door",
+            "offset": -2.25,
+            "width": 0.98,
+            "height": 2.15,
+            "sillZ": 0
+          }
+        ]
+      },
+      "front": {
+        "finish": "brick",
+        "openings": [
+          {
+            "id": "kitchen-window-1",
+            "type": "window",
+            "offset": -3.64,
+            "width": 1.65,
+            "height": 1.35,
+            "sillZ": 1.05
+          },
+          {
+            "id": "kitchen-window-2",
+            "type": "window",
+            "offset": 1.88,
+            "width": 1.65,
+            "height": 1.35,
+            "sillZ": 1.05
+          }
+        ]
+      }
+    },
+    "floor": {
+      "colorMap": "/textures/kitchen/floor-tiles/floor_diff.jpg",
+      "roughnessMap": "/textures/kitchen/floor-tiles/floor_rough.jpg",
+      "normalMap": "/textures/kitchen/floor-tiles/floor_nor_gl.jpg",
+      "metalness": 0.05,
+      "roughness": 0.55,
+      "tileSize": 2,
+      "color": 9211020
+    },
+    "stainless": {
+      "colorMap": "/textures/stainless-brushed/metal_diff.jpg",
+      "roughnessMap": "/textures/stainless-brushed/metal_rough.jpg",
+      "normalMap": "/textures/stainless-brushed/metal_nor_gl.jpg",
+      "metalness": 0.88,
+      "roughness": 0.48,
+      "color": 15001320
+    },
+    "surfaceDetail": {
+      "colorMap": "/textures/kitchen/painted-wall/painted_diff.jpg",
+      "roughnessMap": "/textures/kitchen/painted-wall/painted_rough.jpg",
+      "normalMap": "/textures/kitchen/painted-wall/painted_nor.jpg"
+    },
+    "decor": {
+      "pantryShelves": {
+        "position": {
+          "x": -2.3,
+          "y": 5.24,
+          "z": 1.57
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "ingredientStation": {
+        "position": {
+          "x": -2.3,
+          "y": 4.88,
+          "z": 0.92
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "sink": {
+        "position": {
+          "x": -7.005,
+          "y": 2.23,
+          "z": 0.92
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 1.570796326795
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "plateRack": {
+        "position": {
+          "x": 7.125,
+          "y": 0.1,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 1.570796326795
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "takeawayBoxes": {
+        "position": {
+          "x": -1,
+          "y": -1.78,
+          "z": 0.335
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "pizzaPeel": {
+        "position": {
+          "x": -0.5,
+          "y": -1.63,
+          "z": 0.9
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "produceCrates": {
+        "position": {
+          "x": -7.14,
+          "y": -4.1,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -1.570796326795
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  },
+  "assemblyLine": {
+    "id": "pizza-assembly-line",
+    "name": "Pizza Assembly Line",
+    "direction": "positive-x",
+    "mainCounterId": "preparation-counter-01",
+    "flowEquipmentIds": [
+      "preparation-counter-02",
+      "preparation-counter-03"
+    ],
+    "supportingEquipmentIds": [
+      "preparation-table",
+      "back-prep-counter"
+    ],
+    "models": {
+      "doughDispenser": "/models/assembly-line/dough-dispenser.glb",
+      "robotArm": "/models/assembly-line/robot-arm.glb",
+      "pizzaOven": "/models/assembly-line/pizza-oven.glb"
+    },
+    "materials": {
+      "stainless": {
+        "colorMap": "/textures/stainless-brushed/metal_diff.jpg",
+        "roughnessMap": "/textures/stainless-brushed/metal_rough.jpg",
+        "normalMap": "/textures/stainless-brushed/metal_nor_gl.jpg",
+        "metalness": 1,
+        "roughness": 0.55
+      },
+      "darkMetal": {
+        "colorMap": "/textures/stainless-brushed/metal_diff.jpg",
+        "roughnessMap": "/textures/stainless-brushed/metal_rough.jpg",
+        "normalMap": "/textures/stainless-brushed/metal_nor_gl.jpg",
+        "metalness": 0.82,
+        "roughness": 0.48,
+        "color": 4936537
+      },
+      "cabinet": {
+        "colorMap": "/textures/stainless-brushed/metal_diff.jpg",
+        "roughnessMap": "/textures/stainless-brushed/metal_rough.jpg",
+        "normalMap": "/textures/stainless-brushed/metal_nor_gl.jpg",
+        "metalness": 0.68,
+        "roughness": 0.55,
+        "color": 7370880
+      },
+      "rubber": {
+        "colorMap": "/textures/assembly-line/rubber/rubber_diff.jpg",
+        "roughnessMap": "/textures/assembly-line/rubber/rubber_rough.jpg",
+        "normalMap": "/textures/assembly-line/rubber/rubber_nor.jpg",
+        "metalness": 0.02,
+        "roughness": 0.95,
+        "color": 2765110
+      },
+      "brick": {
+        "colorMap": "/textures/kitchen/red-brick/brick_diff.jpg",
+        "roughnessMap": "/textures/kitchen/red-brick/brick_rough.jpg",
+        "normalMap": "/textures/kitchen/red-brick/brick_nor_gl.jpg",
+        "metalness": 0.05,
+        "roughness": 0.9
+      },
+      "robotOrange": {
+        "colorMap": "/textures/assembly-line/robot-orange/orange_paint_diff.jpg",
+        "roughnessMap": "/textures/assembly-line/robot-orange/orange_paint_rough.jpg",
+        "normalMap": "/textures/assembly-line/robot-orange/orange_paint_nor.jpg",
+        "metalness": 0.48,
+        "roughness": 0.42,
+        "color": 15237160
+      }
+    },
+    "placements": {
+      "counter": {
+        "position": {
+          "x": -1.55,
+          "y": 1.59,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "receivingPlatform": {
+        "position": {
+          "x": -3.925,
+          "y": 1.47,
+          "z": 0.98
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "conveyor": {
+        "position": {
+          "x": -1.14,
+          "y": 1.47,
+          "z": 0.97
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "doughDispenser": {
+        "position": {
+          "x": -3.925,
+          "y": 1.47,
+          "z": 0.95
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "feedPipe": {
+        "position": {
+          "x": -3.925,
+          "y": 1.47,
+          "z": 2.59
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "pizzaOven": [
+        {
+          "position": {
+            "x": 2.5,
+            "y": 1.47,
+            "z": 0.95
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "position": {
+            "x": 2.5,
+            "y": -0.85,
+            "z": 0.95
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        }
+      ],
+      "chimney": {
+        "position": {
+          "x": 2.5851,
+          "y": 1.5441,
+          "z": 2.534512664229
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "exitRollers": {
+        "position": {
+          "x": 2.9953,
+          "y": -0.005,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "robotArms": [
+        {
+          "position": {
+            "x": -3.115,
+            "y": 1.83,
+            "z": 0.95
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "position": {
+            "x": -2.445,
+            "y": 1.83,
+            "z": 0.95
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "position": {
+            "x": -1.775,
+            "y": 1.83,
+            "z": 0.95
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "position": {
+            "x": -0.955,
+            "y": 1.83,
+            "z": 0.95
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "position": {
+            "x": -0.135,
+            "y": 1.83,
+            "z": 0.95
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "position": {
+            "x": 0.635,
+            "y": 1.83,
+            "z": 0.95
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        }
+      ]
+    }
+  },
+  "equipment": [
+    {
+      "id": "preparation-counter-01",
+      "name": "Assembly Counter 1",
+      "type": "counter",
+      "category": "assembly-line",
+      "position": {
+        "x": -3.45,
+        "y": 1.47,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "dimensions": {
+        "width": 1.7,
+        "depth": 1.4,
+        "height": 0.95
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "preparation-counter-02",
+      "name": "Assembly Counter 2",
+      "type": "counter",
+      "category": "assembly-line",
+      "position": {
+        "x": -1.7,
+        "y": 1.47,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "dimensions": {
+        "width": 1.8,
+        "depth": 1.4,
+        "height": 0.95
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "preparation-counter-03",
+      "name": "Assembly Counter 3",
+      "type": "counter",
+      "category": "assembly-line",
+      "position": {
+        "x": 0.2,
+        "y": 1.47,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "dimensions": {
+        "width": 2,
+        "depth": 1.4,
+        "height": 0.95
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "back-prep-counter",
+      "name": "Ingredient Counter",
+      "type": "counter",
+      "category": "kitchen",
+      "position": {
+        "x": -2.3,
+        "y": 4.88,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "dimensions": {
+        "width": 4.4,
+        "depth": 0.95,
+        "height": 0.92
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "deep-fryer",
+      "name": "Deep Fryer",
+      "type": "deep-fryer",
+      "category": "kitchen",
+      "position": {
+        "x": 1.2,
+        "y": 4.96,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "dimensions": {
+        "width": 0.8,
+        "depth": 0.8,
+        "height": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "grill",
+      "name": "Commercial Grill",
+      "type": "grill",
+      "category": "kitchen",
+      "position": {
+        "x": 2.2,
+        "y": 4.96,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "dimensions": {
+        "width": 1.2,
+        "depth": 0.8,
+        "height": 1.08
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "griddle",
+      "name": "Commercial Griddle",
+      "type": "griddle",
+      "category": "kitchen",
+      "position": {
+        "x": 3.4,
+        "y": 4.96,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "dimensions": {
+        "width": 1.2,
+        "depth": 0.8,
+        "height": 1.15
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "exhaust-hood",
+      "name": "Exhaust Hood",
+      "type": "exhaust-hood",
+      "category": "kitchen",
+      "position": {
+        "x": 2.4,
+        "y": 4.88,
+        "z": 1.42
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "dimensions": {
+        "width": 3.4,
+        "depth": 1,
+        "height": 0.9
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "refrigerator-1",
+      "name": "Reach-in Refrigerator 1",
+      "type": "refrigerator",
+      "category": "kitchen",
+      "position": {
+        "x": -6.955,
+        "y": -2.225,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 1.5707963267948966
+      },
+      "dimensions": {
+        "width": 0.95,
+        "depth": 0.85,
+        "height": 2.05
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "refrigerator-2",
+      "name": "Reach-in Refrigerator 2",
+      "type": "refrigerator",
+      "category": "kitchen",
+      "position": {
+        "x": -6.955,
+        "y": -1.195,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 1.5707963267948966
+      },
+      "dimensions": {
+        "width": 0.95,
+        "depth": 0.85,
+        "height": 2.05
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "dishwasher",
+      "name": "Industrial Dishwasher",
+      "type": "dishwasher",
+      "category": "kitchen",
+      "position": {
+        "x": -7.005,
+        "y": 4.755,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 1.5707963267948966
+      },
+      "dimensions": {
+        "width": 1.25,
+        "depth": 0.75,
+        "height": 0.92
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "sink-counter",
+      "name": "Sink Counter",
+      "type": "counter",
+      "category": "kitchen",
+      "position": {
+        "x": -7.005,
+        "y": 2.23,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 1.5707963267948966
+      },
+      "dimensions": {
+        "width": 3.8,
+        "depth": 0.75,
+        "height": 0.92
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    },
+    {
+      "id": "preparation-table",
+      "name": "Preparation Table",
+      "type": "table",
+      "category": "kitchen",
+      "position": {
+        "x": -1,
+        "y": -1.78,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "dimensions": {
+        "width": 3.4,
+        "depth": 1.2,
+        "height": 0.9
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "model": {
+        "type": "procedural"
+      }
+    }
+  ],
+  "operationalResources": [
+    {
+      "id": "employee-1",
+      "type": "ASSEMBLY_EMPLOYEE",
+      "name": "Assembly employee 1",
+      "capacity": 1,
+      "sceneBinding": {
+        "equipmentId": "preparation-counter-01"
+      }
+    },
+    {
+      "id": "employee-2",
+      "type": "ASSEMBLY_EMPLOYEE",
+      "name": "Assembly employee 2",
+      "capacity": 1,
+      "sceneBinding": {
+        "equipmentId": "preparation-counter-02"
+      }
+    },
+    {
+      "id": "oven-1",
+      "type": "OVEN",
+      "name": "Oven 1",
+      "capacity": 3,
+      "sceneBinding": {
+        "placement": "pizzaOven",
+        "index": 0
+      }
+    },
+    {
+      "id": "oven-2",
+      "type": "OVEN",
+      "name": "Oven 2",
+      "capacity": 2,
+      "sceneBinding": {
+        "placement": "pizzaOven",
+        "index": 1
+      }
+    }
+  ]
+}

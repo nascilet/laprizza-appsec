@@ -1,0 +1,211 @@
+
+@startuml
+
+title **Context Map**
+
+class Customer
+class DietaryRestriction
+
+class Product
+class ProductCategory
+class Allergen
+
+class PizzaSize
+class PizzaComponentType
+class ComponentSizeConfiguration
+class StockInformation
+
+class PredefinedPizza
+class PizzaConfiguration
+
+class Order
+class OrderItem
+class DeliveryMarkerAssignment
+class PizzaWorkItem
+
+class PreparationActivity
+class FoodPreparationSchedule
+
+class Recipe
+class KitchenConfiguration
+class KitchenResource
+class ResourceAvailability
+class PreparationTimingRules
+
+class ConsumptionForecast
+
+class Supplier
+class SupplierScenario
+class SupplierOffer
+
+class PlanningExecution
+class BomCalculation
+class ConsumptionConfirmation
+class StockSnapshot
+class PlanningResult
+class MaterialRequirement
+class ReplenishmentProposal
+
+
+' =========================
+' Customers
+' =========================
+
+Customer "1" -- "0..*" DietaryRestriction : declares
+
+DietaryRestriction "0..*" -- "0..*" Allergen : may relate to
+
+
+' =========================
+' Products
+' =========================
+
+Product "0..*" -- "1" ProductCategory : classified by
+
+Product "0..*" -- "0..*" Allergen : contains
+
+Product "0..*" -- "0..1" PizzaComponentType : can be classified as
+
+Product "1" -- "0..1" StockInformation : tracks inventory through
+
+
+' =========================
+' Pizza Components
+' =========================
+
+Product "1" -- "0..*" ComponentSizeConfiguration : can define size-specific options
+
+PizzaSize "1" -- "0..*" ComponentSizeConfiguration : applies to
+
+
+' =========================
+' Production
+' =========================
+
+Product "1" -- "0..1" Recipe : produced according to
+
+
+' =========================
+' Predefined Pizzas
+' =========================
+
+PredefinedPizza "0..1" -- "1" Product : represented by
+
+PredefinedPizza "0..*" -- "1..*" Product : composed of by default
+
+
+' =========================
+' Pizza Configuration
+' =========================
+
+PizzaConfiguration "0..*" -- "1..*" Product : composed of
+
+PizzaConfiguration "0..*" -- "0..1" PredefinedPizza : based on
+
+PizzaConfiguration "0..*" -- "1" PizzaSize : configured for
+
+
+' =========================
+' Orders
+' =========================
+
+Customer "0..1" -- "0..*" Order : places
+
+Order "1" -- "0..*" OrderItem : contains
+
+OrderItem "0..*" -- "0..1" Product : references
+
+OrderItem "1" -- "0..1" PizzaConfiguration : preserves selected configuration
+
+Order "1" -- "0..1" DeliveryMarkerAssignment : reserves a delivery marker through
+
+Order "1" -- "1..*" PizzaWorkItem : queues its pizzas as
+
+
+' =========================
+' Preparation
+' =========================
+
+PizzaWorkItem "1" -- "2" PreparationActivity : prepared through
+
+PreparationActivity "0..*" -- "0..*" PreparationActivity : depends on
+
+PreparationActivity "0..*" -- "0..*" KitchenResource : uses
+
+FoodPreparationSchedule "0..*" -- "0..*" PreparationActivity : schedules
+
+FoodPreparationSchedule "0..*" -- "0..*" KitchenResource : allocates
+
+FoodPreparationSchedule "0..*" -- "1" PreparationTimingRules : planned with
+
+
+' =========================
+' Kitchen Configuration
+' =========================
+
+KitchenConfiguration "1" -- "0..*" KitchenResource : defines
+
+ResourceAvailability "0..*" -- "1" KitchenResource : restricts
+
+PreparationTimingRules "0..*" -- "1..*" PizzaComponentType : assigns timing roles to
+
+PreparationTimingRules "0..*" -- "0..*" PreparationActivity : gives durations to
+
+
+' =========================
+' Consumption Forecasts
+' =========================
+
+ConsumptionForecast "0..*" -- "0..*" Product : forecasts demand for
+
+ConsumptionForecast "0..*" -- "0..*" PizzaSize : considers size-specific demand
+
+
+' =========================
+' Suppliers
+' =========================
+
+SupplierScenario "1" -- "0..*" SupplierOffer : defines available conditions through
+
+Supplier "1" -- "0..*" SupplierOffer : provides
+
+SupplierOffer "0..*" -- "1" Product : supplies
+
+
+' =========================
+' Material Planning
+' =========================
+
+PlanningExecution "0..*" -- "1" ConsumptionForecast : evaluates demand from
+
+PlanningExecution "0..*" -- "0..1" SupplierScenario : considers supplier conditions from
+
+PlanningExecution "0..1" -- "1" StockSnapshot : starts from
+
+PlanningExecution "1" -- "0..1" PlanningResult : produces
+
+BomCalculation "0..*" -- "0..*" Order : evaluates
+
+BomCalculation "0..*" -- "1..*" Product : evaluates ordered pizzas
+
+BomCalculation "0..1" -- "1" StockSnapshot : starts from
+
+BomCalculation "0..1" -- "0..*" MaterialRequirement : identifies
+
+BomCalculation "1" -- "0..1" ConsumptionConfirmation : is confirmed by
+
+ConsumptionConfirmation "0..*" -- "0..*" Product : withdraws stock of
+
+StockSnapshot "0..*" -- "0..*" Product : records stock of
+
+PlanningResult "0..1" -- "0..*" MaterialRequirement : identifies
+
+MaterialRequirement "0..*" -- "1" Product : required for
+
+PlanningResult "1" -- "0..*" ReplenishmentProposal : recommends
+
+ReplenishmentProposal "0..*" -- "1" Product : replenishes
+
+ReplenishmentProposal "0..*" -- "1" SupplierOffer : based on
+
+@enduml

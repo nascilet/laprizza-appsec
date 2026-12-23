@@ -1,0 +1,30 @@
+/* Account palette: the shared colour tokens (shared/styles/_tokens.scss),
+   so the account area follows the same light look as the rest of the SPA. */
+
+$background: var(--lp-background);
+$surface: var(--lp-surface);
+$surface-raised: var(--lp-surface-raised);
+
+$border: var(--lp-border);
+
+$text: var(--lp-text);
+$muted: var(--lp-muted);
+
+$accent: var(--lp-accent);
+$accent-hover: var(--lp-accent-hover);
+
+/* Shared Account mixins: square panels without shadows, like the customer
+   area of take-away sites. */
+
+@mixin panel {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 0;
+}
+
+@mixin placeholder {
+  @include panel;
+  padding: 2rem;
+  color: $muted;
+  line-height: 1.6;
+}

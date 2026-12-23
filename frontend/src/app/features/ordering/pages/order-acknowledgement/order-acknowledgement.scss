@@ -1,0 +1,96 @@
+@use '../ordering-page';
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 0;
+
+  div {
+    padding: 14px 16px;
+    border: 1px solid var(--lp-border);
+    border-radius: 14px;
+    background: var(--lp-surface);
+  }
+
+  dt {
+    color: var(--lp-muted);
+    font-size: 12px;
+  }
+
+  dd {
+    margin: 4px 0 0;
+  }
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+// The kitchen status at the start of each line, all the same width so
+// the pizza names stay aligned.
+.pizza-state {
+  display: inline-block;
+  min-width: 104px;
+  margin-right: 10px;
+  text-align: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lp-surface-raised);
+  color: var(--lp-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+
+  &[data-status='IN_PROGRESS'] {
+    background: #fdf1dc;
+    color: #8a5a12;
+  }
+
+  &[data-status='COMPLETED'] {
+    background: #e7f3ea;
+    color: #1f5a2e;
+  }
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--lp-border);
+}
+
+// The order is ready: what to do next, and "I received it".
+.ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 16px 18px;
+  border: 1px solid #cfe5d4;
+  border-radius: 14px;
+  background: #eef7f0;
+  color: #1f5a2e;
+
+  strong {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 2px 0 0;
+  }
+}

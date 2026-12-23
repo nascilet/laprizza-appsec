@@ -1,0 +1,38 @@
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Kitchen Visualization - Component Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam linetype spline
+skinparam nodesep 50
+skinparam ranksep 70
+
+Person(operator, "Manager or Staff Member", "Can inspect the active kitchen layout, play the preparation plan and follow the pending pizzas")
+
+Container_Ext(backend, "Backend API", "Node.js / Express", "Publishes the kitchen configuration and its revisions, the preparation plans and the preparation queue")
+
+Container_Boundary(web, "Web Application - Angular SPA") {
+    Component(viewer, "Kitchen Visualization", "Angular / TypeScript", "Opens the kitchen revision of the Active plan, blocks incompatible plans, presents loading, blocked and unavailable states, the playback controls and the plan timeline, and manages the viewer lifecycle")
+    Component(layoutReader, "Kitchen Layout Retrieval", "TypeScript / HTTP", "Retrieves the active configuration or a given revision, with its code and revision number")
+    Component(activePlanReader, "Active Plan Retrieval", "TypeScript / HTTP", "Retrieves the Active preparation plans and the kitchen revision each one was calculated with")
+    Component(planReader, "Plan and Queue Retrieval", "TypeScript / HTTP", "Retrieves the selected AI plan, the open pizzas and the operational resources of the plan's kitchen revision")
+    Component(playback, "Plan Playback", "TypeScript", "Validates the plan against the planning contract and the scene, keeps the shared simulation clock and computes the state of every pizza and resource at an instant")
+    Component(feed, "Pending Pizza Feed", "TypeScript / RxJS / HTTP", "Reads the pending pizzas periodically, keeps one entry per work item and reports live, stale or unavailable data")
+    Component(scene, "Kitchen Scene Rendering", "Three.js / WebGL", "Positions equipment and the assembly line, animates dispenser, conveyor, arms and ovens from the playback state, and provides camera and lighting controls")
+}
+
+Rel(operator, viewer, "Opens and explores the kitchen; plays the plan", "Browser")
+Rel(viewer, layoutReader, "Requests the active layout and the plan's revision")
+Rel(layoutReader, backend, "Fetches the active kitchen configuration and the plan's revision", "REST / JSON")
+Rel(viewer, activePlanReader, "Requests the Active plans")
+Rel(activePlanReader, backend, "Fetches the Active preparation plans", "REST / JSON")
+Rel(viewer, playback, "Loads a validated plan or the labelled local simulation; play, pause, speed")
+Rel(playback, planReader, "Requests plan, pizzas and resources")
+Rel(planReader, backend, "Fetches plans, queue items and kitchen revisions", "REST / JSON")
+Rel(viewer, feed, "Starts and stops the feed with the page")
+Rel(feed, backend, "Reads the pending pizzas", "REST / JSON")
+Rel(viewer, scene, "Opens and manages the scene for that layout")
+Rel(scene, playback, "Reads the frame of the shared clock on every render")
+@enduml

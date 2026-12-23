@@ -1,0 +1,39 @@
+
+@startuml
+
+!include <C4/C4_Container>
+
+title LaPrizza - Container Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+Person(customer, "Customer", "A customer of LaPrizza")
+Person(staff, "Restaurant Staff", "A LaPrizza employee responsible for restaurant operations")
+Person(manager, "Restaurant Manager", "A LaPrizza employee responsible for managing restaurant resources and operations")
+Person(admin, "System Administrator", "A person responsible for administering the LaPrizza information system")
+
+System_Boundary(laprizza, "LaPrizza Information System") {
+
+    Container(web, "Web Application", "Angular SPA / Three.js", "Provides user interfaces for the catalogue, kitchen visualization and restaurant management")
+
+    Container(backend, "Backend API", "Node.js / Express", "Exposes REST APIs and implements application workflows, business operations and domain rules")
+
+    ContainerDb(database, "Database", "MongoDB", "Stores users, customers, catalogue, stock, kitchen configurations, forecasts, supplier scenarios and planning results")
+
+    Container(ai, "AI Planning Service", "SWI-Prolog", "Calculates BOM, material requirements and supplier proposals through an HTTP API")
+}
+
+Rel(customer, web, "Browses the catalogue and manages their profile", "HTTPS")
+Rel(staff, web, "Uses to manage restaurant operations", "HTTPS")
+Rel(manager, web, "Uses to manage restaurant resources", "HTTPS")
+Rel(admin, web, "Uses to administer the system", "HTTPS")
+
+Rel(web, backend, "Makes API requests", "REST / JSON over HTTP(S)")
+
+Rel(backend, database, "Reads and writes", "Mongoose / MongoDB driver")
+
+Rel(backend, ai, "Requests planning calculations and receives results", "HTTP / JSON")
+
+Rel(ai, backend, "Retrieves BOM, forecasts, stock and supplier data", "HTTP / JSON, service token")
+
+@enduml

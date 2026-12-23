@@ -1,0 +1,50 @@
+<section class="page">
+  <h2>{{ 'account.orders.title' | transloco }}</h2>
+
+  <p>
+    {{ 'account.orders.description' | transloco }}
+  </p>
+
+  @switch (view().state) {
+    @case ('loading') {
+      <app-loading-indicator />
+    }
+    @case ('error') {
+      <div class="placeholder" role="alert">
+        <p>{{ 'account.orders.loadError' | transloco }}</p>
+        <button type="button" class="retry" (click)="load()">{{ 'ordering.retry' | transloco }}</button>
+      </div>
+    }
+    @case ('ready') {
+      @let orders = $any(view()).orders;
+      @if (orders.length === 0) {
+        <div class="placeholder">
+          <span class="symbol"><app-icon name="receipt" /></span>
+          <h3>{{ 'account.orders.history' | transloco }}</h3>
+          <p>{{ 'account.orders.empty' | transloco }}</p>
+          <a class="retry" routerLink="/order">{{ 'ordering.cart.startOrder' | transloco }}</a>
+        </div>
+      } @else {
+        <ul class="order-list">
+          @for (order of orders; track order.id) {
+            <li>
+              <a [routerLink]="['/orders', order.id]" class="order-row">
+                <span class="number">{{ order.orderNumber }}</span>
+                <span>{{ order.confirmedAt | date: 'medium' }}</span>
+                <span>{{ ('ordering.status.' + order.status) | transloco }}</span>
+                <span>
+                  @if (order.fulfilment.type === 'TABLE') {
+                    {{ order.fulfilment.markerCode }}
+                  } @else {
+                    {{ 'ordering.cart.notAtTable' | transloco }}
+                  }
+                </span>
+                <span class="total">{{ order.totalPrice.toFixed(2) }} €</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>

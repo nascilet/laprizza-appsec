@@ -1,0 +1,774 @@
+{
+  "info": {
+    "name": "BCK12 - Customer Orders and Pizza Preparation Queue",
+    "description": "API tests for BCK12 (#217). Run the folders in order on a running back end with the seeded demonstration catalogue. The guest order uses a random marker (M10-M99), which the last request releases.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- customerEmail/customerPassword: account with a customer profile\n- staffEmail/staffPassword, managerEmail/managerPassword\n- serviceToken: BACKEND_SERVICE_TOKEN of the back end",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Setup",
+      "item": [
+        {
+          "name": "Find the Margherita in the public catalogue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const list = Array.isArray(body) ? body : (body.items ?? body.products ?? []);",
+                  "const pizza = list.find(product => product.name === 'Margherita');",
+                  "pm.test('Margherita exists', () => pm.expect(pizza).to.be.an('object'));",
+                  "pm.collectionVariables.set('pizzaId', pizza.id);",
+                  "pm.collectionVariables.set('markerCode', 'M' + String(10 + Math.floor(Math.random() * 90)));",
+                  "pm.collectionVariables.set('guestKey', 'postman-' + Date.now());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/catalogue/products?name=Margherita"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guest (no session)",
+      "item": [
+        {
+          "name": "Quote creates nothing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('two pizzas priced', () => { pm.expect(pm.response.json().pizzaCount).to.eql(2); pm.expect(pm.response.json().totalPrice).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/quote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"kind\": \"PREDEFINED\",\n      \"productId\": \"{{pizzaId}}\",\n      \"pizzaSizeCode\": \"MEDIUM\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfilment\": {\n    \"type\": \"TABLE\",\n    \"markerCode\": \"{{markerCode}}\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Submit a table order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "const order = pm.response.json();",
+                  "pm.test('confirmed with the marker and one entry per pizza', () => {",
+                  "  pm.expect(order.status).to.eql('CONFIRMED');",
+                  "  pm.expect(order.fulfilment.markerCode).to.eql(pm.collectionVariables.get('markerCode'));",
+                  "  pm.expect(order.pizzas).to.have.length(2);",
+                  "  pm.expect(order.accessToken).to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set('orderId', order.id);",
+                  "pm.collectionVariables.set('confirmedAt', order.confirmedAt);",
+                  "pm.collectionVariables.set('accessToken', order.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{guestKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"kind\": \"PREDEFINED\",\n      \"productId\": \"{{pizzaId}}\",\n      \"pizzaSizeCode\": \"MEDIUM\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfilment\": {\n    \"type\": \"TABLE\",\n    \"markerCode\": \"{{markerCode}}\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Repeating the submission returns the same order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('same order and confirmation time, no token', () => {",
+                  "  const order = pm.response.json();",
+                  "  pm.expect(order.id).to.eql(pm.collectionVariables.get('orderId'));",
+                  "  pm.expect(order.confirmedAt).to.eql(pm.collectionVariables.get('confirmedAt'));",
+                  "  pm.expect(order.accessToken).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{guestKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"kind\": \"PREDEFINED\",\n      \"productId\": \"{{pizzaId}}\",\n      \"pizzaSizeCode\": \"MEDIUM\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfilment\": {\n    \"type\": \"TABLE\",\n    \"markerCode\": \"{{markerCode}}\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Read the order with the access token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Order-Access-Token",
+                "value": "{{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Read the order without the token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Another order cannot use the same marker",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 MARKER_IN_USE', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('MARKER_IN_USE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-other-{{$timestamp}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"kind\": \"PREDEFINED\",\n      \"productId\": \"{{pizzaId}}\",\n      \"pizzaSizeCode\": \"MEDIUM\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfilment\": {\n    \"type\": \"TABLE\",\n    \"markerCode\": \"{{markerCode}}\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "A malformed marker is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-m00-{{$timestamp}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"kind\": \"PREDEFINED\",\n      \"productId\": \"{{pizzaId}}\",\n      \"pizzaSizeCode\": \"MEDIUM\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfilment\": {\n    \"type\": \"TABLE\",\n    \"markerCode\": \"M00\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "The queue requires a session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-queue/items"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "item": [
+        {
+          "name": "Log in as customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Submit an order with the account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.test('bound to the account', () => pm.expect(pm.response.json().client.kind).to.eql('ACCOUNT'));",
+                  "pm.collectionVariables.set('customerOrderId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-customer-{{$timestamp}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"kind\": \"PREDEFINED\",\n      \"productId\": \"{{pizzaId}}\",\n      \"pizzaSizeCode\": \"MEDIUM\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfilment\": {\n    \"type\": \"NON_TABLE\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "My orders include it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('listed', () => pm.expect(pm.response.json().map(o => o.id)).to.include(pm.collectionVariables.get('customerOrderId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/customers/me/orders"
+          }
+        },
+        {
+          "name": "Customers cannot read the queue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-queue/items"
+          }
+        },
+        {
+          "name": "Customer logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "item": [
+        {
+          "name": "Log in as staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Staff cannot submit in their own name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-staff-{{$timestamp}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"kind\": \"PREDEFINED\",\n      \"productId\": \"{{pizzaId}}\",\n      \"pizzaSizeCode\": \"MEDIUM\",\n      \"quantity\": 1\n    }\n  ],\n  \"fulfilment\": {\n    \"type\": \"NON_TABLE\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "List orders by marker",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('the guest order', () => pm.expect(pm.response.json().map(o => o.id)).to.include(pm.collectionVariables.get('orderId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/orders?marker={{markerCode}}"
+          }
+        },
+        {
+          "name": "Read the preparation queue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().items;",
+                  "pm.test('in acceptance order', () => { const s = items.map(i => i.acceptanceSequence); pm.expect(s).to.eql([...s].sort((a, b) => a - b)); });",
+                  "pm.test('the guest pizzas are queued', () => pm.expect(items.filter(i => i.orderId === pm.collectionVariables.get('orderId'))).to.have.length(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-queue/items"
+          }
+        },
+        {
+          "name": "Staff logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Planning service",
+      "item": [
+        {
+          "name": "Queue for the planning service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('no client data', () => pm.expect(pm.response.text()).to.not.include('customerNumber'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{serviceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/preparation-queue"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager",
+      "item": [
+        {
+          "name": "Log in as manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Release the marker (clean-up)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 RELEASED', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('RELEASED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/delivery-markers/{{markerCode}}/release",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Postman BCK12 clean-up\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "pizzaId",
+      "value": ""
+    },
+    {
+      "key": "markerCode",
+      "value": ""
+    },
+    {
+      "key": "guestKey",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "confirmedAt",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "customerOrderId",
+      "value": ""
+    }
+  ]
+}

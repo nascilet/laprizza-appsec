@@ -1,0 +1,224 @@
+<section class="kitchen-page">
+  <span class="eyebrow">{{ 'management.kitchen.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.kitchenViewer' | transloco }}</h1>
+
+  @if (state() === 'ready' && hudAvailable()) {
+    <div class="playback-bar">
+      <div class="mode-switch" role="group" [attr.aria-label]="'management.kitchen.playback.mode' | transloco">
+        <button type="button" [class.active]="mode() === 'AI_PLAN'" [attr.aria-pressed]="mode() === 'AI_PLAN'"
+                (click)="selectMode('AI_PLAN')">
+          {{ 'management.kitchen.playback.aiMode' | transloco }}
+        </button>
+        <button type="button" [class.active]="mode() === 'STANDALONE'" [attr.aria-pressed]="mode() === 'STANDALONE'"
+                (click)="selectMode('STANDALONE')">
+          {{ 'management.kitchen.playback.standaloneMode' | transloco }}
+        </button>
+      </div>
+
+      @if (mode() === 'AI_PLAN') {
+        <label class="plan-select">
+          <span>{{ 'management.kitchen.playback.plan' | transloco }}</span>
+          <select [value]="selectedPlanId() ?? ''" (change)="choosePlan($any($event.target).value)">
+            <option value="">{{ 'management.kitchen.playback.activePlan' | transloco }}</option>
+            @for (plan of planOptions(); track plan.id) {
+              <option [value]="plan.id">{{ plan.status }} · v{{ plan.version }} · {{ plan.id }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" class="ghost" (click)="loadPlan()">{{ 'management.kitchen.playback.reload' | transloco }}</button>
+      }
+
+      @if (mode() === 'STANDALONE') {
+        <span class="mode-badge mode-badge--local" data-testid="standalone-badge">
+          {{ 'management.kitchen.playback.standaloneBadge' | transloco }}
+        </span>
+      } @else if (loadedPlan(); as plan) {
+        <span class="mode-badge" data-testid="plan-badge">
+          {{ 'management.kitchen.playback.aiBadge' | transloco }} · v{{ plan.version }} · {{ plan.status }}
+          @if (plan.simulation) {
+            · {{ 'management.kitchen.playback.simulationPlan' | transloco }}
+          }
+        </span>
+      }
+    </div>
+  }
+
+  <div class="viewer-layout">
+    <div class="viewer" #container [class.viewer--local]="mode() === 'STANDALONE' && state() === 'ready'">
+      <canvas #canvas class="viewer-canvas" [attr.aria-label]="'management.kitchen.canvasLabel' | transloco"></canvas>
+
+      @if (hoveredPizza(); as hover) {
+        <app-pizza-info-overlay [hover]="hover" />
+      }
+
+      @if (state() === 'ready' && mode() === 'STANDALONE') {
+        <div class="local-stripe" role="note">{{ 'management.kitchen.playback.standaloneStripe' | transloco }}</div>
+      }
+
+      @if (state() === 'ready' && mode() === 'AI_PLAN') {
+        @if (planLoad() === 'loading') {
+          <p class="viewer-panel" role="status">{{ 'management.kitchen.playback.loadingPlan' | transloco }}</p>
+        }
+        @if (planLoad() === 'blocked') {
+          <div class="viewer-panel viewer-panel--blocked" role="alert" data-testid="plan-blocked">
+            <strong>{{ 'management.kitchen.playback.blockedTitle' | transloco }}</strong>
+            <p>{{ 'management.kitchen.playback.blockedText' | transloco }}</p>
+            <ul>
+              @for (issue of planIssues(); track $index) {
+                <li>
+                  {{ issueKey(issue) | transloco }}
+                  @if (issue.ref) {
+                    <code>{{ issue.ref }}</code>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (planLoad() === 'unavailable') {
+          <div class="viewer-panel viewer-panel--blocked" role="alert" data-testid="plan-unavailable">
+            <strong>{{ 'management.kitchen.playback.unavailableTitle' | transloco }}</strong>
+            <p>{{ 'management.kitchen.playback.unavailable.' + unavailableReason() | transloco }}</p>
+            <button type="button" class="viewer-action" (click)="loadPlan()">{{ 'feedback.retry' | transloco }}</button>
+          </div>
+        }
+      }
+
+      @if (hud(); as status) {
+        <div class="notices" aria-live="polite">
+          @for (notice of status.notices; track notice.workItemId) {
+            <p class="notice">{{ 'management.kitchen.playback.ready' | transloco: { pizza: notice.label } }}</p>
+          }
+        </div>
+        @if (status.finished) {
+          <p class="viewer-panel viewer-panel--done" role="status">{{ 'management.kitchen.playback.finished' | transloco }}</p>
+        }
+      }
+
+      @if (state() === 'loading') {
+        <p class="viewer-status">{{ 'management.kitchen.loading' | transloco }}</p>
+      }
+
+      @if (state() === 'empty') {
+        <div class="viewer-status" role="status">
+          <strong>{{ 'management.kitchen.emptyTitle' | transloco }}</strong>
+
+          @if (canConfigure()) {
+            <p>{{ 'management.kitchen.emptyManager' | transloco }}</p>
+            <a class="viewer-action" routerLink="/management/kitchen-config">
+              {{ 'management.kitchen.configure' | transloco }}
+            </a>
+          } @else {
+            <p>{{ 'management.kitchen.emptyStaff' | transloco }}</p>
+          }
+        </div>
+      }
+
+      @if (state() === 'invalidLayout') {
+        <div class="viewer-status viewer-status--error" role="alert">
+          <p>{{ 'management.kitchen.invalidLayout' | transloco }}</p>
+          @if (canConfigure()) {
+            <a class="viewer-action" routerLink="/management/kitchen-config">
+              {{ 'management.kitchen.configure' | transloco }}
+            </a>
+          }
+        </div>
+      }
+
+      @if (state() === 'incompatiblePlan') {
+        <div class="viewer-status viewer-status--error" role="alert">
+          <strong>{{ 'management.kitchen.incompatiblePlan.title' | transloco }}</strong>
+          <p>{{ 'management.kitchen.incompatiblePlan.message' | transloco: { plans: blockedPlanIds().join(', ') } }}</p>
+          <p>{{ 'management.kitchen.incompatiblePlan.replan' | transloco }}</p>
+        </div>
+      }
+
+      @if (loadError(); as error) {
+        <div class="viewer-status viewer-status--error" role="alert">
+          <p>{{ error.messageKey | transloco }}</p>
+
+          @if (error.retryable) {
+            <button type="button" class="viewer-action" (click)="load()">
+              {{ 'feedback.retry' | transloco }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (state() === 'error') {
+        <p class="viewer-status viewer-status--error" role="alert">
+          {{ 'management.kitchen.error' | transloco }}
+        </p>
+      }
+
+      @if (state() === 'assetsError') {
+        <div class="viewer-status viewer-status--error" role="alert">
+          <p>{{ 'management.kitchen.assetsError' | transloco }}</p>
+          <button type="button" class="viewer-action" (click)="load()">
+            {{ 'feedback.retry' | transloco }}
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- The lighting controls, beside the 3D view instead of over it. -->
+    <aside class="lighting-dock" #lightingDock></aside>
+  </div>
+
+  @if (hud(); as status) {
+    <div class="transport" data-testid="transport">
+      @if (status.running) {
+        <button type="button" (click)="pause()">{{ 'management.kitchen.playback.pause' | transloco }}</button>
+      } @else {
+        <button type="button" class="primary" (click)="play()">{{ 'management.kitchen.playback.play' | transloco }}</button>
+      }
+      <button type="button" class="ghost" (click)="restart()">{{ 'management.kitchen.playback.restart' | transloco }}</button>
+      @if (mode() === 'AI_PLAN') {
+        <button type="button" class="ghost" (click)="seekToNow()">{{ 'management.kitchen.playback.now' | transloco }}</button>
+      } @else {
+        <button type="button" class="ghost" (click)="addLocalPizza()">{{ 'management.kitchen.playback.addPizza' | transloco }}</button>
+      }
+
+      <div class="speed" role="group" [attr.aria-label]="'management.kitchen.playback.speed' | transloco">
+        @for (preset of speedPresets; track preset) {
+          <button type="button" [class.active]="status.speed === preset" (click)="setSpeed(preset)">×{{ preset }}</button>
+        }
+        <label>
+          <span class="visually-hidden">{{ 'management.kitchen.playback.customSpeed' | transloco }}</span>
+          <input type="number" [min]="minSpeed" [max]="maxSpeed" step="0.25" [value]="customSpeed()"
+                 (change)="applyCustomSpeed($any($event.target).value)" />
+        </label>
+      </div>
+
+      <dl class="readout">
+        <div>
+          <dt>{{ 'management.kitchen.playback.speed' | transloco }}</dt>
+          <dd data-testid="speed">×{{ status.speed }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'management.kitchen.playback.clock' | transloco }}</dt>
+          <dd>{{ status.clock }} <small>(+{{ status.elapsed }})</small></dd>
+        </div>
+        <div>
+          <dt>{{ 'management.kitchen.playback.pending' | transloco }}</dt>
+          <dd>{{ status.pending }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'management.kitchen.playback.inFlight' | transloco }}</dt>
+          <dd>{{ status.inFlight }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'management.kitchen.playback.completed' | transloco }}</dt>
+          <dd data-testid="completed">{{ status.completed }}</dd>
+        </div>
+      </dl>
+    </div>
+  }
+
+  @if (schedule(); as current) {
+    <app-plan-timeline [schedule]="current" [t]="hud()?.t ?? 0" />
+  }
+
+  <app-pending-pizza-panel [feed]="pendingPizzas()" />
+</section>

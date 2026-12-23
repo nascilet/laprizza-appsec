@@ -1,0 +1,80 @@
+{
+  "description": "AA08 operational permission matrix. Copy of backend/src/domain/user/Permission.js (MATRIX); backend test/architecture/PermissionMatrix.test.js fails if they diverge. Guest is the anonymous client, not a stored role.",
+  "permissions": {
+    "VIEW_PUBLIC_CATALOGUE": [
+      "Administrator",
+      "Manager",
+      "Staff",
+      "Customer",
+      "Guest"
+    ],
+    "VIEW_PRIVACY_POLICY": [
+      "Administrator",
+      "Manager",
+      "Staff",
+      "Customer",
+      "Guest"
+    ],
+    "SUBMIT_OWN_ORDER": [
+      "Customer",
+      "Guest"
+    ],
+    "VIEW_OWN_ORDER": [
+      "Customer",
+      "Guest"
+    ],
+    "VIEW_ORDERS_AND_QUEUE": [
+      "Manager",
+      "Staff"
+    ],
+    "RELEASE_DELIVERY_MARKER": [
+      "Manager"
+    ],
+    "MANAGE_CATALOGUE": [
+      "Manager"
+    ],
+    "VIEW_KITCHEN_RESOURCES": [
+      "Manager",
+      "Staff"
+    ],
+    "MANAGE_KITCHEN_RESOURCES": [
+      "Manager"
+    ],
+    "MANAGE_PREPARATION_PLANS": [
+      "Manager"
+    ],
+    "VIEW_ACTIVE_PLAN": [
+      "Manager",
+      "Staff"
+    ],
+    "RECORD_PREPARATION_PROGRESS": [
+      "Manager",
+      "Staff"
+    ],
+    "CORRECT_EXECUTION_RECORDS": [
+      "Manager"
+    ],
+    "VIEW_KITCHEN_VIEWER": [
+      "Manager",
+      "Staff"
+    ],
+    "MANAGE_ACCOUNTS": [
+      "Administrator"
+    ],
+    "REQUEST_OWN_PERSONAL_DATA": [
+      "Administrator",
+      "Manager",
+      "Staff",
+      "Customer"
+    ],
+    "HANDLE_PRIVACY_REQUESTS": [
+      "Administrator"
+    ],
+    "PUBLISH_PRIVACY_POLICY": [
+      "Administrator"
+    ],
+    "VIEW_SECURITY_EVENTS": [
+      "Administrator"
+    ]
+  }
+}

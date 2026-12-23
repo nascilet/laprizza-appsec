@@ -1,0 +1,183 @@
+<section class="management-page">
+  <a class="link back-link" routerLink="/management/products">
+    ← {{ 'management.productSizes.back' | transloco }}
+  </a>
+
+  <h1>
+    {{ 'management.productSizes.title' | transloco }}
+    @if (product(); as current) {
+      — {{ current.name }}
+    }
+  </h1>
+
+  <p class="intro">{{ 'management.productSizes.description' | transloco }}</p>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="tag" /></span>
+      <h2>{{ 'management.productSizes.listTitle' | transloco }}</h2>
+    </div>
+
+    @if (loading()) {
+      <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+      <div class="state" role="alert">
+        <p>{{ loadErrorKey() | transloco }}</p>
+
+        <button type="button" class="secondary" (click)="load()">
+          {{ 'feedback.retry' | transloco }}
+        </button>
+      </div>
+    } @else if (product(); as current) {
+      @if (!current.pizzaComponentTypeCode) {
+        <p class="state" role="alert">{{ 'management.productSizes.notComponent' | transloco }}</p>
+      } @else if (rows().length === 0) {
+        <div class="empty-state">
+          <span class="card-icon"><app-icon name="ruler" /></span>
+          <p>{{ 'management.productSizes.noSizes' | transloco }}</p>
+          <a class="link" routerLink="/management/pizza-sizes">{{ 'management.navigation.pizzaSizes' | transloco }}</a>
+        </div>
+      } @else {
+        @if (stockControlled()) {
+          <div class="size-unit">
+            <label for="size-measurement-unit">{{ 'management.products.measurementUnit' | transloco }}</label>
+            <select
+              id="size-measurement-unit"
+              [value]="current.measurementUnit ?? 'UNIT'"
+              [disabled]="savingUnit()"
+              (change)="changeMeasurementUnit($any($event.target).value)"
+            >
+              @for (unit of measurementUnits; track unit) {
+                <option [value]="unit" [selected]="unit === (current.measurementUnit ?? 'UNIT')">
+                  {{ 'management.measurementUnits.long.' + unit | transloco }}
+                </option>
+              }
+            </select>
+            <p class="hint">{{ 'management.productSizes.stockHint' | transloco }}</p>
+          </div>
+        }
+
+        <div class="table-wrapper">
+          <table>
+            <caption class="visually-hidden">{{ 'management.productSizes.title' | transloco }}</caption>
+
+            <thead>
+            <tr>
+              <th scope="col">{{ 'management.productSizes.size' | transloco }}</th>
+              <th scope="col">{{ 'management.productSizes.price' | transloco }}</th>
+              @if (stockControlled()) {
+                <th scope="col">{{ 'management.productSizes.unitsConsumed' | transloco }}</th>
+              }
+              <th scope="col" class="actions-column">{{ 'management.productSizes.actions' | transloco }}</th>
+            </tr>
+            </thead>
+
+            <tbody>
+              @for (row of rows(); track row.size.code) {
+                <tr>
+                  <td><strong>{{ row.size.name }}</strong></td>
+
+                  @if (editingSizeId() === row.size.code) {
+                    <td [attr.colspan]="stockControlled() ? 3 : 2">
+                      <form class="field-row" [formGroup]="form" (ngSubmit)="save(row)" novalidate>
+                        <div class="field">
+                          <label [for]="'price-' + row.size.code">{{ 'management.productSizes.price' | transloco }}</label>
+                          <input
+                            [id]="'price-' + row.size.code"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            formControlName="price"
+                            [attr.aria-invalid]="form.controls.price.invalid && form.controls.price.touched"
+                            [attr.aria-describedby]="'price-error-' + row.size.code"
+                          />
+                          <app-field-error [control]="form.controls.price" [errorId]="'price-error-' + row.size.code" />
+                        </div>
+
+                        @if (stockControlled()) {
+                          <div class="field">
+                            <label [for]="'units-' + row.size.code">{{ 'management.productSizes.unitsConsumed' | transloco }}</label>
+                            <div class="input-unit">
+                              <input
+                                [id]="'units-' + row.size.code"
+                                type="number"
+                                min="0"
+                                step="1"
+                                formControlName="stockUnitsConsumed"
+                                [attr.aria-invalid]="form.controls.stockUnitsConsumed.invalid && form.controls.stockUnitsConsumed.touched"
+                                [attr.aria-describedby]="'units-error-' + row.size.code"
+                              />
+                              <span class="unit" aria-hidden="true">{{ productUnitKey() | transloco }}</span>
+                            </div>
+                            <app-field-error
+                              [control]="form.controls.stockUnitsConsumed"
+                              [errorId]="'units-error-' + row.size.code"
+                            />
+                          </div>
+                        }
+
+                        <div class="form-actions">
+                          <button type="button" class="secondary" [disabled]="saving()" (click)="cancelEdit()">
+                            {{ 'feedback.cancel' | transloco }}
+                          </button>
+
+                          <button type="submit" class="primary" [disabled]="saving()">
+                            {{ (saving() ? 'management.productSizes.saving' : 'management.productSizes.save') | transloco }}
+                          </button>
+                        </div>
+
+                        @if (saveErrorKey()) {
+                          <span class="form-error" role="alert">{{ saveErrorKey() | transloco }}</span>
+                        }
+                      </form>
+                    </td>
+                  } @else {
+                    <td>
+                      @if (row.configuration) {
+                        {{ row.configuration.price.toFixed(2) }} €
+                      } @else {
+                        <span class="badge warning">{{ 'management.productSizes.notConfigured' | transloco }}</span>
+                      }
+                    </td>
+
+                    @if (stockControlled()) {
+                      <td>
+                        @if (row.configuration?.stockUnitsConsumed != null) {
+                          {{ row.configuration?.stockUnitsConsumed }} {{ productUnitKey() | transloco }}
+                        } @else {
+                          —
+                        }
+                      </td>
+                    }
+
+                    <td class="actions-column">
+                      <button
+                        type="button"
+                        class="link"
+                        [disabled]="editingSizeId() !== null || removingSizeId() !== null"
+                        (click)="startEdit(row)"
+                      >
+                        {{ (row.configuration ? 'management.productSizes.edit' : 'management.productSizes.configure') | transloco }}
+                      </button>
+
+                      @if (row.configuration) {
+                        <button
+                          type="button"
+                          class="link danger"
+                          [disabled]="editingSizeId() !== null || removingSizeId() !== null"
+                          (click)="remove(row)"
+                        >
+                          {{ (removingSizeId() === row.size.code ? 'management.productSizes.removing' : 'management.productSizes.remove') | transloco }}
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</section>

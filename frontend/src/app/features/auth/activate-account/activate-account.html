@@ -1,0 +1,41 @@
+
+<section class="activation-page">
+  <div class="activation-card">
+    <h1>{{ text.title }}</h1>
+
+    @if (status() === 'loading') {
+    <div class="activation-content">
+      <span class="loader"></span>
+      <p>{{ text.loading }}</p>
+    </div>
+    }
+
+    @if (status() === 'success') {
+    <div class="activation-content">
+      <div class="status-icon success-icon">✓</div>
+
+      <h2>{{ text.successTitle }}</h2>
+
+      <p>{{ text.successMessage }}</p>
+
+      <a routerLink="/login" class="activation-button">
+        {{ text.login }}
+      </a>
+    </div>
+    }
+
+    @if (status() === 'error') {
+    <div class="activation-content">
+      <div class="status-icon error-icon">!</div>
+
+      <h2>{{ text.errorTitle }}</h2>
+
+      <p>{{ errorMessage }}</p>
+
+      <a routerLink="/" class="activation-button secondary-button">
+        {{ text.home }}
+      </a>
+    </div>
+    }
+  </div>
+</section>

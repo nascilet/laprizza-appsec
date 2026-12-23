@@ -1,0 +1,127 @@
+name: laprizza
+
+services:
+  mongodb:
+    image: mongo:7
+    # Single-node replica set: required because the backend uses transactions (ADR-0020).
+    # WiredTiger cache limited to 256 MB for a server with little memory.
+    command: ["--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      # Initiates the replica set if needed and only reports healthy when this node is the primary
+      test: >
+        mongosh --quiet --eval "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongodb:27017' }] }) } quit(db.hello().isWritablePrimary ? 0 : 1)"
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+    mem_limit: 800m
+
+  backend:
+    build: ../backend
+    # Local: laprizza-backend:local. Deployment: IMAGE_PREFIX=ghcr.io/<owner>/laprizza-3db02, IMAGE_TAG=<commit sha>
+    image: ${IMAGE_PREFIX:-laprizza}-backend:${IMAGE_TAG:-local}
+    init: true
+    env_file:
+      - path: .env
+        required: false
+      - path: ../backend/.env
+        required: false
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/laprizza?replicaSet=rs0
+      PORT: "3000"
+      PLANNING_SERVICE_URL: http://planning:8000
+      # AA08: identity of the backend in the planning service (backend -> Prolog).
+      PLANNING_SERVICE_TOKEN: ${PLANNING_SERVICE_TOKEN:?PLANNING_SERVICE_TOKEN must be set in infra/.env}
+      # Only reachable through the entry proxy (SYS12).
+      TRUST_PROXY: "1"
+    group_add:
+      - "${SHARED_RESOURCES_GID:-2000}"
+    volumes:
+      - "${SHARED_RESOURCES_PATH:-./shared}:/app/shared"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      planning:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 240m
+    restart: unless-stopped
+
+  # SYS12: the SPA runs in two replicas. They publish no port and only serve static files;
+  # clients reach them through the proxy below.
+  frontend:
+    build: ../frontend
+    image: ${IMAGE_PREFIX:-laprizza}-frontend:${IMAGE_TAG:-local}
+    deploy:
+      replicas: 2
+    healthcheck:
+      # SYS12: Docker does not restart an unhealthy container by itself, so after three failed
+      # checks in a row the replica stops itself and the restart policy starts it again.
+      test: ["CMD-SHELL", "wget -qO /dev/null -T 5 http://127.0.0.1:8080/ && { echo 0 > /tmp/health-failures; exit 0; }; n=$$(( $$(cat /tmp/health-failures 2>/dev/null || echo 0) + 1 )); echo $$n > /tmp/health-failures; [ $$n -lt 3 ] || kill 1; exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+    mem_limit: 30m
+    restart: unless-stopped
+
+  # SYS12: entry proxy, the only published service. Applies the network allowlist (SYS02),
+  # forwards /api to the back end and balances the SPA over the frontend replicas with
+  # passive health checks. It runs a fixed Nginx image with the configuration of the
+  # release (infra/proxy/nginx), so a deployment reloads it instead of recreating it.
+  proxy:
+    image: nginxinc/nginx-unprivileged:1.27.5-alpine
+    # Starts Nginx with proxy.conf and reloads it when the replica addresses change
+    command: ["sh", "/etc/nginx/laprizza/start-proxy.sh"]
+    volumes:
+      - "./proxy/nginx:/etc/nginx/laprizza:ro"
+      # SYS02 / SYS03 - External network access policy
+      - "${SYS02_NETWORK_DIR:-../frontend/network}:/etc/nginx/network:ro"
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      # Checks the proxy itself (not the replicas or the back end) and restarts it like a replica
+      test: ["CMD-SHELL", "wget -qO /dev/null -T 5 http://127.0.0.1:8081/health && { echo 0 > /tmp/health-failures; exit 0; }; n=$$(( $$(cat /tmp/health-failures 2>/dev/null || echo 0) + 1 )); echo $$n > /tmp/health-failures; [ $$n -lt 3 ] || kill 1; exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+    ports:
+      # Only the proxy is published. Local default: 127.0.0.1:8080.
+      # The server sets FRONTEND_BIND in its .env (network restrictions: SYS02)
+      - "${FRONTEND_BIND:-127.0.0.1:8080}:8080"
+    mem_limit: 30m
+    restart: unless-stopped
+
+  # AI Planning Service (AI05/AI06). Not published: only the backend reaches it.
+  # It receives the token it needs to pull the planning data and the token it
+  # requires from the backend (AA08); each direction has its own secret.
+  planning:
+    build: ../planning-service
+    image: ${IMAGE_PREFIX:-laprizza}-planning-service:${IMAGE_TAG:-local}
+    init: true
+    environment:
+      BACKEND_BASE_URL: http://backend:3000
+      BACKEND_SERVICE_TOKEN: ${BACKEND_SERVICE_TOKEN:?BACKEND_SERVICE_TOKEN must be set in infra/.env}
+      PLANNING_SERVICE_TOKEN: ${PLANNING_SERVICE_TOKEN:?PLANNING_SERVICE_TOKEN must be set in infra/.env}
+    healthcheck:
+      test: ["CMD", "swipl", "-q", "-g", "use_module(library(http/http_open)),http_open('http://127.0.0.1:8000/health',S,[timeout(4)]),close(S)", "-t", "halt"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 256m
+    restart: unless-stopped
+
+volumes:
+  mongodb-data:
+  

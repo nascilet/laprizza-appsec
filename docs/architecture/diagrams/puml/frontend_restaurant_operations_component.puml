@@ -1,0 +1,50 @@
+
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Frontend Restaurant Operations - Component Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam linetype spline
+skinparam nodesep 50
+skinparam ranksep 70
+
+Container_Ext(backend, "Backend API", "Node.js / Express", "Provides restaurant data and enforces business rules and access permissions")
+
+Container_Boundary(web, "Web Application - Angular SPA") {
+
+    Component(navigation, "Management Navigation", "Angular Router", "Routes users to the management capabilities available to their roles")
+
+    Component(catalogue, "Product and Pizza Catalogue", "Angular", "Consults the sellable catalogue and maintains products, classifications, allergens and pizza definitions")
+    Component(stock, "Stock Management", "Angular", "Consults and adjusts current stock quantities")
+    Component(customers, "Customer Management", "Angular", "Searches and updates customer records")
+    Component(kitchen, "Kitchen Configuration", "Angular", "Imports, edits and activates kitchen layouts")
+    Component(visualization, "Kitchen Visualization", "Angular / Three.js", "Loads the active layout and displays an interactive 3D kitchen")
+    Component(planning, "Materials Planning", "Angular", "Manages forecasts and supplier scenarios, runs calculations and presents their results")
+    Component(planTimeline, "Plan Data and Timeline", "Angular", "Requests pizza preparation plans, shows their inputs, metrics and diagnostics, checks them and plays them on one clock (WEB11)")
+    Component(resources, "Shared Resources", "Angular", "Consults shared documents and supports authorized uploads and deletion (SYS04)")
+}
+
+Rel(navigation, catalogue, "Opens")
+Rel(navigation, stock, "Opens")
+Rel(navigation, customers, "Opens")
+Rel(navigation, kitchen, "Opens")
+Rel(navigation, visualization, "Opens")
+Rel(navigation, planning, "Opens")
+Rel(navigation, resources, "Opens")
+Rel(navigation, planTimeline, "Opens")
+Rel(planTimeline, visualization, "Sends playback frames through the PlanPlaybackSink port (WEB10)")
+Rel(planTimeline, backend, "Requests schedules, reads plans, their inputs and the active kitchen revision", "REST / JSON")
+
+Rel(kitchen, visualization, "Links to the viewer")
+
+Rel(catalogue, backend, "Reads and maintains catalogue data", "REST / JSON")
+Rel(stock, backend, "Reads and adjusts stock", "REST / JSON")
+Rel(customers, backend, "Reads and updates customers", "REST / JSON")
+Rel(kitchen, backend, "Manages and activates layouts", "REST / JSON")
+Rel(visualization, backend, "Reads the active layout", "REST / JSON")
+Rel(planning, backend, "Manages planning inputs and executes calculations", "REST / JSON")
+Rel(resources, backend, "Consults and manages shared documents", "HTTP")
+
+@enduml

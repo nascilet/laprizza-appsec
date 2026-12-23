@@ -1,0 +1,56 @@
+// Shared management look comes from styles/_management-page.scss (global).
+// Only what is specific to the customers page is defined here.
+
+.restriction-section {
+  margin-bottom: 16px;
+}
+
+.restriction-input {
+  align-items: flex-end;
+
+  input {
+    flex: 1 1 260px;
+    width: auto;
+  }
+}
+
+.restriction-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 12px;
+    border: 1px solid #eee5dd;
+    border-radius: 999px;
+    background: #faf7f4;
+    color: #271713;
+    font-size: 12px;
+  }
+
+  .link {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+}
+
+.no-restrictions {
+  margin: 10px 0 0;
+  color: #8b756a;
+  font-size: 13px;
+}
+
+.success-message {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #e7f3ea;
+  color: #2e6b3c;
+  font-size: 13px;
+}

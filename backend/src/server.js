@@ -1,0 +1,33 @@
+require('dotenv').config();
+
+const connectDatabase = require('./infrastructure/database/database');
+const bootstrap = require('./infrastructure/bootstrap/bootstrap');
+const { buildContainer } = require('./main/container');
+const createApp = require('./main/app');
+
+const PORT = process.env.PORT || 3000;
+
+async function startServer() {
+    try {
+        const app = createApp(buildContainer());
+
+        await connectDatabase();
+
+        await bootstrap();
+
+        app.listen(PORT, () => {
+            console.log(
+                `LaPrizza Backend running at http://localhost:${PORT}`
+            );
+        });
+    } catch (error) {
+        console.error(
+            'Erro ao iniciar o backend:',
+            error.message
+        );
+
+        process.exit(1);
+    }
+}
+
+startServer();

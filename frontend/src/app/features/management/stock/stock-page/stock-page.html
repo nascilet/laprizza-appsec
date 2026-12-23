@@ -1,0 +1,180 @@
+<section class="management-page">
+  <span class="eyebrow">{{ 'management.stock.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.stock' | transloco }}</h1>
+
+  <p class="intro">{{ 'management.stock.description' | transloco }}</p>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="stock" /></span>
+      <h2>{{ 'management.navigation.stock' | transloco }}</h2>
+
+      <form class="toolbar" [formGroup]="filterForm" (ngSubmit)="search()" role="search" novalidate>
+        <div class="search-field">
+          <label for="stock-name" class="visually-hidden">{{ 'management.stock.searchName' | transloco }}</label>
+          <app-icon name="search" />
+          <input
+            id="stock-name"
+            type="search"
+            formControlName="name"
+            [placeholder]="'management.common.searchPlaceholder' | transloco"
+          />
+        </div>
+
+        <div>
+          <label for="stock-category">{{ 'management.stock.category' | transloco }}</label>
+          <select id="stock-category" formControlName="categoryCode" (change)="search()">
+            <option value="">{{ 'management.products.all' | transloco }}</option>
+            @for (category of categories(); track category.code) {
+              <option [value]="category.code">{{ category.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="stock-active">{{ 'management.products.state' | transloco }}</label>
+          <select id="stock-active" formControlName="active" (change)="search()">
+            <option value="">{{ 'management.products.all' | transloco }}</option>
+            <option value="true">{{ 'management.products.active' | transloco }}</option>
+            <option value="false">{{ 'management.products.inactive' | transloco }}</option>
+          </select>
+        </div>
+
+        <button type="submit" class="visually-hidden">{{ 'management.products.searchAction' | transloco }}</button>
+
+        @if (filtered()) {
+          <button type="button" class="link" (click)="clearFilters()">
+            {{ 'management.products.clearFilters' | transloco }}
+          </button>
+        }
+      </form>
+    </div>
+
+    @if (loading()) {
+      <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+      <div class="state" role="alert">
+        <p>{{ loadErrorKey() | transloco }}</p>
+
+        <button type="button" class="secondary" (click)="load()">
+          {{ 'feedback.retry' | transloco }}
+        </button>
+      </div>
+    } @else if (entries().length === 0) {
+      <div class="empty-state">
+        <span class="card-icon"><app-icon name="stock" /></span>
+
+        @if (filtered()) {
+          <strong>{{ 'management.stock.noResults' | transloco }}</strong>
+
+          <button type="button" class="secondary" (click)="clearFilters()">
+            {{ 'management.products.clearFilters' | transloco }}
+          </button>
+        } @else {
+          <strong>{{ 'management.stock.emptyTitle' | transloco }}</strong>
+          <p>{{ 'management.stock.empty' | transloco }}</p>
+        }
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <caption class="visually-hidden">{{ 'management.navigation.stock' | transloco }}</caption>
+
+          <thead>
+          <tr>
+            <th scope="col">{{ 'management.stock.product' | transloco }}</th>
+            <th scope="col">{{ 'management.stock.category' | transloco }}</th>
+            <th scope="col">{{ 'management.stock.units' | transloco }}</th>
+            <th scope="col">{{ 'management.products.state' | transloco }}</th>
+            <th scope="col" class="actions-column">{{ 'management.products.actions' | transloco }}</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (entry of entries(); track entry.productId) {
+              <tr>
+                <td><strong>{{ entry.productName }}</strong></td>
+                <td>{{ categoryName(entry.categoryCode) }}</td>
+                <td>
+                  <span class="badge" [class.warning]="entry.stockUnits === 0">
+                    {{ entry.stockUnits }} {{ 'management.measurementUnits.short.' + (entry.measurementUnit ?? 'UNIT') | transloco }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [class.success]="entry.active" [class.danger]="!entry.active">
+                    {{ (entry.active ? 'management.products.active' : 'management.products.inactive') | transloco }}
+                  </span>
+                </td>
+                <td class="actions-column">
+                  @if (adjustingId() === entry.productId) {
+                    <form class="field-row adjust-form" [formGroup]="adjustForm" (ngSubmit)="adjust(entry, 'increase')" novalidate>
+                      <div>
+                        <label class="visually-hidden" [for]="'quantity-' + entry.productId">
+                          {{ 'management.stock.quantity' | transloco }}
+                        </label>
+                        <input
+                          [id]="'quantity-' + entry.productId"
+                          type="number"
+                          min="1"
+                          step="1"
+                          formControlName="quantity"
+                          [placeholder]="'management.stock.quantity' | transloco"
+                          [attr.aria-invalid]="adjustForm.controls.quantity.invalid && adjustForm.controls.quantity.touched"
+                          [attr.aria-describedby]="'quantity-error-' + entry.productId"
+                          (input)="adjustErrorKey.set('')"
+                        />
+                        <app-field-error
+                          [control]="adjustForm.controls.quantity"
+                          [errorId]="'quantity-error-' + entry.productId"
+                        />
+                        @if (adjustErrorKey()) {
+                          <span class="form-error" role="alert">{{ adjustErrorKey() | transloco }}</span>
+                        }
+                      </div>
+
+                      <button type="submit" class="primary" [disabled]="saving()">
+                        {{ 'management.stock.increase' | transloco }}
+                      </button>
+
+                      <button type="button" class="secondary" [disabled]="saving()" (click)="adjust(entry, 'decrease')">
+                        {{ 'management.stock.decrease' | transloco }}
+                      </button>
+
+                      <button type="button" class="link" [disabled]="saving()" (click)="cancelAdjust()">
+                        {{ 'feedback.cancel' | transloco }}
+                      </button>
+                    </form>
+                  } @else {
+                    <button
+                      type="button"
+                      class="link"
+                      [disabled]="adjustingId() !== null"
+                      (click)="startAdjust(entry)"
+                    >
+                      {{ 'management.stock.adjust' | transloco }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (!loading() && (skip() > 0 || hasNextPage())) {
+      <nav class="pagination" [attr.aria-label]="'management.products.pagination' | transloco">
+        <button type="button" class="secondary" [disabled]="skip() === 0" (click)="previousPage()">
+          {{ 'management.products.previous' | transloco }}
+        </button>
+
+        <span>{{ 'management.products.page' | transloco: { page: skip() / pageSize + 1 } }}</span>
+
+        <button type="button" class="secondary" [disabled]="!hasNextPage()" (click)="nextPage()">
+          {{ 'management.products.next' | transloco }}
+        </button>
+      </nav>
+    }
+  </div>
+</section>

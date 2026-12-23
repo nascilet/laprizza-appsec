@@ -1,0 +1,1088 @@
+{
+  "info": {
+    "name": "AI01 - Bill of Materials and Stock Requirements",
+    "description": "API tests for AI01 (#115). Run the folders in order on the Docker Compose stack: the back end asks the Prolog planning service, which reads the orders, BOM and stock from the back end (AI06).\n\nRequirements: planning service running, PLANNING_DEMO_ENABLED=true and the seeded demonstration catalogue (WEB01).\n\nAn actual order is submitted as a guest (BCK12) and the 'Catalogue - confirm the consumption' request confirms it and withdraws its stock from the catalogue (this is the feature being tested). Operational calculations only accept order numbers: the pizzas come from the order.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:8080/api\n- managerEmail/managerPassword, staffEmail/staffPassword: active accounts with only that role",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Guest (no session)",
+      "item": [
+        {
+          "name": "BOM calculation without session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orders\": []\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager - demonstration scenarios",
+      "item": [
+        {
+          "name": "Login as Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Demo scenarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('bom-pizzeria lists its orders', () => pm.expect(pm.response.json().scenarios.find(s => s.id === 'bom-pizzeria').orderIds).to.eql(['order-lunch', 'order-dinner']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations/demo-scenarios"
+          }
+        },
+        {
+          "name": "Demo - sufficient stock (order-lunch)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const item = id => pm.response.json().items.find(i => i.itemId === id);",
+                  "pm.test('nothing to replenish', () => pm.response.json().items.forEach(i => pm.expect(i.replenishment).to.eql(0)));",
+                  "pm.test('traditional dough: 8 of the 12 in stock', () => { const d = item('traditional_dough'); pm.expect(d.withdrawn).to.eql(8); pm.expect(d.remaining).to.eql(4); pm.expect(d.produced).to.eql(0); });",
+                  "pm.test('simulation identified', () => { pm.expect(pm.response.json().calculation.simulation).to.eql(true); pm.expect(pm.response.json().warnings.map(w => w.code)).to.include('SIMULATED_INPUTS'); });",
+                  "pm.test('required = from stock + produced + to replenish', () => pm.response.json().items.forEach(i => pm.expect(i.required).to.eql(i.withdrawn + i.produced + i.replenishment)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/calculations/bom",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenarioId\": \"bom-pizzeria\",\n  \"orderIds\": [\n    \"order-lunch\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Demo - insufficient stock, aggregate partly in stock (order-dinner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const item = id => pm.response.json().items.find(i => i.itemId === id);",
+                  "pm.test('traditional dough: 12 from stock, 24 produced, no replenishment', () => { const d = item('traditional_dough'); pm.expect(d.required).to.eql(36); pm.expect(d.withdrawn).to.eql(12); pm.expect(d.produced).to.eql(24); pm.expect(d.replenishment).to.eql(0); });",
+                  "pm.test('only the produced 24 portions reach the flour (1440 = 24 x 60)', () => { const f = item('wheat_flour'); pm.expect(f.required).to.eql(1440); pm.expect(f.remaining).to.eql(60); });",
+                  "pm.test('purchased gluten-free dough is replenished, never expanded', () => pm.expect(item('gluten_free_dough').replenishment).to.eql(3));",
+                  "pm.test('shortages without negative remaining stock', () => { pm.expect(item('mozzarella').replenishment).to.eql(660); pm.response.json().items.forEach(i => pm.expect(i.remaining).to.be.at.least(0)); });",
+                  "pm.test('replenishment warning', () => pm.expect(pm.response.json().warnings.map(w => w.code)).to.include('REPLENISHMENT_NEEDED'));",
+                  "pm.test('required = from stock + produced + to replenish', () => pm.response.json().items.forEach(i => pm.expect(i.required).to.eql(i.withdrawn + i.produced + i.replenishment)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/calculations/bom",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenarioId\": \"bom-pizzeria\",\n  \"orderIds\": [\n    \"order-dinner\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Demo - cyclic recipe is explained",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "pm.test('CYCLIC_RECIPE', () => pm.expect(pm.response.json().problems.map(p => p.code)).to.eql(['CYCLIC_RECIPE']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/calculations/bom",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenarioId\": \"bom-invalid-cycle\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Demo - unknown pizza and incomplete recipe are explained",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "pm.test('UNKNOWN_ITEM and INCOMPLETE_RECIPE', () => pm.expect(pm.response.json().problems.map(p => p.code)).to.eql(['UNKNOWN_ITEM', 'INCOMPLETE_RECIPE']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/calculations/bom",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenarioId\": \"bom-invalid-incomplete\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager - actual catalogue",
+      "item": [
+        {
+          "name": "Load pizza sizes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('sizes', JSON.stringify(pm.response.json().pizzaSizes.map(s => s.code)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/pizza-sizes"
+          }
+        },
+        {
+          "name": "Load catalogue and choose a pizza",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const products = pm.response.json();",
+                  "const byId = new Map(products.map(p => [p.id, p]));",
+                  "const sizes = JSON.parse(pm.collectionVariables.get('sizes'));",
+                  "let chosen = null;",
+                  "for (const pizza of products.filter(p => p.active && p.defaultPizzaConfiguration)) {",
+                  "  const size = sizes.find(s => pizza.defaultPizzaConfiguration.components.every(c => (byId.get(c)?.componentSizeConfigurations ?? []).some(cfg => cfg.pizzaSizeCode === s)));",
+                  "  if (size) { chosen = { pizza, size }; break; }",
+                  "}",
+                  "pm.test('a predefined pizza with an applicable size exists (seeded catalogue)', () => pm.expect(chosen).to.not.equal(null));",
+                  "const stocked = chosen.pizza.defaultPizzaConfiguration.components.map(c => byId.get(c)).find(c => c?.stockInformation);",
+                  "pm.collectionVariables.set('pizzaId', chosen.pizza.id);",
+                  "pm.collectionVariables.set('sizeId', chosen.size);",
+                  "pm.collectionVariables.set('componentId', stocked.id);",
+                  "pm.collectionVariables.set('unknownSizeId', 'UNKNOWN_SIZE');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products?limit=100"
+          }
+        },
+        {
+          "name": "Stock of a component before",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('stockBefore', pm.response.json().stockInformation.stockUnits);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{componentId}}"
+          }
+        },
+        {
+          "name": "Catalogue - simulated orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('simulationId', c.id);",
+                  "pm.test('completed simulation with the inputs used', () => { pm.expect(c.status).to.eql('COMPLETED'); pm.expect(c.simulated).to.eql(true); pm.expect(c.inputs.source).to.eql('SIMULATED'); pm.expect(c.inputs.bom.version).to.match(/^[a-f0-9]{64}$/); pm.expect(c.inputs.stockSnapshot.items.length).to.be.above(0); });",
+                  "pm.test('generated and given order ids', () => { pm.expect(c.orders[0].orderId).to.match(/^SIM-/); pm.expect(c.orders[1].orderId).to.eql('pm-sim-2'); });",
+                  "pm.test('items with names', () => pm.expect(c.result.items.every(i => i.name)).to.eql(true));",
+                  "pm.test('required = from stock + produced + to replenish', () => c.result.items.forEach(i => pm.expect(i.required).to.eql(i.withdrawn + i.produced + i.replenishment)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"SIMULATION\",\n  \"orders\": [\n    { \"items\": [{ \"productId\": \"{{pizzaId}}\", \"pizzaSizeCode\": \"{{sizeId}}\", \"quantity\": 10 }] },\n    { \"orderId\": \"pm-sim-2\", \"items\": [{ \"productId\": \"{{pizzaId}}\", \"pizzaSizeCode\": \"{{sizeId}}\", \"quantity\": 3 }] }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Catalogue - a simulation never changes stock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations/{{simulationId}}/consumption"
+          }
+        },
+        {
+          "name": "Stock of a component unchanged",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('stock unchanged', () => pm.expect(pm.response.json().stockInformation.stockUnits).to.eql(Number(pm.collectionVariables.get('stockBefore'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{componentId}}"
+          }
+        },
+        {
+          "name": "Catalogue - unknown size rejected with its path",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('path of the line', () => pm.expect(pm.response.json().details[0].path).to.eql('orders[0].items[0].pizzaSizeCode'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orders\": [{ \"items\": [{ \"productId\": \"{{pizzaId}}\", \"pizzaSizeCode\": \"{{unknownSizeId}}\", \"quantity\": 1 }] }]\n}"
+            }
+          }
+        },
+        {
+          "name": "Catalogue - invalid quantity rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orders\": [{ \"items\": [{ \"productId\": \"{{pizzaId}}\", \"pizzaSizeCode\": \"{{sizeId}}\", \"quantity\": 0 }] }]\n}"
+            }
+          }
+        },
+        {
+          "name": "Logout before ordering as a guest",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Submit an actual order as a guest (BCK12)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('orderRef', pm.response.json().orderNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-ai01-{{$timestamp}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [{ \"kind\": \"PREDEFINED\", \"productId\": \"{{pizzaId}}\", \"pizzaSizeCode\": \"{{sizeId}}\", \"quantity\": 1 }],\n  \"fulfilment\": { \"type\": \"NON_TABLE\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Login as Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Catalogue - actual order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('operationalId', c.id);",
+                  "pm.collectionVariables.set('withdrawn', String(c.result.items.find(i => i.itemId === pm.collectionVariables.get('componentId'))?.withdrawn ?? 0));",
+                  "pm.test('actual data, not a simulation', () => { pm.expect(c.simulated).to.eql(false); pm.expect(c.result.calculation.simulation).to.eql(false); });",
+                  "pm.test('enough stock for one pizza', () => pm.expect(c.needsReplenishment).to.eql(false));",
+                  "pm.test('calculating did not change stock', () => pm.expect(c.consumption).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"OPERATIONAL\",\n  \"orders\": [{ \"orderId\": \"{{orderRef}}\" }]\n}"
+            }
+          }
+        },
+        {
+          "name": "Catalogue - confirm the consumption",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('consumption recorded', () => pm.expect(pm.response.json().consumption.withdrawals.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations/{{operationalId}}/consumption"
+          }
+        },
+        {
+          "name": "Stock of a component after the confirmation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('withdrawn once', () => pm.expect(pm.response.json().stockInformation.stockUnits).to.eql(Number(pm.collectionVariables.get('stockBefore')) - Number(pm.collectionVariables.get('withdrawn'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{componentId}}"
+          }
+        },
+        {
+          "name": "Catalogue - confirming again is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations/{{operationalId}}/consumption"
+          }
+        },
+        {
+          "name": "Catalogue - same order in a new calculation cannot be confirmed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('repeatedId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"OPERATIONAL\",\n  \"orders\": [{ \"orderId\": \"{{orderRef}}\" }]\n}"
+            }
+          }
+        },
+        {
+          "name": "Catalogue - order already consumed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));",
+                  "pm.test('names the order', () => pm.expect(pm.response.json().message).to.include(pm.collectionVariables.get('orderRef')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations/{{repeatedId}}/consumption"
+          }
+        },
+        {
+          "name": "Catalogue - history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('most recent first', () => pm.expect(pm.response.json().calculations[0].id).to.eql(pm.collectionVariables.get('repeatedId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations"
+          }
+        },
+        {
+          "name": "Catalogue - consult a calculation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('result kept', () => pm.expect(pm.response.json().result.items.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations/{{simulationId}}"
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restaurant Staff",
+      "item": [
+        {
+          "name": "Login as Staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "BOM calculation as Staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orders\": [\n    {\n      \"items\": [\n        {\n          \"productId\": \"{{pizzaId}}\",\n          \"pizzaSizeCode\": \"{{sizeId}}\",\n          \"quantity\": 1\n        }\n      ]\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirm consumption as Staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bom-calculations/{{operationalId}}/consumption"
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "sizes",
+      "value": ""
+    },
+    {
+      "key": "pizzaId",
+      "value": ""
+    },
+    {
+      "key": "sizeId",
+      "value": ""
+    },
+    {
+      "key": "componentId",
+      "value": ""
+    },
+    {
+      "key": "unknownSizeId",
+      "value": ""
+    },
+    {
+      "key": "stockBefore",
+      "value": ""
+    },
+    {
+      "key": "simulationId",
+      "value": ""
+    },
+    {
+      "key": "operationalId",
+      "value": ""
+    },
+    {
+      "key": "withdrawn",
+      "value": ""
+    },
+    {
+      "key": "orderRef",
+      "value": ""
+    },
+    {
+      "key": "repeatedId",
+      "value": ""
+    }
+  ]
+}

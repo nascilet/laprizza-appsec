@@ -1,0 +1,149 @@
+// Shared management look comes from styles/_management-page.scss (global).
+// Only what is specific to the roles page is defined here.
+
+.role-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 190px;
+  padding: 18px 20px;
+  border: 1px solid #eee5dd;
+  border-radius: 12px;
+  background: #fdfaf7;
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  > p {
+    margin: 12px 0;
+    color: #8b756a;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+.role-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-type {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f6efe9;
+  color: #8b756a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.role-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #eee5dd;
+
+  span {
+    color: #8b756a;
+    font-size: 11px;
+  }
+
+  strong {
+    color: #271713;
+    font-size: 13px;
+  }
+}
+
+.role-administrator {
+  border-top: 3px solid var(--lp-accent);
+}
+
+.role-manager {
+  border-top: 3px solid #bd8a45;
+}
+
+.role-staff {
+  border-top: 3px solid #718b79;
+}
+
+.role-customer {
+  border-top: 3px solid #7185a0;
+}
+
+.role-guest {
+  border-top: 3px solid #a39a94;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 16px;
+  color: #8b756a;
+  font-size: 13px;
+
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.legend-indicator,
+.permission-indicator {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.allowed {
+  color: #2e6b3c;
+  background: #e7f3ea;
+}
+
+.denied {
+  color: #9a8e87;
+  background: #f1eeec;
+}
+
+.permissions-table {
+  td {
+    width: 15%;
+    text-align: center;
+  }
+
+  thead th:not(:first-child) {
+    text-align: center;
+  }
+
+  th[scope='row'] {
+    color: #271713;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .group-row th {
+    padding: 18px 16px 8px;
+    color: var(--lp-accent);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+  }
+}

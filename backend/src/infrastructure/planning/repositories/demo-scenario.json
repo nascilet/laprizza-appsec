@@ -1,0 +1,124 @@
+{
+  "forecastId": "forecast-001",
+  "source": "SIMULATED",
+  "referenceDate": "2026-11-20",
+  "forecasts": [
+    {
+      "type": "pizza",
+      "date": "2026-11-25",
+      "product": "margherita",
+      "size": "medium",
+      "quantity": 10,
+      "orderId": "demo-order-001"
+    }
+  ],
+  "bom": [
+    {
+      "type": "raw",
+      "itemId": "flour"
+    },
+    {
+      "type": "raw",
+      "itemId": "cheese"
+    },
+    {
+      "type": "assembly",
+      "itemId": "dough",
+      "components": [
+        {
+          "itemId": "flour",
+          "quantity": 100
+        }
+      ]
+    },
+    {
+      "type": "assembly",
+      "itemId": "margherita_medium",
+      "components": [
+        {
+          "itemId": "dough",
+          "quantity": 1
+        },
+        {
+          "itemId": "cheese",
+          "quantity": 80
+        }
+      ]
+    }
+  ],
+  "stock": [
+    {
+      "itemId": "dough",
+      "quantity": 4
+    }
+  ],
+  "deliveries": [],
+  "offers": [
+    {
+      "itemId": "flour",
+      "supplierId": "supplier_a",
+      "packageSize": 100,
+      "availablePackages": 10,
+      "packagePrice": 2,
+      "leadDays": 1
+    },
+    {
+      "itemId": "cheese",
+      "supplierId": "supplier_b",
+      "packageSize": 100,
+      "availablePackages": 10,
+      "packagePrice": 3,
+      "leadDays": 1
+    },
+    {
+      "itemId": "flour",
+      "supplierId": "supplier_b",
+      "packageSize": 200,
+      "availablePackages": 10,
+      "packagePrice": 6,
+      "leadDays": 2
+    },
+    {
+      "itemId": "flour",
+      "supplierId": "supplier_c",
+      "packageSize": 250,
+      "availablePackages": 10,
+      "packagePrice": 9,
+      "leadDays": 3
+    },
+    {
+      "itemId": "cheese",
+      "supplierId": "supplier_a",
+      "packageSize": 200,
+      "availablePackages": 10,
+      "packagePrice": 8,
+      "leadDays": 2
+    },
+    {
+      "itemId": "cheese",
+      "supplierId": "supplier_c",
+      "packageSize": 250,
+      "availablePackages": 10,
+      "packagePrice": 12,
+      "leadDays": 3
+    }
+  ],
+  "itemUnits": [
+    {
+      "itemId": "flour",
+      "unit": "g"
+    },
+    {
+      "itemId": "cheese",
+      "unit": "g"
+    },
+    {
+      "itemId": "dough",
+      "unit": "unit"
+    },
+    {
+      "itemId": "margherita_medium",
+      "unit": "unit"
+    }
+  ]
+}

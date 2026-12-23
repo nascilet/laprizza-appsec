@@ -1,0 +1,390 @@
+name: CI
+
+on:
+  # Validate pull requests before integration into main.
+  # A pull request from main to release is not validated again: release only receives
+  # main, and the push to release runs the same validation on the exact commit that is
+  # published, before the images are built.
+  pull_request:
+    branches: [main]
+
+  # Only release pushes publish Docker images and trigger CD.
+  push:
+    branches: [release]
+
+  # Allow controlled manual validation.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/laprizza_ci?replicaSet=rs0&directConnection=true
+      PORT: "3000"
+      NODE_ENV: test
+
+      BOOTSTRAP_ADMINISTRATOR_NAME: "CI Administrator"
+      BOOTSTRAP_ADMINISTRATOR_EMAIL: "ci-administrator@example.com"
+
+      BOOTSTRAP_MANAGER_NAME: "CI Manager"
+      BOOTSTRAP_MANAGER_EMAIL: "ci-manager@example.com"
+
+      BOOTSTRAP_STAFF_NAME: "CI Staff"
+      BOOTSTRAP_STAFF_EMAIL: "ci-staff@example.com"
+
+      BOOTSTRAP_CUSTOMER_NAME: "CI Customer"
+      BOOTSTRAP_CUSTOMER_EMAIL: "ci-customer@example.com"
+      BOOTSTRAP_CUSTOMER_PHONE_NUMBER: "+351912345678"
+
+      BOOTSTRAP_MANAGER_CUSTOMER_NAME: "CI Manager Customer Test"
+      BOOTSTRAP_MANAGER_CUSTOMER_EMAIL: "ci-manager.customer@laprizza.pt"
+      BOOTSTRAP_MANAGER_CUSTOMER_PHONE_NUMBER: "+351912345678"
+
+      SMTP_HOST: "localhost"
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: "ci-user"
+      SMTP_PASS: "ci-password"
+      EMAIL_FROM: "LaPrizza <no-reply@example.com>"
+      FRONTEND_URL: "http://localhost:4200"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start MongoDB replica set
+        shell: bash
+        run: |
+          docker run -d \
+            --name laprizza-mongodb \
+            -p 127.0.0.1:27017:27017 \
+            mongo:7 \
+            --replSet rs0 --bind_ip_all
+
+          for i in {1..30}; do
+            if docker exec laprizza-mongodb \
+              mongosh --quiet --eval 'db.adminCommand({ ping: 1 })' \
+              >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+
+          docker exec laprizza-mongodb \
+            mongosh --quiet --eval '
+              rs.initiate({
+                _id: "rs0",
+                members: [
+                  { _id: 0, host: "localhost:27017" }
+                ]
+              });
+            '
+
+          for i in {1..30}; do
+            if docker exec laprizza-mongodb \
+              mongosh --quiet --eval 'db.hello().isWritablePrimary' \
+              | grep -q true; then
+              echo "MongoDB replica set is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "MongoDB replica set failed to initialize"
+          docker logs laprizza-mongodb
+          exit 1
+
+      - name: Configure CI bootstrap credentials
+        shell: bash
+        run: |
+          for role in ADMINISTRATOR MANAGER STAFF CUSTOMER MANAGER_CUSTOMER; do
+            password="$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))")"
+
+            echo "::add-mask::$password"
+            echo "BOOTSTRAP_${role}_PASSWORD=$password" >> "$GITHUB_ENV"
+          done
+
+          jwt_secret="$(node -e "process.stdout.write(require('crypto').randomBytes(64).toString('hex'))")"
+
+          echo "::add-mask::$jwt_secret"
+          echo "JWT_SECRET=$jwt_secret" >> "$GITHUB_ENV"
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Start backend
+        shell: bash
+        run: |
+          npm start > "$RUNNER_TEMP/laprizza-backend.log" 2>&1 &
+
+      - name: Verify backend health
+        shell: bash
+        run: |
+          for i in {1..30}; do
+            if curl --fail --silent \
+              http://127.0.0.1:3000/api/health; then
+              echo "Backend is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Backend health check failed"
+          cat "$RUNNER_TEMP/laprizza-backend.log"
+          exit 1
+
+      - name: Upload backend logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-log
+          path: ${{ runner.temp }}/laprizza-backend.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend:
+    name: Frontend Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run automated tests
+        run: npm test -- --watch=false
+
+      - name: Build Angular application
+        run: npm run build
+
+  planning:
+    name: Planning Service Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Find Prolog tests
+        id: tests
+        shell: bash
+        run: |
+          shopt -s nullglob
+
+          tests=(
+            planning-service/test/*_test.pl
+            planning-service/tests/*_test.pl
+          )
+
+          echo "count=${#tests[@]}" >> "$GITHUB_OUTPUT"
+
+          if (( ${#tests[@]} == 0 )); then
+            echo "No Prolog tests available yet."
+          fi
+
+      - name: Run Prolog tests (SWI-Prolog 10.0.2)
+        if: steps.tests.outputs.count != '0'
+        shell: bash
+        run: |
+          docker run --rm \
+            -v "$PWD:/workspace:ro" \
+            -w /workspace \
+            swipl:10.0.2 \
+            bash -e -c '
+              shopt -s nullglob
+              tests=(
+                planning-service/test/*_test.pl
+                planning-service/tests/*_test.pl
+              )
+              if (( ${#tests[@]} == 0 )); then
+                echo "ERRO: Nenhum teste Prolog encontrado."
+                exit 1
+              fi
+              for test_file in "${tests[@]}"; do
+                swipl -q -s "$test_file" -g run_tests -t halt
+              done
+            '
+
+  infra:
+    name: Infrastructure Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate Compose file
+        # The Compose file requires the token; only its syntax is validated here.
+        env:
+          BACKEND_SERVICE_TOKEN: ci-placeholder
+          PLANNING_SERVICE_TOKEN: ci-placeholder
+        run: docker compose -f infra/docker-compose.yml config --quiet
+
+      - name: Check that infra/.env.example lists every variable (SYS11, risk O1)
+        run: python3 infra/ci/check_env_example.py
+
+      - name: Check shell script syntax
+        shell: bash
+        run: |
+          for script in infra/deploy/*.sh infra/network/*.sh infra/proxy/*.sh infra/ssh/*.sh infra/share/*.sh; do
+            bash -n "$script"
+          done
+          bash -n infra/deploy/laprizza-ssh-deploy
+          bash -n infra/ssh/sys16-mfa-skip
+          sh -n infra/proxy/nginx/start-proxy.sh
+
+      - name: Run allowlist validator tests (SYS03)
+        working-directory: infra/network
+        run: python3 -m unittest discover -p 'test_*.py' -v
+
+      - name: Run network access integration tests (SYS02, SYS03)
+        run: infra/network/test_network_access.sh
+
+      - name: Run replicated SPA failover tests (SYS12)
+        run: infra/proxy/test_spa_failover.sh
+
+      - name: Build planning service image
+        run: docker build --tag laprizza-planning:ci planning-service
+
+      - name: Smoke test planning service container
+        shell: bash
+        run: |
+          docker run -d --name planning-ci laprizza-planning:ci
+
+          for i in {1..30}; do
+            status="$(docker inspect -f '{{.State.Health.Status}}' planning-ci)"
+            if [[ "$status" == "healthy" ]]; then
+              echo "Planning service is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Planning service health check failed"
+          docker logs planning-ci
+          exit 1
+
+  secrets:
+    name: Secret Scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # The whole history: a secret removed in a later commit is still published.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan the repository history with gitleaks (SYS11, risk S4)
+        # Container image instead of the gitleaks GitHub Action, which needs a licence
+        # key in organization repositories. Allowed: .gitleaks.toml; accepted findings: .gitleaksignore.
+        run: >-
+          docker run --rm
+          --user "$(id -u):$(id -g)"
+          --volume "$PWD:/repo" --workdir /repo
+          ghcr.io/gitleaks/gitleaks:v8.28.0
+          git . --config .gitleaks.toml --redact --no-banner --verbose
+
+  publish-images:
+    name: Publish Docker Images
+    needs: [backend, frontend, planning, infra, secrets]
+
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/release'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [backend, frontend, planning-service, infra]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Compute image name
+        shell: bash
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "IMAGE=ghcr.io/${owner}/laprizza-3db02-${{ matrix.component }}" >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.component }}
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}

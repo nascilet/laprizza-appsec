@@ -1,0 +1,248 @@
+{
+  "info": {
+    "name": "AA07 - Secure Account Activation",
+    "description": "API tests for AA07 (#149). Requests must run in order.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- frontendOrigin: the FRONTEND_URL origin configured in the back end, e.g. http://localhost:4200\n\nInvitation tokens are only delivered by email and the Google flow depends on the identity provider, so successful activations, password definition, expired, used and revoked invitations, identity mismatch and the email content are covered by backend/test/User/api/AccountActivation.api.test.js.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('invitedEmail')) {",
+          "    const suffix = Date.now();",
+          "    pm.collectionVariables.set('invitedEmail', `aa07.invited.${suffix}@example.com`);",
+          "    pm.collectionVariables.set('invitedPassword', `Aa07-${suffix}-pwd`);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Register a local account - inactive, invitation created",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('Account is inactive until activation', () => pm.expect(pm.response.json().user.active).to.equal(false));",
+              "pm.test('No session is issued', () => pm.expect(pm.cookies.has('laprizza_session')).to.equal(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"AA07 Invited User\",\n  \"email\": \"{{invitedEmail}}\",\n  \"password\": \"{{invitedPassword}}\",\n  \"phoneNumber\": \"+351912345678\",\n  \"dietaryRestrictions\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "02 Accept with a malformed token - rejected",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('No session is issued', () => pm.expect(pm.cookies.has('laprizza_session')).to.equal(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/invitations/accept",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"not-a-valid-token\"\n}"
+        }
+      }
+    },
+    {
+      "name": "03 Accept with an unknown token - rejected",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test('Error message explains the problem', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);",
+              "pm.test('No session is issued', () => pm.expect(pm.cookies.has('laprizza_session')).to.equal(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/invitations/accept",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}"
+        }
+      }
+    },
+    {
+      "name": "04 Accept choosing roles - rejected",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/invitations/accept",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"roles\": [\n    \"Administrator\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "05 Start Google activation with an unknown token - rejected",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test('No authorization URL is returned', () => pm.expect(pm.response.json().authorizationUrl).to.be.undefined);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{frontendOrigin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/google/activation",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}"
+        }
+      }
+    },
+    {
+      "name": "06 Start Google activation from another origin - rejected",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "https://evil.example.com"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/google/activation",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}"
+        }
+      }
+    },
+    {
+      "name": "07 Login after the rejected attempts - account still inactive",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+              "pm.test('Access-denied message', () => pm.expect(pm.response.json().message).to.match(/Acesso negado/));",
+              "pm.test('No session is issued', () => pm.expect(pm.cookies.has('laprizza_session')).to.equal(false));",
+              "pm.collectionVariables.unset('invitedEmail');",
+              "pm.collectionVariables.unset('invitedPassword');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{invitedEmail}}\",\n  \"password\": \"{{invitedPassword}}\"\n}"
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "invitedEmail",
+      "value": ""
+    },
+    {
+      "key": "invitedPassword",
+      "value": ""
+    }
+  ]
+}

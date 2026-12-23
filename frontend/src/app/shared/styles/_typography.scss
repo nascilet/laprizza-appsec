@@ -1,0 +1,6 @@
+/* LaPrizza shared typography */
+
+// Sans-serif everywhere, for legibility: the CSS variables are defined in
+// _tokens.scss; these Sass names stay for the stylesheets that use them.
+$font-body: var(--lp-font-body);
+$font-heading: var(--lp-font-heading);

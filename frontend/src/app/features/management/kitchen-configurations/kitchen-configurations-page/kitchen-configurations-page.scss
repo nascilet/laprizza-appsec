@@ -1,0 +1,21 @@
+
+.equipment-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.equipment-card {
+  padding: 16px 18px;
+  border: 1px solid #eee5dd;
+  border-radius: 12px;
+  background: #fdfaf7;
+}
+
+.equipment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}

@@ -1,0 +1,379 @@
+<section class="management-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">{{ 'management.kitchen.eyebrow' | transloco }}</span>
+
+      <h1>{{ 'management.navigation.kitchenConfigurations' | transloco }}</h1>
+
+      <p class="intro">{{ 'management.kitchenConfig.description' | transloco }}</p>
+    </div>
+
+    <div class="page-actions">
+      <label class="file-button secondary-file" [class.disabled]="busy()">
+        {{ (importing() ? 'management.kitchenConfig.importing' : 'management.kitchenConfig.import') | transloco }}
+        <input type="file" accept=".json,application/json" hidden [disabled]="busy()" (change)="onFileSelected($event)" />
+      </label>
+
+      <button type="button" class="primary" [disabled]="busy() || editorMode() !== null" (click)="startCreate()">
+        {{ 'management.kitchenConfig.new' | transloco }}
+      </button>
+    </div>
+  </header>
+
+
+  @if (pageError(); as error) {
+  <div class="alert error" role="alert">
+    <strong>{{ error.key | transloco: error.params }}</strong>
+    @if (error.problems.length > 0) {
+    <ul class="problem-list">
+      @for (problem of error.problems; track $index) {
+      <li>{{ problem }}</li>
+      }
+    </ul>
+    }
+    <p class="hint">{{ 'management.kitchenConfig.previousKept' | transloco }}</p>
+  </div>
+  }
+
+  @if (!loading() && !loadErrorKey() && !active()) {
+  <div class="alert error" role="status">
+    {{ 'management.kitchenConfig.noActive' | transloco }}
+  </div>
+  }
+
+  @if (editorMode(); as mode) {
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon [name]="mode === 'edit' ? 'edit' : 'layers'" /></span>
+
+      <div>
+        <h2>{{ (mode === 'edit' ? 'management.kitchenConfig.editTitle' : 'management.kitchenConfig.newTitle') | transloco }}</h2>
+        <p class="card-subtitle">
+          @if (mode === 'edit') {
+            {{ 'management.kitchenConfig.fields.id' | transloco }}: {{ editingId() }}
+          } @else {
+            {{ 'management.kitchenConfig.newHint' | transloco }}
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="configuration-name">{{ 'management.kitchenConfig.fields.name' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+        <input
+          #nameInput
+          id="configuration-name"
+          type="text"
+          maxlength="100"
+          [ngModel]="editorName()"
+          (ngModelChange)="editorName.set($event)"
+          [placeholder]="'management.kitchenConfig.namePlaceholder' | transloco"
+          [disabled]="saving()"
+        />
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="configuration-content">{{ 'management.kitchenConfig.fields.content' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+        <textarea
+          id="configuration-content"
+          class="code-editor"
+          rows="22"
+          spellcheck="false"
+          [ngModel]="editorContent()"
+          (ngModelChange)="editorContent.set($event)"
+          [disabled]="saving()"
+        ></textarea>
+        <p class="hint">{{ 'management.kitchenConfig.contentHint' | transloco }}</p>
+      </div>
+    </div>
+
+    @if (editorError(); as error) {
+    <div class="alert error" role="alert">
+      <strong>{{ error.key | transloco: error.params }}</strong>
+      @if (error.problems.length > 0) {
+      <ul class="problem-list">
+        @for (problem of error.problems; track $index) {
+        <li>{{ problem }}</li>
+        }
+      </ul>
+      }
+    </div>
+    }
+
+    <div class="form-footer">
+      <button type="button" class="secondary" [disabled]="saving()" (click)="cancelEditor()">
+        {{ 'feedback.cancel' | transloco }}
+      </button>
+
+      <button type="button" class="primary" [disabled]="saving()" (click)="save()">
+        {{ (saving() ? 'management.common.saving' : (mode === 'edit' ? 'management.products.saveChanges' : 'management.kitchenConfig.create')) | transloco }}
+      </button>
+    </div>
+  </section>
+  }
+
+  @if (detailLoading()) {
+  <div class="card"><app-loading-indicator /></div>
+  } @else if (selected(); as configuration) {
+  <section class="card" aria-live="polite">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="layers" /></span>
+
+      <div>
+        <h2>{{ configuration.name }}</h2>
+        <p class="card-subtitle">{{ 'management.kitchenConfig.detailsSubtitle' | transloco }}</p>
+      </div>
+
+      <div class="toolbar">
+        @if (configuration.isActive) {
+        <span class="badge success">{{ 'management.kitchenConfig.active' | transloco }}</span>
+        } @else {
+        <span class="badge">{{ 'management.kitchenConfig.inactive' | transloco }}</span>
+        }
+
+        <button type="button" class="secondary" (click)="download(configuration)">{{ 'management.kitchenConfig.download' | transloco }}</button>
+        <button type="button" class="secondary" (click)="selected.set(null)">{{ 'management.common.close' | transloco }}</button>
+      </div>
+    </div>
+
+        <div class="section">
+          <h3>{{ 'management.kitchenConfig.sections.general' | transloco }}</h3>
+          <dl class="details-list">
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.id' | transloco }}</dt>
+              <dd>{{ configuration.code }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.version' | transloco }}</dt>
+              <dd>{{ configuration.content.version }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.units' | transloco }}</dt>
+              <dd>{{ configuration.content.units }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.createdAt' | transloco }}</dt>
+              <dd>{{ configuration.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.updatedAt' | transloco }}</dt>
+              <dd>{{ configuration.updatedAt | date:'dd/MM/yyyy HH:mm' }}</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="section">
+          <h3>{{ 'management.kitchenConfig.sections.dimensions' | transloco }}</h3>
+          <dl class="details-list">
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.width' | transloco }}</dt>
+              <dd>{{ configuration.content.dimensions.width }} m</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.depth' | transloco }}</dt>
+              <dd>{{ configuration.content.dimensions.depth }} m</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.height' | transloco }}</dt>
+              <dd>{{ configuration.content.dimensions.height }} m</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="section">
+          <h3>{{ 'management.kitchenConfig.sections.coordinates' | transloco }}</h3>
+          <dl class="details-list">
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.widthAxis' | transloco }}</dt>
+              <dd>{{ configuration.content.coordinateSystem.widthAxis }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.depthAxis' | transloco }}</dt>
+              <dd>{{ configuration.content.coordinateSystem.depthAxis }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.upAxis' | transloco }}</dt>
+              <dd>{{ configuration.content.coordinateSystem.upAxis }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.origin' | transloco }}</dt>
+              <dd>{{ configuration.content.coordinateSystem.origin }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.positionReference' | transloco }}</dt>
+              <dd>{{ configuration.content.coordinateSystem.positionReference }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.rotationUnit' | transloco }}</dt>
+              <dd>{{ configuration.content.coordinateSystem.rotationUnit }}</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="section">
+          <h3>{{ 'management.kitchenConfig.sections.assemblyLine' | transloco }}</h3>
+          <dl class="details-list">
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.name' | transloco }}</dt>
+              <dd>{{ configuration.content.assemblyLine.name }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.direction' | transloco }}</dt>
+              <dd>{{ configuration.content.assemblyLine.direction }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.mainCounter' | transloco }}</dt>
+              <dd>{{ configuration.content.assemblyLine.mainCounterId || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.flowEquipment' | transloco }}</dt>
+              <dd>{{ configuration.content.assemblyLine.flowEquipmentIds.length }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'management.kitchenConfig.fields.supportingEquipment' | transloco }}</dt>
+              <dd>{{ configuration.content.assemblyLine.supportingEquipmentIds.length }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="section">
+          <h3>
+            {{ 'management.kitchenConfig.sections.equipment' | transloco }}
+            <span class="count">· {{ configuration.content.equipment.length }}</span>
+          </h3>
+
+          <div class="equipment-list">
+            @for (equipment of configuration.content.equipment; track equipment.id) {
+            <article class="equipment-card">
+              <div class="equipment-header">
+                <div class="identity">
+                  <strong>{{ equipment.name }}</strong>
+                  <span>{{ equipment.id }}</span>
+                </div>
+
+                <span class="badge">{{ equipment.type }}</span>
+              </div>
+
+              <dl class="details-list compact">
+                <div>
+                  <dt>{{ 'management.kitchenConfig.fields.category' | transloco }}</dt>
+                  <dd>{{ equipment.category }}</dd>
+                </div>
+
+                <div>
+                  <dt>{{ 'management.kitchenConfig.fields.model' | transloco }}</dt>
+                  <dd>{{ equipment.model.type }}</dd>
+                </div>
+
+                <div>
+                  <dt>{{ 'management.kitchenConfig.fields.position' | transloco }}</dt>
+                  <dd>X {{ equipment.position.x }} · Y {{ equipment.position.y }} · Z {{ equipment.position.z }}</dd>
+                </div>
+
+                <div>
+                  <dt>{{ 'management.kitchenConfig.sections.dimensions' | transloco }}</dt>
+                  <dd>{{ equipment.dimensions.width }} × {{ equipment.dimensions.depth }} × {{ equipment.dimensions.height }} m</dd>
+                </div>
+              </dl>
+            </article>
+            } @empty {
+            <p class="hint">{{ 'management.kitchenConfig.noEquipment' | transloco }}</p>
+            }
+          </div>
+        </div>
+  </section>
+  }
+
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="list" /></span>
+
+      <div>
+        <h2>{{ 'management.kitchenConfig.listTitle' | transloco }}</h2>
+        @if (!loading() && configurations().length > 0) {
+        <p class="card-subtitle">
+          {{ 'management.kitchenConfig.count' | transloco: { total: configurations().length, active: activeCount() } }}
+        </p>
+        }
+      </div>
+    </div>
+
+    @if (loading()) {
+    <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+    <div class="state" role="alert">
+      <p>{{ loadErrorKey() | transloco }}</p>
+      <button type="button" class="secondary" (click)="load()">{{ 'feedback.retry' | transloco }}</button>
+    </div>
+    } @else if (configurations().length === 0) {
+    <div class="empty-state">
+      <span class="card-icon"><app-icon name="layers" /></span>
+      <strong>{{ 'management.kitchenConfig.emptyTitle' | transloco }}</strong>
+      <p>{{ 'management.kitchenConfig.empty' | transloco }}</p>
+      <button type="button" class="primary" (click)="startCreate()">{{ 'management.kitchenConfig.new' | transloco }}</button>
+    </div>
+    } @else {
+    <div class="table-wrapper">
+      <table>
+        <caption class="visually-hidden">{{ 'management.kitchenConfig.listTitle' | transloco }}</caption>
+
+        <thead>
+        <tr>
+          <th scope="col">{{ 'management.kitchenConfig.fields.name' | transloco }}</th>
+          <th scope="col">{{ 'management.kitchenConfig.fields.id' | transloco }}</th>
+          <th scope="col">{{ 'management.products.state' | transloco }}</th>
+          <th scope="col">{{ 'management.kitchenConfig.fields.updatedAt' | transloco }}</th>
+          <th scope="col" class="actions-column">{{ 'management.products.actions' | transloco }}</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        @for (configuration of configurations(); track configuration.code) {
+        <tr [class.selected]="selected()?.code === configuration.code || editingId() === configuration.code">
+          <td><strong>{{ configuration.name }}</strong></td>
+          <td class="muted">{{ configuration.code }}</td>
+          <td>
+            @if (configuration.isActive) {
+            <span class="badge success">{{ 'management.kitchenConfig.active' | transloco }}</span>
+            } @else {
+            <span class="badge">{{ 'management.kitchenConfig.inactive' | transloco }}</span>
+            }
+          </td>
+          <td>{{ configuration.updatedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td class="actions-column">
+            <button type="button" class="link" (click)="view(configuration)">
+              {{ 'management.predefinedPizzas.details' | transloco }}
+            </button>
+
+            <button type="button" class="link" [disabled]="busy()" (click)="startEdit(configuration)">
+              {{ 'management.products.edit' | transloco }}
+            </button>
+
+            @if (!configuration.isActive) {
+            <button type="button" class="link" [disabled]="busy()" (click)="activate(configuration)">
+              {{ (activatingId() === configuration.code ? 'management.kitchenConfig.activating' : 'management.kitchenConfig.activate') | transloco }}
+            </button>
+            }
+
+            <button
+              type="button"
+              class="link danger"
+              [disabled]="busy() || configuration.isActive"
+              [attr.title]="configuration.isActive ? ('management.kitchenConfig.activeNotDeletable' | transloco) : null"
+              (click)="delete(configuration)"
+            >
+              {{ (deletingId() === configuration.code ? 'management.common.deleting' : 'management.common.delete') | transloco }}
+            </button>
+          </td>
+        </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+
+    @if (active()) {
+    <p class="hint">{{ 'management.kitchenConfig.activeNotDeletable' | transloco }}</p>
+    }
+    }
+  </section>
+</section>

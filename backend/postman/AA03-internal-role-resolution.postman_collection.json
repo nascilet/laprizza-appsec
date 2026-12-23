@@ -1,0 +1,379 @@
+{
+  "info": {
+    "name": "AA03 - Internal Role Resolution",
+    "description": "API tests for AA03 (#147). Requests must run in order.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- adminEmail, adminPassword: an active Administrator account\n\nThe customer account is created by the collection itself. The Google registration flow and accounts without roles are covered by backend/test/User/api/RoleResolution.api.test.js, because they cannot be reproduced through the public API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('newCustomerEmail')) {",
+          "    const suffix = Date.now();",
+          "    pm.collectionVariables.set('newCustomerEmail', `aa03.customer.${suffix}@example.com`);",
+          "    pm.collectionVariables.set('newCustomerPassword', `Aa03-${suffix}-pwd`);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Register local customer - receives only Customer and stays inactive",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "const user = pm.response.json().user;",
+              "pm.test('Customer role assigned by the back end', () => pm.expect(user.roles).to.eql(['Customer']));",
+              "pm.test('Account is not activated', () => pm.expect(user.active).to.equal(false));",
+              "pm.test('No session is issued', () => pm.expect(pm.cookies.has('laprizza_session')).to.equal(false));",
+              "pm.collectionVariables.set('newCustomerId', user.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"AA03 Customer\",\n  \"email\": \"{{newCustomerEmail}}\",\n  \"password\": \"{{newCustomerPassword}}\",\n  \"phoneNumber\": \"+351912345678\",\n  \"dietaryRestrictions\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "01b Register again with the same email - existing account unchanged",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+              "pm.test('No session is issued', () => pm.expect(pm.cookies.has('laprizza_session')).to.equal(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"AA03 Duplicate\",\n  \"email\": \"{{newCustomerEmail}}\",\n  \"password\": \"{{newCustomerPassword}}\",\n  \"phoneNumber\": \"+351912345678\",\n  \"dietaryRestrictions\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "02 Register with a role chosen by the user - rejected",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"AA03 Intruder\",\n  \"email\": \"intruder.{{newCustomerEmail}}\",\n  \"password\": \"{{newCustomerPassword}}\",\n  \"phoneNumber\": \"+351912345678\",\n  \"dietaryRestrictions\": [],\n  \"role\": \"Administrator\"\n}"
+        }
+      }
+    },
+    {
+      "name": "03 Login of the inactive customer - access denied",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+              "pm.test('Access-denied message', () => pm.expect(pm.response.json().message).to.match(/Acesso negado/));",
+              "pm.test('No session is issued', () => pm.expect(pm.cookies.has('laprizza_session')).to.equal(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{newCustomerEmail}}\",\n  \"password\": \"{{newCustomerPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "04 Administrator login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Administrator role resolved by the back end', () => pm.expect(pm.response.json().roles).to.include('Administrator'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "05 Administrator CSRF token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/csrf"
+      }
+    },
+    {
+      "name": "06 Administrator activates the customer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Roles are unchanged by activation', () => pm.expect(pm.response.json().roles).to.eql(['Customer']));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/users/{{newCustomerId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "07 Administrator logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "08 Customer login - roles come from the back end",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Only the stored Customer role', () => pm.expect(pm.response.json().roles).to.eql(['Customer']));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{newCustomerEmail}}\",\n  \"password\": \"{{newCustomerPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "09 Current user - stored roles",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Roles loaded from the back end', () => pm.expect(pm.response.json().roles).to.eql(['Customer']));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/users/me"
+      }
+    },
+    {
+      "name": "10 Customer on an Administrator endpoint - forbidden",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 Forbidden: authentication alone does not authorize', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "11 Customer CSRF token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/csrf"
+      }
+    },
+    {
+      "name": "12 Customer logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.unset('newCustomerEmail');",
+              "pm.collectionVariables.unset('newCustomerPassword');",
+              "pm.collectionVariables.unset('csrfToken');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "newCustomerEmail",
+      "value": ""
+    },
+    {
+      "key": "newCustomerPassword",
+      "value": ""
+    },
+    {
+      "key": "newCustomerId",
+      "value": ""
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    }
+  ]
+}

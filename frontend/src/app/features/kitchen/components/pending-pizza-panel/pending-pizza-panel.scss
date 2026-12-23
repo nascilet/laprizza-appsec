@@ -1,0 +1,44 @@
+.pending-panel {
+  margin-top: 20px;
+  padding: 18px 20px;
+  border: 1px solid #eee5dd;
+  border-radius: 14px;
+  background: #fff;
+
+  h2 {
+    margin: 0 0 10px;
+    color: #271713;
+    font-family: Georgia, serif;
+    font-size: 20px;
+    font-weight: 500;
+  }
+}
+
+.pending-message {
+  margin: 0;
+  color: #8b756a;
+  font-size: 14px;
+
+  &--warning {
+    color: #b9563b;
+  }
+}
+
+.pending-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #f7f1ea;
+    color: #271713;
+    font-size: 14px;
+  }
+}

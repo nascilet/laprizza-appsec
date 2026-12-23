@@ -1,0 +1,56 @@
+// Shared management look comes from styles/_management-page.scss (global).
+// Only what is specific to the users page is defined here.
+
+.edit-description {
+  margin: -6px 0 18px;
+}
+
+.role-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.role-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #eee5dd;
+  border-radius: 12px;
+  background: #fdfaf7;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+
+  &:has(input:checked) {
+    border-color: #e3b6a6;
+    background: #fbefe9;
+  }
+
+  input {
+    margin-top: 2px;
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  strong {
+    color: #271713;
+    font-size: 13px;
+  }
+
+  small {
+    color: #8b756a;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+}
+
+.customer-phone {
+  margin-top: 16px;
+}

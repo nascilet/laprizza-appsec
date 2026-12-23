@@ -1,0 +1,710 @@
+{
+  "info": {
+    "name": "AA02 - External Identity Provider Integration",
+    "description": "API tests for AA02 (Google, OpenID Connect with OAuth 2.0 authorization code flow and PKCE): the redirect to Google with the configured redirect URI, scopes, state, nonce and S256 code challenge; the encrypted, HttpOnly flow cookie; cancelled, failed, forged and replayed callbacks that never create a session and show an error code to the SPA; the protected Google registration (origin and verified identity required) and the explicit linking from a signed-in account (session and CSRF required). Requests to the Google routes do not follow redirects. Run the folders in order.\n\nA successful Google sign-in needs a real Google account, so the complete flow (code exchange, ID token checks, account resolution, registration, linking and logout) is covered by backend/test/User/api/GoogleAuthentication.api.test.js, which simulates Google's endpoints.\n\nRequired variables (Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api; frontendUrl: the FRONTEND_URL of the back end, e.g. http://localhost:4200\n- customerEmail/customerPassword: active local Customer account without Google linked\nThe back end needs GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI and access to accounts.google.com.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 Authorization request",
+      "item": [
+        {
+          "name": "Start Google login - redirect with the OIDC parameters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('302 Found'.trim(), () => pm.response.to.have.status(302));",
+                  "const parseUrl = href => { const m = href.match(/^(https?:\\/\\/[^/?#]+)([^?#]*)(?:\\?([^#]*))?/); const q = {}; (m[3] || '').split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i); q[decodeURIComponent(k)] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\\+/g, ' ')); }); return { href, origin: m[1], pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '', searchParams: { get: k => (k in q ? q[k] : null) } }; };",
+                  "const location = parseUrl(pm.response.headers.get('Location'));",
+                  "const params = location.searchParams;",
+                  "pm.test('Redirects to Google', () => pm.expect(location.origin).to.eql('https://accounts.google.com'));",
+                  "pm.test('Authorization code flow', () => pm.expect(params.get('response_type')).to.eql('code'));",
+                  "pm.test('OpenID Connect scopes', () => pm.expect(params.get('scope').split(' ')).to.include.members(['openid', 'email', 'profile']));",
+                  "pm.test('Configured redirect URI (back-end callback)', () => pm.expect(params.get('redirect_uri')).to.match(/\\/api\\/auth\\/google\\/callback$/));",
+                  "pm.test('PKCE with S256', () => { pm.expect(params.get('code_challenge_method')).to.eql('S256'); pm.expect(params.get('code_challenge')).to.match(/^[A-Za-z0-9_-]{43}$/); });",
+                  "pm.test('state and nonce', () => { pm.expect(params.get('state')).to.not.be.empty; pm.expect(params.get('nonce')).to.not.be.empty; });",
+                  "pm.test('No client secret in the browser', () => pm.expect(location.href).to.not.include('client_secret'));",
+                  "const setCookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "const flow = setCookies.find(c => c.startsWith('laprizza_google_flow='));",
+                  "pm.test('Flow kept in an HttpOnly cookie limited to the Google routes', () => { pm.expect(flow).to.match(/;\\s*HttpOnly/i); pm.expect(flow).to.match(/;\\s*Path=\\/api\\/auth\\/google/i); pm.expect(flow).to.match(/;\\s*Max-Age=600/i); });",
+                  "pm.test('The state is not readable in the cookie', () => pm.expect(decodeURIComponent(flow)).to.not.include(params.get('state')));",
+                  "pm.test('No LaPrizza session is created', () => pm.expect(setCookies.some(c => c.startsWith('laprizza_session='))).to.eql(false));",
+                  "pm.collectionVariables.set('state', params.get('state'));",
+                  "pm.collectionVariables.set('challenge', params.get('code_challenge'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "A new login uses a fresh state and code challenge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('302 Found'.trim(), () => pm.response.to.have.status(302));",
+                  "const parseUrl = href => { const m = href.match(/^(https?:\\/\\/[^/?#]+)([^?#]*)(?:\\?([^#]*))?/); const q = {}; (m[3] || '').split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i); q[decodeURIComponent(k)] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\\+/g, ' ')); }); return { href, origin: m[1], pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '', searchParams: { get: k => (k in q ? q[k] : null) } }; };",
+                  "const params = parseUrl(pm.response.headers.get('Location')).searchParams;",
+                  "pm.test('Fresh state', () => pm.expect(params.get('state')).to.not.eql(pm.collectionVariables.get('state')));",
+                  "pm.test('Fresh code challenge', () => pm.expect(params.get('code_challenge')).to.not.eql(pm.collectionVariables.get('challenge')));",
+                  "pm.collectionVariables.set('state', params.get('state'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Callback - cancellation, errors and forged requests",
+      "item": [
+        {
+          "name": "Cancelled at Google (access_denied with the right state)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('303 See Other'.trim(), () => pm.response.to.have.status(303));",
+                  "const parseUrl = href => { const m = href.match(/^(https?:\\/\\/[^/?#]+)([^?#]*)(?:\\?([^#]*))?/); const q = {}; (m[3] || '').split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i); q[decodeURIComponent(k)] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\\+/g, ' ')); }); return { href, origin: m[1], pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '', searchParams: { get: k => (k in q ? q[k] : null) } }; };",
+                  "const target = parseUrl(pm.response.headers.get('Location'));",
+                  "pm.test('Back to the SPA login page', () => { pm.expect(target.origin).to.eql(pm.environment.get('frontendUrl')); pm.expect(target.pathname).to.eql('/login'); });",
+                  "pm.test('Error code google_login_cancelled shown to the user', () => pm.expect(target.searchParams.get('error')).to.eql('google_login_cancelled'));",
+                  "pm.test('No provider token in the redirect', () => pm.expect(target.search).to.not.match(/id_token|access_token|code=/));",
+                  "const setCookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "pm.test('No LaPrizza session is created', () => pm.expect(setCookies.some(c => c.startsWith('laprizza_session='))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/callback?error=access_denied&state={{state}}"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "The flow cannot be reused once completed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('303 See Other'.trim(), () => pm.response.to.have.status(303));",
+                  "const parseUrl = href => { const m = href.match(/^(https?:\\/\\/[^/?#]+)([^?#]*)(?:\\?([^#]*))?/); const q = {}; (m[3] || '').split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i); q[decodeURIComponent(k)] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\\+/g, ' ')); }); return { href, origin: m[1], pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '', searchParams: { get: k => (k in q ? q[k] : null) } }; };",
+                  "const target = parseUrl(pm.response.headers.get('Location'));",
+                  "pm.test('Back to the SPA login page', () => { pm.expect(target.origin).to.eql(pm.environment.get('frontendUrl')); pm.expect(target.pathname).to.eql('/login'); });",
+                  "pm.test('Error code google_auth_failed shown to the user', () => pm.expect(target.searchParams.get('error')).to.eql('google_auth_failed'));",
+                  "pm.test('No provider token in the redirect', () => pm.expect(target.search).to.not.match(/id_token|access_token|code=/));",
+                  "const setCookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "pm.test('No LaPrizza session is created', () => pm.expect(setCookies.some(c => c.startsWith('laprizza_session='))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/callback?error=access_denied&state={{state}}"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Start a new login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('302 Found'.trim(), () => pm.response.to.have.status(302));",
+                  "const parseUrl = href => { const m = href.match(/^(https?:\\/\\/[^/?#]+)([^?#]*)(?:\\?([^#]*))?/); const q = {}; (m[3] || '').split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i); q[decodeURIComponent(k)] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\\+/g, ' ')); }); return { href, origin: m[1], pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '', searchParams: { get: k => (k in q ? q[k] : null) } }; };",
+                  "pm.collectionVariables.set('state', parseUrl(pm.response.headers.get('Location')).searchParams.get('state'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Forged state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('303 See Other'.trim(), () => pm.response.to.have.status(303));",
+                  "const parseUrl = href => { const m = href.match(/^(https?:\\/\\/[^/?#]+)([^?#]*)(?:\\?([^#]*))?/); const q = {}; (m[3] || '').split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i); q[decodeURIComponent(k)] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\\+/g, ' ')); }); return { href, origin: m[1], pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '', searchParams: { get: k => (k in q ? q[k] : null) } }; };",
+                  "const target = parseUrl(pm.response.headers.get('Location'));",
+                  "pm.test('Back to the SPA login page', () => { pm.expect(target.origin).to.eql(pm.environment.get('frontendUrl')); pm.expect(target.pathname).to.eql('/login'); });",
+                  "pm.test('Error code google_auth_failed shown to the user', () => pm.expect(target.searchParams.get('error')).to.eql('google_auth_failed'));",
+                  "pm.test('No provider token in the redirect', () => pm.expect(target.search).to.not.match(/id_token|access_token|code=/));",
+                  "const setCookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "pm.test('No LaPrizza session is created', () => pm.expect(setCookies.some(c => c.startsWith('laprizza_session='))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/callback?code=forged-code&state=forged-state"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Callback without a flow started by this browser",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('303 See Other'.trim(), () => pm.response.to.have.status(303));",
+                  "const parseUrl = href => { const m = href.match(/^(https?:\\/\\/[^/?#]+)([^?#]*)(?:\\?([^#]*))?/); const q = {}; (m[3] || '').split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i); q[decodeURIComponent(k)] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\\+/g, ' ')); }); return { href, origin: m[1], pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '', searchParams: { get: k => (k in q ? q[k] : null) } }; };",
+                  "const target = parseUrl(pm.response.headers.get('Location'));",
+                  "pm.test('Back to the SPA login page', () => { pm.expect(target.origin).to.eql(pm.environment.get('frontendUrl')); pm.expect(target.pathname).to.eql('/login'); });",
+                  "pm.test('Error code google_auth_failed shown to the user', () => pm.expect(target.searchParams.get('error')).to.eql('google_auth_failed'));",
+                  "pm.test('No provider token in the redirect', () => pm.expect(target.search).to.not.match(/id_token|access_token|code=/));",
+                  "const setCookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "pm.test('No LaPrizza session is created', () => pm.expect(setCookies.some(c => c.startsWith('laprizza_session='))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/callback?code=forged-code&state=forged-state"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Provider error without a flow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('303 See Other'.trim(), () => pm.response.to.have.status(303));",
+                  "const parseUrl = href => { const m = href.match(/^(https?:\\/\\/[^/?#]+)([^?#]*)(?:\\?([^#]*))?/); const q = {}; (m[3] || '').split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i); q[decodeURIComponent(k)] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\\+/g, ' ')); }); return { href, origin: m[1], pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '', searchParams: { get: k => (k in q ? q[k] : null) } }; };",
+                  "const target = parseUrl(pm.response.headers.get('Location'));",
+                  "pm.test('Back to the SPA login page', () => { pm.expect(target.origin).to.eql(pm.environment.get('frontendUrl')); pm.expect(target.pathname).to.eql('/login'); });",
+                  "pm.test('Error code google_auth_failed shown to the user', () => pm.expect(target.searchParams.get('error')).to.eql('google_auth_failed'));",
+                  "pm.test('No provider token in the redirect', () => pm.expect(target.search).to.not.match(/id_token|access_token|code=/));",
+                  "const setCookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "pm.test('No LaPrizza session is created', () => pm.expect(setCookies.some(c => c.startsWith('laprizza_session='))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/callback?error=server_error"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "No session after the failed attempts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Registration of a new Google identity",
+      "item": [
+        {
+          "name": "Pending registration without a verified identity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));",
+                  "pm.test('Expired code', () => pm.expect(pm.response.json().code).to.eql('expired'));",
+                  "pm.test('Not cached', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/registration"
+          }
+        },
+        {
+          "name": "Registration from another origin is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden'.trim(), () => pm.response.to.have.status(403));",
+                  "pm.test('Invalid origin', () => pm.expect(pm.response.json().code).to.eql('invalid_origin'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "https://evil.example.com"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/registration",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"+351912345678\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Registration without a verified identity is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));",
+                  "const setCookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "pm.test('No LaPrizza session is created', () => pm.expect(setCookies.some(c => c.startsWith('laprizza_session='))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendUrl}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/registration",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"+351912345678\",\n  \"email\": \"attacker@example.com\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 Linking Google to a signed-in account",
+      "item": [
+        {
+          "name": "Link status without a session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/status"
+          }
+        },
+        {
+          "name": "Start a link without a session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/link"
+          }
+        },
+        {
+          "name": "Login as Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Customer CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Link status of a local account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Not linked yet', () => pm.expect(pm.response.json().linked).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/status"
+          }
+        },
+        {
+          "name": "Start a link without the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden'.trim(), () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/link"
+          }
+        },
+        {
+          "name": "Start a link - explicit, from the signed-in account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "const parseUrl = href => { const m = href.match(/^(https?:\\/\\/[^/?#]+)([^?#]*)(?:\\?([^#]*))?/); const q = {}; (m[3] || '').split('&').filter(Boolean).forEach(kv => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i); q[decodeURIComponent(k)] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\\+/g, ' ')); }); return { href, origin: m[1], pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '', searchParams: { get: k => (k in q ? q[k] : null) } }; };",
+                  "const url = parseUrl(pm.response.json().authorizationUrl);",
+                  "pm.test('Goes to Google with PKCE', () => { pm.expect(url.origin).to.eql('https://accounts.google.com'); pm.expect(url.searchParams.get('code_challenge_method')).to.eql('S256'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/google/link"
+          }
+        },
+        {
+          "name": "Local and Google logins share the same session rules - roles from the back end",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Customer', () => pm.expect(pm.response.json().roles).to.include('Customer'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "Customer logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "The session ended",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "state",
+      "value": ""
+    },
+    {
+      "key": "challenge",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('runId')) {",
+          "  pm.collectionVariables.set('runId', Date.now().toString(36));",
+          "}"
+        ]
+      }
+    }
+  ]
+}

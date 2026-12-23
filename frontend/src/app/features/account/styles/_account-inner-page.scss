@@ -1,0 +1,276 @@
+@use '../account-theme' as theme;
+@use '../../../shared/styles/typography' as type;
+
+// Shared look of the inner account pages, so every page of the customer area
+// follows one pattern: a 18px title, 13px text, 12px labels and notes, 14px
+// fields and buttons, weight 600 for titles, labels and buttons, and one text
+// colour (grey only for read-only fields and placeholders). Links are
+// underlined in the text colour.
+
+:host {
+  display: block;
+  width: 100%;
+  font-family: type.$font-body;
+}
+
+/* PAGE */
+
+.page {
+  width: 100%;
+  padding: 4px 0 32px;
+  color: theme.$text;
+}
+
+/* PAGE HEADER */
+
+.eyebrow {
+  display: block;
+  margin-bottom: 8px;
+
+  color: theme.$accent;
+  font-family: type.$font-body;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.page h2 {
+  margin: 0 0 8px;
+
+  color: theme.$text;
+  font-family: type.$font-heading;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.page > p {
+  margin: 0;
+  max-width: 640px;
+  color: theme.$text;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+// Links in the text, as on the rest of the area (never the browser blue).
+.page a:not([class]) {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* CONTENT CARD */
+
+.placeholder {
+  @include theme.panel;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  min-height: 240px;
+  margin-top: 24px;
+  padding: 36px 28px;
+
+  text-align: center;
+}
+
+/* ICON */
+
+.symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+
+  border-radius: 0;
+
+  background: var(--lp-accent-soft);
+  color: theme.$accent;
+  font-size: 18px;
+}
+
+/* CONTENT TEXT */
+
+.placeholder h3 {
+  margin: 0 0 8px;
+
+  color: theme.$text;
+  font-family: type.$font-heading;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.placeholder p {
+  max-width: 480px;
+  margin: 0;
+
+  color: theme.$text;
+  font-family: type.$font-body;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* STATUS */
+
+.coming-soon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-top: 18px;
+  padding: 4px 12px;
+
+  border-radius: 999px;
+
+  background: var(--lp-surface-raised);
+  color: theme.$text;
+
+  font-family: type.$font-body;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* FORMS (personal information, dietary restrictions) */
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    color: theme.$text;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--lp-border-strong);
+    border-radius: 0;
+    background: var(--lp-surface);
+    color: theme.$text;
+    font: inherit;
+    font-size: 13px;
+    transition: border-color 0.2s ease;
+
+    &::placeholder {
+      color: var(--lp-placeholder);
+    }
+
+    &:focus-visible {
+      outline: 2px solid theme.$accent;
+      outline-offset: 1px;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--lp-danger);
+    }
+
+    &:read-only {
+      background: var(--lp-surface-hover);
+      color: theme.$text;
+      cursor: default;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// Same buttons as the management pages.
+.button-primary,
+.button-secondary {
+  padding: 10px 20px;
+  border-radius: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid theme.$accent;
+    outline-offset: 2px;
+  }
+}
+
+.button-primary {
+  border: 0;
+  background: theme.$accent;
+  color: var(--lp-on-accent);
+
+  &:hover:not(:disabled) {
+    background: theme.$accent-hover;
+  }
+}
+
+.button-secondary {
+  border: 1px solid var(--lp-border-strong);
+  background: var(--lp-surface);
+  color: theme.$text;
+
+  &:hover:not(:disabled) {
+    background: var(--lp-surface-hover);
+  }
+}
+
+.error-message {
+  margin: 6px 0 0;
+  color: var(--lp-danger);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* DIETARY DISCLAIMER */
+
+.disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  margin-top: 20px !important;
+  padding: 14px 16px;
+
+  border: 1px solid theme.$border;
+  border-radius: 0;
+
+  background: var(--lp-surface-subtle);
+
+  color: var(--lp-text-secondary) !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+}
+
+.disclaimer-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: theme.$accent;
+  font-size: 14px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 650px) {
+  .placeholder {
+    min-height: 0;
+    margin-top: 20px;
+    padding: 28px 18px;
+  }
+}

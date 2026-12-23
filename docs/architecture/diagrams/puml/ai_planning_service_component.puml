@@ -1,0 +1,44 @@
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - AI Planning Service - Component Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam linetype spline
+skinparam nodesep 50
+skinparam ranksep 70
+
+Container_Ext(backend, "Backend API", "Node.js / Express", "Initiates calculations and schedules, and publishes captured datasets and planning input snapshots")
+
+Container_Boundary(prolog, "AI Planning Service - SWI-Prolog") {
+
+    Component(api, "Calculation API", "SWI-Prolog HTTP / JSON", "Validates calculation and scheduling requests and translates results and errors into HTTP responses")
+
+    Component(planning, "Planning Calculations", "Prolog use cases", "Runs calculations for pizza orders and daily forecasts")
+
+    Component(scheduling, "Pizza Scheduling", "Prolog use case", "Validates a planning input snapshot, runs the selected algorithm and builds the contract v1 result")
+
+    Component(reader, "Backend Data Adapter", "SWI-Prolog HTTP client", "Reads, verifies and normalizes planning datasets and planning input snapshots")
+
+    Component(knowledge, "Planning Knowledge", "Prolog predicates", "Builds the facts for the current calculation from its snapshot")
+
+    Component(rules, "Material Planning Rules", "Prolog predicates", "Expands the BOM, calculates daily requirements and selects suppliers")
+
+    Component(model, "Scheduling Model", "Prolog predicates", "Calculates durations, decodes a pizza sequence into a feasible schedule, evaluates the table objectives and compares a revision with the previous plan")
+
+    Component(search, "Scheduling Algorithms", "Prolog predicates", "Baseline, exhaustive search and the AI12 heuristics over the shared model")
+}
+
+Rel(backend, api, "Requests a calculation or schedule", "POST /bom, /planning or /schedule")
+Rel(api, planning, "Invokes calculations with the configured reader")
+Rel(api, scheduling, "Invokes scheduling with the configured reader")
+Rel(planning, reader, "Requests a snapshot through the injected predicate")
+Rel(scheduling, reader, "Requests the planning input snapshot through the injected predicate")
+Rel_Back(backend, reader, "Retrieves datasets and planning input snapshots", "GET /api/planning/{dataset} and /schedule-inputs/{id}, service token")
+Rel(planning, knowledge, "Builds request-local facts")
+Rel(planning, rules, "Evaluates material requirements against the facts")
+Rel(scheduling, search, "Runs the selected algorithm within the budget")
+Rel(search, model, "Decodes and evaluates candidate sequences")
+
+@enduml

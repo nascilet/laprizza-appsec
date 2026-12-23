@@ -1,0 +1,693 @@
+{
+  "info": {
+    "name": "VIS03 - Automated Pizza Assembly Line Representation",
+    "description": "API tests for the back-end data that the 3D viewer uses to build the automated pizza assembly line (VIS03): the active kitchen configuration (WEB06) carries the assembly line on one wall, its stations with position, orientation, scale and dimensions, the left-to-right flow (receiving platform on the left, oven on the right), the URLs of the imported models (dough dispenser, robot arm, wood-fired oven) and the materials of the procedural parts (colour map plus roughness/normal map). Invalid assembly lines are rejected, only the Manager changes configurations, and the Manager and Staff read the viewer data. The last folder checks that the referenced models and textures exist where the SPA loads them.\n\nThe run imports and activates a new configuration (the previous active one is deactivated).\n\nRequired variables (Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api; spaUrl: where the SPA is served, e.g. http://localhost:4200\n- managerEmail/managerPassword, staffEmail/staffPassword, customerEmail/customerPassword",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 Manager - import and activate the back-wall kitchen",
+      "item": [
+        {
+          "name": "Login as Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Manager CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Import the configuration with the assembly line",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created'.trim(), () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('configurationId', pm.response.json().code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/import",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": {\n    \"id\": \"laprizza-kitchen-conf-b\",\n    \"name\": \"VIS03 Back Wall {{runId}}\",\n    \"version\": 1,\n    \"units\": \"meters\",\n    \"coordinateSystem\": {\n      \"widthAxis\": \"x\",\n      \"depthAxis\": \"y\",\n      \"upAxis\": \"z\",\n      \"origin\": \"floor-center\",\n      \"positionReference\": \"base-center\",\n      \"rotationUnit\": \"radians\"\n    },\n    \"dimensions\": {\n      \"width\": 13,\n      \"depth\": 9,\n      \"height\": 3\n    },\n    \"environment\": {\n      \"walls\": {\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"painted\": {\n          \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.88,\n          \"color\": 15787491\n        },\n        \"back\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"left\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"right\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-door\",\n              \"type\": \"door\",\n              \"offset\": -2.25,\n              \"width\": 0.98,\n              \"height\": 2.15,\n              \"sillZ\": 0\n            }\n          ]\n        },\n        \"front\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-window-1\",\n              \"type\": \"window\",\n              \"offset\": -2.64,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            },\n            {\n              \"id\": \"kitchen-window-2\",\n              \"type\": \"window\",\n              \"offset\": 2.88,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            }\n          ]\n        }\n      },\n      \"floor\": {\n        \"colorMap\": \"/textures/kitchen/floor-tiles/floor_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/floor-tiles/floor_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/floor-tiles/floor_nor_gl.jpg\",\n        \"metalness\": 0.05,\n        \"roughness\": 0.55,\n        \"tileSize\": 2,\n        \"color\": 9211020\n      },\n      \"stainless\": {\n        \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n        \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n        \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n        \"metalness\": 0.88,\n        \"roughness\": 0.48,\n        \"color\": 15001320\n      },\n      \"surfaceDetail\": {\n        \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\"\n      },\n      \"decor\": {\n        \"pantryShelves\": {\n          \"position\": {\n            \"x\": 6.24,\n            \"y\": 0.85,\n            \"z\": 1.57\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"ingredientStation\": {\n          \"position\": {\n            \"x\": 5.98,\n            \"y\": 0.85,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"sink\": {\n          \"position\": {\n            \"x\": -6.005,\n            \"y\": 0.36,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"plateRack\": {\n          \"position\": {\n            \"x\": -5.725,\n            \"y\": 4.125,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"takeawayBoxes\": {\n          \"position\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0.335\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaPeel\": {\n          \"position\": {\n            \"x\": -0.08,\n            \"y\": 0.12,\n            \"z\": 0.9\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        }\n      }\n    },\n    \"assemblyLine\": {\n      \"id\": \"pizza-assembly-line\",\n      \"name\": \"Pizza Assembly Line\",\n      \"direction\": \"positive-x\",\n      \"mainCounterId\": \"preparation-counter-01\",\n      \"flowEquipmentIds\": [\n        \"preparation-counter-02\",\n        \"preparation-counter-03\"\n      ],\n      \"supportingEquipmentIds\": [\n        \"preparation-table\",\n        \"back-prep-counter\"\n      ],\n      \"models\": {\n        \"doughDispenser\": \"/models/assembly-line/dough-dispenser.glb\",\n        \"robotArm\": \"/models/assembly-line/robot-arm.glb\",\n        \"pizzaOven\": \"/models/assembly-line/pizza-oven.glb\"\n      },\n      \"materials\": {\n        \"stainless\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 1,\n          \"roughness\": 0.55\n        },\n        \"darkMetal\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.82,\n          \"roughness\": 0.48,\n          \"color\": 4936537\n        },\n        \"cabinet\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.68,\n          \"roughness\": 0.55,\n          \"color\": 7370880\n        },\n        \"rubber\": {\n          \"colorMap\": \"/textures/assembly-line/rubber/rubber_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/rubber/rubber_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/rubber/rubber_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.95,\n          \"color\": 2765110\n        },\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"robotOrange\": {\n          \"colorMap\": \"/textures/assembly-line/robot-orange/orange_paint_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/robot-orange/orange_paint_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/robot-orange/orange_paint_nor.jpg\",\n          \"metalness\": 0.48,\n          \"roughness\": 0.42,\n          \"color\": 15237160\n        }\n      },\n      \"placements\": {\n        \"counter\": {\n          \"position\": {\n            \"x\": -0.55,\n            \"y\": 3.32,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"receivingPlatform\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.98\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"conveyor\": {\n          \"position\": {\n            \"x\": -0.14,\n            \"y\": 3.2,\n            \"z\": 0.97\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"doughDispenser\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.95\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"feedPipe\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 2.59\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaOven\": {\n          \"position\": {\n            \"x\": 3.467465639227,\n            \"y\": 3.2,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"chimney\": {\n          \"position\": {\n            \"x\": 3.585147654084,\n            \"y\": 3.274099509839,\n            \"z\": 2.534512664229\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"exitRollers\": {\n          \"position\": {\n            \"x\": 3.995299833272,\n            \"y\": 1.725,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"robotArms\": [\n          {\n            \"position\": {\n              \"x\": -1.815,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -1.145,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -0.475,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.195,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.865,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 1.535,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          }\n        ]\n      }\n    },\n    \"equipment\": [\n      {\n        \"id\": \"preparation-counter-01\",\n        \"name\": \"Assembly Counter 1\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -2.45,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.7,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-02\",\n        \"name\": \"Assembly Counter 2\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -0.7,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.8,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-03\",\n        \"name\": \"Assembly Counter 3\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": 1.2,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"back-prep-counter\",\n        \"name\": \"Ingredient Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 5.98,\n          \"y\": 0.85,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": -1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 4.4,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"deep-fryer\",\n        \"name\": \"Deep Fryer\",\n        \"type\": \"deep-fryer\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -3.93,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 0.8,\n          \"depth\": 0.8,\n          \"height\": 1\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"grill\",\n        \"name\": \"Commercial Grill\",\n        \"type\": \"grill\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -2.9,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.08\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"griddle\",\n        \"name\": \"Commercial Griddle\",\n        \"type\": \"griddle\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -1.67,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.15\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"exhaust-hood\",\n        \"name\": \"Exhaust Hood\",\n        \"type\": \"exhaust-hood\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.85,\n          \"y\": -2.67,\n          \"z\": 1.42\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 3.4,\n          \"depth\": 1,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-1\",\n        \"name\": \"Reach-in Refrigerator 1\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -0.48,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-2\",\n        \"name\": \"Reach-in Refrigerator 2\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0.72,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"dishwasher\",\n        \"name\": \"Industrial Dishwasher\",\n        \"type\": \"dishwasher\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 2.405,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.25,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"sink-counter\",\n        \"name\": \"Sink Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 0.36,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2.8,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-table\",\n        \"name\": \"Preparation Table\",\n        \"type\": \"table\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 0.95,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject an assembly line whose main counter does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request'.trim(), () => pm.response.to.have.status(400));",
+                  "pm.test('Explained', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/import",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": {\n    \"id\": \"laprizza-kitchen-conf-b\",\n    \"name\": \"VIS03 Back Wall {{runId}}\",\n    \"version\": 1,\n    \"units\": \"meters\",\n    \"coordinateSystem\": {\n      \"widthAxis\": \"x\",\n      \"depthAxis\": \"y\",\n      \"upAxis\": \"z\",\n      \"origin\": \"floor-center\",\n      \"positionReference\": \"base-center\",\n      \"rotationUnit\": \"radians\"\n    },\n    \"dimensions\": {\n      \"width\": 13,\n      \"depth\": 9,\n      \"height\": 3\n    },\n    \"environment\": {\n      \"walls\": {\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"painted\": {\n          \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.88,\n          \"color\": 15787491\n        },\n        \"back\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"left\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"right\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-door\",\n              \"type\": \"door\",\n              \"offset\": -2.25,\n              \"width\": 0.98,\n              \"height\": 2.15,\n              \"sillZ\": 0\n            }\n          ]\n        },\n        \"front\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-window-1\",\n              \"type\": \"window\",\n              \"offset\": -2.64,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            },\n            {\n              \"id\": \"kitchen-window-2\",\n              \"type\": \"window\",\n              \"offset\": 2.88,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            }\n          ]\n        }\n      },\n      \"floor\": {\n        \"colorMap\": \"/textures/kitchen/floor-tiles/floor_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/floor-tiles/floor_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/floor-tiles/floor_nor_gl.jpg\",\n        \"metalness\": 0.05,\n        \"roughness\": 0.55,\n        \"tileSize\": 2,\n        \"color\": 9211020\n      },\n      \"stainless\": {\n        \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n        \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n        \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n        \"metalness\": 0.88,\n        \"roughness\": 0.48,\n        \"color\": 15001320\n      },\n      \"surfaceDetail\": {\n        \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\"\n      },\n      \"decor\": {\n        \"pantryShelves\": {\n          \"position\": {\n            \"x\": 6.24,\n            \"y\": 0.85,\n            \"z\": 1.57\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"ingredientStation\": {\n          \"position\": {\n            \"x\": 5.98,\n            \"y\": 0.85,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"sink\": {\n          \"position\": {\n            \"x\": -6.005,\n            \"y\": 0.36,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"plateRack\": {\n          \"position\": {\n            \"x\": -5.725,\n            \"y\": 4.125,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"takeawayBoxes\": {\n          \"position\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0.335\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaPeel\": {\n          \"position\": {\n            \"x\": -0.08,\n            \"y\": 0.12,\n            \"z\": 0.9\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        }\n      }\n    },\n    \"assemblyLine\": {\n      \"id\": \"pizza-assembly-line\",\n      \"name\": \"Pizza Assembly Line\",\n      \"direction\": \"positive-x\",\n      \"mainCounterId\": \"no-such-counter\",\n      \"flowEquipmentIds\": [\n        \"preparation-counter-02\",\n        \"preparation-counter-03\"\n      ],\n      \"supportingEquipmentIds\": [\n        \"preparation-table\",\n        \"back-prep-counter\"\n      ],\n      \"models\": {\n        \"doughDispenser\": \"/models/assembly-line/dough-dispenser.glb\",\n        \"robotArm\": \"/models/assembly-line/robot-arm.glb\",\n        \"pizzaOven\": \"/models/assembly-line/pizza-oven.glb\"\n      },\n      \"materials\": {\n        \"stainless\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 1,\n          \"roughness\": 0.55\n        },\n        \"darkMetal\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.82,\n          \"roughness\": 0.48,\n          \"color\": 4936537\n        },\n        \"cabinet\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.68,\n          \"roughness\": 0.55,\n          \"color\": 7370880\n        },\n        \"rubber\": {\n          \"colorMap\": \"/textures/assembly-line/rubber/rubber_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/rubber/rubber_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/rubber/rubber_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.95,\n          \"color\": 2765110\n        },\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"robotOrange\": {\n          \"colorMap\": \"/textures/assembly-line/robot-orange/orange_paint_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/robot-orange/orange_paint_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/robot-orange/orange_paint_nor.jpg\",\n          \"metalness\": 0.48,\n          \"roughness\": 0.42,\n          \"color\": 15237160\n        }\n      },\n      \"placements\": {\n        \"counter\": {\n          \"position\": {\n            \"x\": -0.55,\n            \"y\": 3.32,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"receivingPlatform\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.98\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"conveyor\": {\n          \"position\": {\n            \"x\": -0.14,\n            \"y\": 3.2,\n            \"z\": 0.97\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"doughDispenser\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.95\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"feedPipe\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 2.59\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaOven\": {\n          \"position\": {\n            \"x\": 3.467465639227,\n            \"y\": 3.2,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"chimney\": {\n          \"position\": {\n            \"x\": 3.585147654084,\n            \"y\": 3.274099509839,\n            \"z\": 2.534512664229\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"exitRollers\": {\n          \"position\": {\n            \"x\": 3.995299833272,\n            \"y\": 1.725,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"robotArms\": [\n          {\n            \"position\": {\n              \"x\": -1.815,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -1.145,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -0.475,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.195,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.865,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 1.535,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          }\n        ]\n      }\n    },\n    \"equipment\": [\n      {\n        \"id\": \"preparation-counter-01\",\n        \"name\": \"Assembly Counter 1\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -2.45,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.7,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-02\",\n        \"name\": \"Assembly Counter 2\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -0.7,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.8,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-03\",\n        \"name\": \"Assembly Counter 3\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": 1.2,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"back-prep-counter\",\n        \"name\": \"Ingredient Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 5.98,\n          \"y\": 0.85,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": -1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 4.4,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"deep-fryer\",\n        \"name\": \"Deep Fryer\",\n        \"type\": \"deep-fryer\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -3.93,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 0.8,\n          \"depth\": 0.8,\n          \"height\": 1\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"grill\",\n        \"name\": \"Commercial Grill\",\n        \"type\": \"grill\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -2.9,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.08\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"griddle\",\n        \"name\": \"Commercial Griddle\",\n        \"type\": \"griddle\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -1.67,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.15\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"exhaust-hood\",\n        \"name\": \"Exhaust Hood\",\n        \"type\": \"exhaust-hood\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.85,\n          \"y\": -2.67,\n          \"z\": 1.42\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 3.4,\n          \"depth\": 1,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-1\",\n        \"name\": \"Reach-in Refrigerator 1\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -0.48,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-2\",\n        \"name\": \"Reach-in Refrigerator 2\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0.72,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"dishwasher\",\n        \"name\": \"Industrial Dishwasher\",\n        \"type\": \"dishwasher\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 2.405,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.25,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"sink-counter\",\n        \"name\": \"Sink Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 0.36,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2.8,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-table\",\n        \"name\": \"Preparation Table\",\n        \"type\": \"table\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 0.95,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject an invalid flow direction",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request'.trim(), () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/import",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": {\n    \"id\": \"laprizza-kitchen-conf-b\",\n    \"name\": \"VIS03 Back Wall {{runId}}\",\n    \"version\": 1,\n    \"units\": \"meters\",\n    \"coordinateSystem\": {\n      \"widthAxis\": \"x\",\n      \"depthAxis\": \"y\",\n      \"upAxis\": \"z\",\n      \"origin\": \"floor-center\",\n      \"positionReference\": \"base-center\",\n      \"rotationUnit\": \"radians\"\n    },\n    \"dimensions\": {\n      \"width\": 13,\n      \"depth\": 9,\n      \"height\": 3\n    },\n    \"environment\": {\n      \"walls\": {\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"painted\": {\n          \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.88,\n          \"color\": 15787491\n        },\n        \"back\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"left\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"right\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-door\",\n              \"type\": \"door\",\n              \"offset\": -2.25,\n              \"width\": 0.98,\n              \"height\": 2.15,\n              \"sillZ\": 0\n            }\n          ]\n        },\n        \"front\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-window-1\",\n              \"type\": \"window\",\n              \"offset\": -2.64,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            },\n            {\n              \"id\": \"kitchen-window-2\",\n              \"type\": \"window\",\n              \"offset\": 2.88,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            }\n          ]\n        }\n      },\n      \"floor\": {\n        \"colorMap\": \"/textures/kitchen/floor-tiles/floor_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/floor-tiles/floor_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/floor-tiles/floor_nor_gl.jpg\",\n        \"metalness\": 0.05,\n        \"roughness\": 0.55,\n        \"tileSize\": 2,\n        \"color\": 9211020\n      },\n      \"stainless\": {\n        \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n        \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n        \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n        \"metalness\": 0.88,\n        \"roughness\": 0.48,\n        \"color\": 15001320\n      },\n      \"surfaceDetail\": {\n        \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\"\n      },\n      \"decor\": {\n        \"pantryShelves\": {\n          \"position\": {\n            \"x\": 6.24,\n            \"y\": 0.85,\n            \"z\": 1.57\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"ingredientStation\": {\n          \"position\": {\n            \"x\": 5.98,\n            \"y\": 0.85,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"sink\": {\n          \"position\": {\n            \"x\": -6.005,\n            \"y\": 0.36,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"plateRack\": {\n          \"position\": {\n            \"x\": -5.725,\n            \"y\": 4.125,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"takeawayBoxes\": {\n          \"position\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0.335\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaPeel\": {\n          \"position\": {\n            \"x\": -0.08,\n            \"y\": 0.12,\n            \"z\": 0.9\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        }\n      }\n    },\n    \"assemblyLine\": {\n      \"id\": \"pizza-assembly-line\",\n      \"name\": \"Pizza Assembly Line\",\n      \"direction\": \"diagonal\",\n      \"mainCounterId\": \"preparation-counter-01\",\n      \"flowEquipmentIds\": [\n        \"preparation-counter-02\",\n        \"preparation-counter-03\"\n      ],\n      \"supportingEquipmentIds\": [\n        \"preparation-table\",\n        \"back-prep-counter\"\n      ],\n      \"models\": {\n        \"doughDispenser\": \"/models/assembly-line/dough-dispenser.glb\",\n        \"robotArm\": \"/models/assembly-line/robot-arm.glb\",\n        \"pizzaOven\": \"/models/assembly-line/pizza-oven.glb\"\n      },\n      \"materials\": {\n        \"stainless\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 1,\n          \"roughness\": 0.55\n        },\n        \"darkMetal\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.82,\n          \"roughness\": 0.48,\n          \"color\": 4936537\n        },\n        \"cabinet\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.68,\n          \"roughness\": 0.55,\n          \"color\": 7370880\n        },\n        \"rubber\": {\n          \"colorMap\": \"/textures/assembly-line/rubber/rubber_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/rubber/rubber_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/rubber/rubber_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.95,\n          \"color\": 2765110\n        },\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"robotOrange\": {\n          \"colorMap\": \"/textures/assembly-line/robot-orange/orange_paint_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/robot-orange/orange_paint_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/robot-orange/orange_paint_nor.jpg\",\n          \"metalness\": 0.48,\n          \"roughness\": 0.42,\n          \"color\": 15237160\n        }\n      },\n      \"placements\": {\n        \"counter\": {\n          \"position\": {\n            \"x\": -0.55,\n            \"y\": 3.32,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"receivingPlatform\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.98\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"conveyor\": {\n          \"position\": {\n            \"x\": -0.14,\n            \"y\": 3.2,\n            \"z\": 0.97\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"doughDispenser\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.95\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"feedPipe\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 2.59\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaOven\": {\n          \"position\": {\n            \"x\": 3.467465639227,\n            \"y\": 3.2,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"chimney\": {\n          \"position\": {\n            \"x\": 3.585147654084,\n            \"y\": 3.274099509839,\n            \"z\": 2.534512664229\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"exitRollers\": {\n          \"position\": {\n            \"x\": 3.995299833272,\n            \"y\": 1.725,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"robotArms\": [\n          {\n            \"position\": {\n              \"x\": -1.815,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -1.145,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -0.475,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.195,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.865,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 1.535,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          }\n        ]\n      }\n    },\n    \"equipment\": [\n      {\n        \"id\": \"preparation-counter-01\",\n        \"name\": \"Assembly Counter 1\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -2.45,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.7,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-02\",\n        \"name\": \"Assembly Counter 2\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -0.7,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.8,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-03\",\n        \"name\": \"Assembly Counter 3\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": 1.2,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"back-prep-counter\",\n        \"name\": \"Ingredient Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 5.98,\n          \"y\": 0.85,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": -1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 4.4,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"deep-fryer\",\n        \"name\": \"Deep Fryer\",\n        \"type\": \"deep-fryer\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -3.93,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 0.8,\n          \"depth\": 0.8,\n          \"height\": 1\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"grill\",\n        \"name\": \"Commercial Grill\",\n        \"type\": \"grill\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -2.9,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.08\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"griddle\",\n        \"name\": \"Commercial Griddle\",\n        \"type\": \"griddle\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -1.67,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.15\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"exhaust-hood\",\n        \"name\": \"Exhaust Hood\",\n        \"type\": \"exhaust-hood\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.85,\n          \"y\": -2.67,\n          \"z\": 1.42\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 3.4,\n          \"depth\": 1,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-1\",\n        \"name\": \"Reach-in Refrigerator 1\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -0.48,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-2\",\n        \"name\": \"Reach-in Refrigerator 2\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0.72,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"dishwasher\",\n        \"name\": \"Industrial Dishwasher\",\n        \"type\": \"dishwasher\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 2.405,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.25,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"sink-counter\",\n        \"name\": \"Sink Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 0.36,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2.8,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-table\",\n        \"name\": \"Preparation Table\",\n        \"type\": \"table\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 0.95,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Activate it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/{{configurationId}}/activate"
+          }
+        },
+        {
+          "name": "Manager - the viewer reads the active configuration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "const config = pm.response.json();",
+                  "const content = config.content || config;",
+                  "const line = content.assemblyLine;",
+                  "const byId = id => content.equipment.find(e => e.id === id);",
+                  "pm.test('The active configuration is the imported one', () => pm.expect(config.code).to.eql(pm.collectionVariables.get('configurationId')));",
+                  "pm.test('Assembly line defined in the back-end JSON', () => pm.expect(line).to.include.keys('mainCounterId', 'flowEquipmentIds', 'direction', 'models', 'materials', 'placements'));",
+                  "const stations = [line.mainCounterId, ...line.flowEquipmentIds].map(byId);",
+                  "pm.test('Main counter and flow stations exist and belong to the assembly line', () => stations.forEach(s => { pm.expect(s).to.exist; pm.expect(s.category).to.eql('assembly-line'); }));",
+                  "pm.test('Stations have position, orientation, scale and dimensions', () => stations.forEach(s => pm.expect(s).to.include.keys('position', 'rotation', 'scale', 'dimensions')));",
+                  "const ovenHalfDepth = 1.05;",
+                  "const innerWall = content.dimensions.depth / 2 - 0.12;",
+                  "pm.test('The oven is inside and close to the back wall', () => pm.expect(innerWall - line.placements.pizzaOven.position.y - ovenHalfDepth).to.be.within(0, 0.25));",
+                  "pm.test('The counters fit inside the kitchen wall and within the oven depth', () => stations.forEach(s => { const outerEdge = Math.abs(s.position.y) + s.dimensions.depth / 2; pm.expect(outerEdge).to.be.within(innerWall - ovenHalfDepth, innerWall); }));",
+                  "pm.test('Stations share the same wall (same depth coordinate)', () => stations.forEach(s => pm.expect(s.position.y).to.eql(stations[0].position.y)));",
+                  "pm.test('Flow goes left to right (receiving platform on the left, oven on the right)', () => { pm.expect(line.direction).to.eql('positive-x'); const xs = stations.map(s => s.position.x); pm.expect(xs).to.eql([...xs].sort((a, b) => a - b)); });",
+                  "pm.test('Stations are contiguous, forming one large counter', () => { for (let i = 1; i < stations.length; i++) { const gap = (stations[i].position.x - stations[i].dimensions.width / 2) - (stations[i - 1].position.x + stations[i - 1].dimensions.width / 2); pm.expect(Math.abs(gap)).to.be.below(0.05); } });",
+                  "pm.test('Imported models (dispenser, robot arm, oven) referenced by URL', () => ['doughDispenser', 'robotArm', 'pizzaOven'].forEach(k => pm.expect(line.models[k], k).to.match(/^\\/models\\/.+\\.glb$/)));",
+                  "pm.test('Procedural parts have materials with a colour map and a roughness or normal map', () => Object.values(line.materials).forEach(m => { pm.expect(m.colorMap).to.be.a('string'); pm.expect(m.roughnessMap || m.normalMap).to.be.a('string'); }));",
+                  "pm.collectionVariables.set('modelUrls', JSON.stringify(Object.values(line.models)));",
+                  "pm.collectionVariables.set('textureUrl', Object.values(line.materials)[0].colorMap);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/active"
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Viewer access by role",
+      "item": [
+        {
+          "name": "Guest - no access to the kitchen viewer data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/active"
+          }
+        },
+        {
+          "name": "Login as Staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Staff - reads the same assembly line",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Same configuration', () => pm.expect(pm.response.json().code).to.eql(pm.collectionVariables.get('configurationId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/active"
+          }
+        },
+        {
+          "name": "Staff - cannot change configurations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden'.trim(), () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/import",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": {\n    \"id\": \"laprizza-kitchen-conf-b\",\n    \"name\": \"VIS03 Back Wall {{runId}}\",\n    \"version\": 1,\n    \"units\": \"meters\",\n    \"coordinateSystem\": {\n      \"widthAxis\": \"x\",\n      \"depthAxis\": \"y\",\n      \"upAxis\": \"z\",\n      \"origin\": \"floor-center\",\n      \"positionReference\": \"base-center\",\n      \"rotationUnit\": \"radians\"\n    },\n    \"dimensions\": {\n      \"width\": 13,\n      \"depth\": 9,\n      \"height\": 3\n    },\n    \"environment\": {\n      \"walls\": {\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"painted\": {\n          \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.88,\n          \"color\": 15787491\n        },\n        \"back\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"left\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"right\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-door\",\n              \"type\": \"door\",\n              \"offset\": -2.25,\n              \"width\": 0.98,\n              \"height\": 2.15,\n              \"sillZ\": 0\n            }\n          ]\n        },\n        \"front\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-window-1\",\n              \"type\": \"window\",\n              \"offset\": -2.64,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            },\n            {\n              \"id\": \"kitchen-window-2\",\n              \"type\": \"window\",\n              \"offset\": 2.88,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            }\n          ]\n        }\n      },\n      \"floor\": {\n        \"colorMap\": \"/textures/kitchen/floor-tiles/floor_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/floor-tiles/floor_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/floor-tiles/floor_nor_gl.jpg\",\n        \"metalness\": 0.05,\n        \"roughness\": 0.55,\n        \"tileSize\": 2,\n        \"color\": 9211020\n      },\n      \"stainless\": {\n        \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n        \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n        \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n        \"metalness\": 0.88,\n        \"roughness\": 0.48,\n        \"color\": 15001320\n      },\n      \"surfaceDetail\": {\n        \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\"\n      },\n      \"decor\": {\n        \"pantryShelves\": {\n          \"position\": {\n            \"x\": 6.24,\n            \"y\": 0.85,\n            \"z\": 1.57\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"ingredientStation\": {\n          \"position\": {\n            \"x\": 5.98,\n            \"y\": 0.85,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"sink\": {\n          \"position\": {\n            \"x\": -6.005,\n            \"y\": 0.36,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"plateRack\": {\n          \"position\": {\n            \"x\": -5.725,\n            \"y\": 4.125,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"takeawayBoxes\": {\n          \"position\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0.335\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaPeel\": {\n          \"position\": {\n            \"x\": -0.08,\n            \"y\": 0.12,\n            \"z\": 0.9\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        }\n      }\n    },\n    \"assemblyLine\": {\n      \"id\": \"pizza-assembly-line\",\n      \"name\": \"Pizza Assembly Line\",\n      \"direction\": \"positive-x\",\n      \"mainCounterId\": \"preparation-counter-01\",\n      \"flowEquipmentIds\": [\n        \"preparation-counter-02\",\n        \"preparation-counter-03\"\n      ],\n      \"supportingEquipmentIds\": [\n        \"preparation-table\",\n        \"back-prep-counter\"\n      ],\n      \"models\": {\n        \"doughDispenser\": \"/models/assembly-line/dough-dispenser.glb\",\n        \"robotArm\": \"/models/assembly-line/robot-arm.glb\",\n        \"pizzaOven\": \"/models/assembly-line/pizza-oven.glb\"\n      },\n      \"materials\": {\n        \"stainless\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 1,\n          \"roughness\": 0.55\n        },\n        \"darkMetal\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.82,\n          \"roughness\": 0.48,\n          \"color\": 4936537\n        },\n        \"cabinet\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.68,\n          \"roughness\": 0.55,\n          \"color\": 7370880\n        },\n        \"rubber\": {\n          \"colorMap\": \"/textures/assembly-line/rubber/rubber_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/rubber/rubber_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/rubber/rubber_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.95,\n          \"color\": 2765110\n        },\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"robotOrange\": {\n          \"colorMap\": \"/textures/assembly-line/robot-orange/orange_paint_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/robot-orange/orange_paint_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/robot-orange/orange_paint_nor.jpg\",\n          \"metalness\": 0.48,\n          \"roughness\": 0.42,\n          \"color\": 15237160\n        }\n      },\n      \"placements\": {\n        \"counter\": {\n          \"position\": {\n            \"x\": -0.55,\n            \"y\": 3.32,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"receivingPlatform\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.98\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"conveyor\": {\n          \"position\": {\n            \"x\": -0.14,\n            \"y\": 3.2,\n            \"z\": 0.97\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"doughDispenser\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.95\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"feedPipe\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 2.59\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaOven\": {\n          \"position\": {\n            \"x\": 3.467465639227,\n            \"y\": 3.2,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"chimney\": {\n          \"position\": {\n            \"x\": 3.585147654084,\n            \"y\": 3.274099509839,\n            \"z\": 2.534512664229\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"exitRollers\": {\n          \"position\": {\n            \"x\": 3.995299833272,\n            \"y\": 1.725,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"robotArms\": [\n          {\n            \"position\": {\n              \"x\": -1.815,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -1.145,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -0.475,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.195,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.865,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 1.535,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          }\n        ]\n      }\n    },\n    \"equipment\": [\n      {\n        \"id\": \"preparation-counter-01\",\n        \"name\": \"Assembly Counter 1\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -2.45,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.7,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-02\",\n        \"name\": \"Assembly Counter 2\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -0.7,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.8,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-03\",\n        \"name\": \"Assembly Counter 3\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": 1.2,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"back-prep-counter\",\n        \"name\": \"Ingredient Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 5.98,\n          \"y\": 0.85,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": -1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 4.4,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"deep-fryer\",\n        \"name\": \"Deep Fryer\",\n        \"type\": \"deep-fryer\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -3.93,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 0.8,\n          \"depth\": 0.8,\n          \"height\": 1\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"grill\",\n        \"name\": \"Commercial Grill\",\n        \"type\": \"grill\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -2.9,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.08\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"griddle\",\n        \"name\": \"Commercial Griddle\",\n        \"type\": \"griddle\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -1.67,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.15\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"exhaust-hood\",\n        \"name\": \"Exhaust Hood\",\n        \"type\": \"exhaust-hood\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.85,\n          \"y\": -2.67,\n          \"z\": 1.42\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 3.4,\n          \"depth\": 1,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-1\",\n        \"name\": \"Reach-in Refrigerator 1\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -0.48,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-2\",\n        \"name\": \"Reach-in Refrigerator 2\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0.72,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"dishwasher\",\n        \"name\": \"Industrial Dishwasher\",\n        \"type\": \"dishwasher\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 2.405,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.25,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"sink-counter\",\n        \"name\": \"Sink Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 0.36,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2.8,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-table\",\n        \"name\": \"Preparation Table\",\n        \"type\": \"table\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 0.95,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Login as Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Customer CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Customer - no access to the kitchen viewer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden'.trim(), () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/active"
+          }
+        },
+        {
+          "name": "Customer logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Assets referenced by the configuration (served with the SPA)",
+      "item": [
+        {
+          "name": "Dough dispenser model",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Binary glTF (GLB)', () => pm.expect(pm.response.stream.slice(0, 4).toString()).to.eql('glTF'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('assetUrl', JSON.parse(pm.collectionVariables.get('modelUrls'))[0]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{spaUrl}}{{assetUrl}}"
+          }
+        },
+        {
+          "name": "Robot arm model",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Binary glTF (GLB)', () => pm.expect(pm.response.stream.slice(0, 4).toString()).to.eql('glTF'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('assetUrl', JSON.parse(pm.collectionVariables.get('modelUrls'))[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{spaUrl}}{{assetUrl}}"
+          }
+        },
+        {
+          "name": "Wood-fired oven model",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Binary glTF (GLB)', () => pm.expect(pm.response.stream.slice(0, 4).toString()).to.eql('glTF'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('assetUrl', JSON.parse(pm.collectionVariables.get('modelUrls'))[2]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{spaUrl}}{{assetUrl}}"
+          }
+        },
+        {
+          "name": "Colour map texture",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('JPEG image', () => pm.expect(pm.response.stream.slice(0, 2).toString('hex')).to.eql('ffd8'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('assetUrl', pm.collectionVariables.get('textureUrl'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{spaUrl}}{{assetUrl}}"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "configurationId",
+      "value": ""
+    },
+    {
+      "key": "modelUrls",
+      "value": ""
+    },
+    {
+      "key": "textureUrl",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('runId')) {",
+          "  pm.collectionVariables.set('runId', Date.now().toString(36));",
+          "}"
+        ]
+      }
+    }
+  ]
+}

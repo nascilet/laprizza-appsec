@@ -1,0 +1,114 @@
+@startuml
+
+title **LaPrizza - High-Level Module Uses View**
+
+left to right direction
+
+package "LaPrizza Information System" #F8FAFC {
+
+    package "Web Application (Angular SPA)" as WEB #DBEAFE {
+
+        package "Features" as FEATURES #EFF6FF {
+            package "Home" as HOME #FFFFFF
+            package "Authentication" as AUTH_FEATURE #FFFFFF
+            package "Account" as ACCOUNT #FFFFFF
+            package "Management" as MANAGEMENT #FFFFFF
+            package "Kitchen 3D Viewer" as KITCHEN #FFFFFF
+            package "Shared Resources" as SHARED_RESOURCES #FFFFFF
+            package "Pizza Customization\n(planned)" as PIZZA #FFFFFF
+        }
+
+        package "Layout" as LAYOUT #EFF6FF {
+            package "Customer Layout" as CUSTOMER_LAYOUT #FFFFFF
+            package "Management Layout" as MANAGEMENT_LAYOUT #FFFFFF
+        }
+
+        package "Core" as CORE #EFF6FF {
+            package "API" as API_CLIENT #FFFFFF
+            package "Authentication & Access Control" as AUTH #FFFFFF
+            package "Internationalization" as I18N #FFFFFF
+            package "User Feedback" as FEEDBACK #FFFFFF
+            package "Services" as SERVICES #FFFFFF
+        }
+
+        package "Shared" as SHARED #EFF6FF {
+            package "Reusable UI Components" as SHARED_UI #FFFFFF
+        }
+
+        package "Application Routing" as ROUTING #EFF6FF
+    }
+
+    package "Backend API (Node.js, Express)" as BACKEND #DCFCE7 {
+
+        package "Presentation" as PRES #F0FDF4
+
+        package "Application" as APP #F0FDF4 {
+            package "Ports\n(repositories, technical services,\nAI planning)" as PORTS #DCFCE7
+        }
+
+        package "Domain" as DOMAIN #F0FDF4
+        package "Infrastructure" as INFRA #F0FDF4
+        package "Composition Root (main)" as MAIN #F0FDF4
+    }
+
+    package "AI Planning Service (SWI-Prolog)" as AI #F3E8FF {
+        package "HTTP Interface" as AI_HTTP #FAF5FF
+        package "Planning Application" as AI_APP #FAF5FF {
+            package "Snapshot reader\npredicate contract" as AI_PORT #F3E8FF
+        }
+        package "Backend Data Client" as AI_CLIENT #FAF5FF
+        package "Planning Facts & Knowledge" as AI_KB #FAF5FF
+        package "Planning Rules" as AI_RULES #FAF5FF
+    }
+}
+
+' Frontend dependencies
+
+ROUTING ..> CUSTOMER_LAYOUT : <<use>>
+ROUTING ..> MANAGEMENT_LAYOUT : <<use>>
+ROUTING ..> AUTH : <<use>>\nguards
+
+CUSTOMER_LAYOUT ..> I18N : <<use>>
+MANAGEMENT_LAYOUT ..> I18N : <<use>>
+
+FEATURES ..> SERVICES : <<use>>
+FEATURES ..> FEEDBACK : <<use>>
+FEATURES ..> I18N : <<use>>
+AUTH_FEATURE ..> AUTH : <<use>>
+
+SERVICES ..> API_CLIENT : <<use>>
+API_CLIENT ..> AUTH : <<use>>\nCSRF token
+
+FEATURES ..> SHARED : <<use>>
+LAYOUT ..> SHARED : <<use>>
+
+' Frontend to Backend
+
+API_CLIENT ..> PRES : <<use>>\nREST / JSON
+
+' Backend dependencies
+
+PRES ..> APP : <<use>>
+PRES ..> DOMAIN : <<use>>
+APP ..> DOMAIN : <<use>>
+
+INFRA ..> PORTS : <<implement>>
+INFRA ..> DOMAIN : <<use>>
+
+MAIN ..> PRES : <<wire>>
+MAIN ..> APP : <<wire>>
+MAIN ..> INFRA : <<wire>>
+
+' Backend and AI Planning Service
+
+INFRA ..> AI_HTTP : <<use>>\nHTTP / JSON (AI05, calculation requests)
+AI_CLIENT ..> PRES : <<use>>\nHTTP / JSON (AI06, planning datasets)
+
+' AI Planning Service dependencies
+
+AI_HTTP ..> AI_APP : <<use>>
+AI_APP ..> AI_RULES : <<use>>
+AI_APP ..> AI_KB : <<use>>
+AI_CLIENT ..> AI_PORT : <<implement>>
+
+@enduml

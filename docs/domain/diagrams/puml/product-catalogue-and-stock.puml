@@ -1,0 +1,107 @@
+@startuml
+title LaPrizza - Product Catalogue and Stock Domain Model
+
+skinparam classAttributeIconSize 10
+skinparam shadowing false
+skinparam packageStyle rectangle
+left to right direction
+
+package "Product Aggregate" {
+    class Product <<AggregateRoot>> {
+        - id : String <<identity>>
+        - name : String
+        - description : String
+        - sellable : boolean
+        - active : boolean
+        - productionMode : ProductionMode [0..1]
+        - measurementUnit : MeasurementUnit [0..1]
+    }
+
+    enum ProductionMode {
+        INTERNAL
+        PURCHASED
+    }
+
+    enum MeasurementUnit {
+        UNIT
+        GRAM
+        MILLILITRE
+    }
+
+    class SellingInformation <<ValueObject>> {
+        - price : BigDecimal
+    }
+
+    class StockInformation <<ValueObject>>
+
+    class StockUnits <<ValueObject>> {
+        - value : int
+    }
+
+    class ComponentSizeConfiguration <<ValueObject>> {
+        - price : BigDecimal
+    }
+
+    class "PizzaConfiguration" as DefaultPizzaConfiguration <<ValueObject>>
+
+    class Recipe <<ValueObject>>
+
+    class RecipeItem <<ValueObject>> {
+        - quantity : int
+    }
+
+    Product ..> ProductionMode
+    Product ..> MeasurementUnit
+    Product "1" *-- "0..1" SellingInformation : defines selling terms
+    Product "1" *-- "0..1" StockInformation : tracks inventory through
+    Product "1" *-- "0..*" ComponentSizeConfiguration : defines size-specific options
+    Product "1" *-- "0..1" DefaultPizzaConfiguration : has default configuration
+    Product "1" *-- "0..1" Recipe : is produced according to
+    Recipe "1" *-- "1..*" RecipeItem : specifies ingredients through
+
+    StockInformation "0..1" *-- "1" StockUnits : records quantity in
+    SellingInformation "0..1" *-- "0..1" StockUnits : consumes per sale
+    ComponentSizeConfiguration "0..1" *-- "0..1" StockUnits : consumes per pizza
+
+    Product "1..*" <-- "0..*" DefaultPizzaConfiguration : composed of
+    Product "1" <-- "0..*" RecipeItem : requires
+}
+
+package "Product Category Aggregate" {
+    class ProductCategory <<AggregateRoot>> {
+        - code : String <<identity>>
+        - name : String
+        - description : String
+        - forPredefinedPizzas : boolean
+    }
+}
+
+package "Allergen Aggregate" {
+    class Allergen <<AggregateRoot>> {
+        - code : String <<identity>>
+        - name : String
+    }
+}
+
+package "Pizza Component Type Aggregate" {
+    class PizzaComponentType <<AggregateRoot>> {
+        - code : String <<identity>>
+        - name : String
+        - assemblyOrder : int
+        - minComponents : int
+        - maxComponents : Integer [0..1]
+    }
+}
+
+package "Pizza Size Aggregate" {
+    class PizzaSize <<AggregateRoot>> {
+        - code : String <<identity>>
+        - name : String
+    }
+}
+
+ProductCategory "1" <-- "0..*" Product : classified by
+Allergen "0..*" <-- "0..*" Product : contains
+PizzaComponentType "0..1" <-- "0..*" Product : belongs to component type
+ComponentSizeConfiguration "0..*" --> "1" PizzaSize : defined for
+@enduml

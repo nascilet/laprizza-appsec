@@ -1,0 +1,1039 @@
+{
+  "info": {
+    "name": "AA04 - Secure Session Handling",
+    "description": "API tests for AA04: session cookie attributes (HttpOnly, SameSite=Lax, one hour), JWT with jti and expiration, rejection of missing, tampered, forged, unsigned and malformed sessions, sessions not accepted in the URL, protected responses not cached, CSRF tokens bound to the session (missing, invalid and other-session tokens rejected), logout revocation and safe repeated logout, and a new jti on each login. The cookie jar is emptied before every request and each request sends its session explicitly, so two sessions can be compared and ended sessions replayed. Run the folders in order.\n\nThe Secure attribute in production, expired tokens and the content of the revocation store are covered by backend/test/User/api/SessionHandling.api.test.js (they need the JWT secret or the database).\n\nRequired variables (Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- customerEmail/customerPassword, staffEmail/staffPassword: active accounts",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 Session creation",
+      "item": [
+        {
+          "name": "Login as Customer - secure session cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "const setCookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "const session = setCookie.find(c => c.startsWith('laprizza_session='));",
+                  "pm.test('Session cookie issued', () => pm.expect(session).to.be.a('string'));",
+                  "pm.collectionVariables.set('customerSession', session.split(';')[0].split('=')[1]);",
+                  "pm.test('HttpOnly (not readable by the SPA)', () => pm.expect(session).to.match(/;\\s*HttpOnly/i));",
+                  "pm.test('SameSite=Lax', () => pm.expect(session).to.match(/;\\s*SameSite=Lax/i));",
+                  "pm.test('Path=/', () => pm.expect(session).to.match(/;\\s*Path=\\//i));",
+                  "pm.test('Expires after one hour', () => pm.expect(session).to.match(/;\\s*Max-Age=3600/i));",
+                  "pm.test('The token is not in the response body', () => pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['id', 'roles']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Session token has a unique jti and a one-hour expiration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const decode = part => JSON.parse(CryptoJS.enc.Base64.parse(part.replace(/-/g, '+').replace(/_/g, '/')).toString(CryptoJS.enc.Utf8));",
+                  "const [header, payload] = pm.collectionVariables.get('customerSession').split('.').slice(0, 2).map(decode);",
+                  "pm.test('Signed with HS256', () => pm.expect(header.alg).to.eql('HS256'));",
+                  "pm.test('jti present', () => pm.expect(payload.jti).to.be.a('string').and.not.empty);",
+                  "pm.test('exp - iat = 3600 s', () => pm.expect(payload.exp - payload.iat).to.eql(3600));",
+                  "pm.collectionVariables.set('firstJti', payload.jti);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Current user with the session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Roles come from the back end', () => pm.expect(pm.response.json().roles).to.include('Customer'));",
+                  "pm.test('Protected response is not cached (no-store)', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "The session persists across requests (SPA navigation / refresh)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "A second login in the same browser is refused while the session is valid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict'.trim(), () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Customer CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Token format', () => pm.expect(pm.response.json().csrfToken).to.match(/^[a-f0-9]{48}\\.[a-f0-9]{64}$/));",
+                  "pm.collectionVariables.set('customerCsrf', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Session validation",
+      "item": [
+        {
+          "name": "No session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));",
+                  "pm.test('Clear message', () => pm.expect(pm.response.json().message).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "Tampered signature",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));",
+                  "pm.test('The token is not echoed', () => pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get('tamperedSession')));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const token = pm.collectionVariables.get('customerSession');",
+                  "const last = token.slice(-1) === 'A' ? 'B' : 'A';",
+                  "pm.collectionVariables.set('tamperedSession', token.slice(0, -1) + last);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{tamperedSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "Changed payload (roles elevated) with the original signature",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const decode = part => JSON.parse(CryptoJS.enc.Base64.parse(part.replace(/-/g, '+').replace(/_/g, '/')).toString(CryptoJS.enc.Utf8));",
+                  "const [h, p, s] = pm.collectionVariables.get('customerSession').split('.');",
+                  "const payload = decode(p); payload.roles = ['Administrator'];",
+                  "const encoded = CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify(payload))).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "pm.collectionVariables.set('forgedSession', `${h}.${encoded}.${s}`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{forgedSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Unsigned token (alg none)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const decode = part => JSON.parse(CryptoJS.enc.Base64.parse(part.replace(/-/g, '+').replace(/_/g, '/')).toString(CryptoJS.enc.Utf8));",
+                  "const enc = value => CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify(value))).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "const payload = decode(pm.collectionVariables.get('customerSession').split('.')[1]);",
+                  "pm.collectionVariables.set('unsignedSession', `${enc({ alg: 'none', typ: 'JWT' })}.${enc(payload)}.`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{unsignedSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "Malformed token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session=not-a-jwt"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "Session in the URL is not accepted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me?laprizza_session={{customerSession}}&token={{customerSession}}"
+          }
+        },
+        {
+          "name": "Customer session on an Administrator operation - permission error, not authentication error",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden'.trim(), () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 CSRF protection",
+      "item": [
+        {
+          "name": "State-changing request without the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden'.trim(), () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Invalid CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden'.trim(), () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Login as Staff (second session)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "const setCookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "const session = setCookie.find(c => c.startsWith('laprizza_session='));",
+                  "pm.test('Session cookie issued', () => pm.expect(session).to.be.a('string'));",
+                  "pm.collectionVariables.set('staffSession', session.split(';')[0].split('=')[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Token format', () => pm.expect(pm.response.json().csrfToken).to.match(/^[a-f0-9]{48}\\.[a-f0-9]{64}$/));",
+                  "pm.collectionVariables.set('staffCsrf', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{staffSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "CSRF token of another session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden'.trim(), () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{staffCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "The rejected attempts did not end the session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "A new CSRF token can be obtained for the same session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Different nonce', () => pm.expect(pm.response.json().csrfToken).to.not.eql(pm.collectionVariables.get('customerCsrf')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "The CSRF token does not contain the session token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unrelated values', () => pm.expect(pm.collectionVariables.get('customerCsrf')).to.not.include(pm.collectionVariables.get('customerSession').split('.')[2]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Staff logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{staffSession}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{staffCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 Logout and revocation",
+      "item": [
+        {
+          "name": "Logout with the session's CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "const cleared = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value).find(c => c.startsWith('laprizza_session='));",
+                  "pm.test('Session cookie cleared', () => pm.expect(cleared).to.match(/Expires=Thu, 01 Jan 1970/i));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{customerCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "The ended session cannot be reused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "The ended session cannot obtain a CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "The ended session cannot perform state-changing operations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{customerCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/customers/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dietaryRestrictions\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "Repeated logout is handled safely",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized'.trim(), () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{customerSession}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{customerCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Login as Customer again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "const setCookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+                  "const session = setCookie.find(c => c.startsWith('laprizza_session='));",
+                  "pm.test('Session cookie issued', () => pm.expect(session).to.be.a('string'));",
+                  "pm.collectionVariables.set('secondSession', session.split(';')[0].split('=')[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "The new login is a new session (different jti)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const decode = part => JSON.parse(CryptoJS.enc.Base64.parse(part.replace(/-/g, '+').replace(/_/g, '/')).toString(CryptoJS.enc.Utf8));",
+                  "const payload = decode(pm.collectionVariables.get('secondSession').split('.')[1]);",
+                  "pm.test('New jti', () => pm.expect(payload.jti).to.not.eql(pm.collectionVariables.get('firstJti')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Customer (new session) CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));",
+                  "pm.test('Token format', () => pm.expect(pm.response.json().csrfToken).to.match(/^[a-f0-9]{48}\\.[a-f0-9]{64}$/));",
+                  "pm.collectionVariables.set('customerCsrf', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{secondSession}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Customer logout (new session)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK'.trim(), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laprizza_session={{secondSession}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{customerCsrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "customerSession",
+      "value": ""
+    },
+    {
+      "key": "customerCsrf",
+      "value": ""
+    },
+    {
+      "key": "staffSession",
+      "value": ""
+    },
+    {
+      "key": "staffCsrf",
+      "value": ""
+    },
+    {
+      "key": "secondSession",
+      "value": ""
+    },
+    {
+      "key": "firstJti",
+      "value": ""
+    },
+    {
+      "key": "tamperedSession",
+      "value": ""
+    },
+    {
+      "key": "forgedSession",
+      "value": ""
+    },
+    {
+      "key": "unsignedSession",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.cookies.jar().clear(pm.environment.get('baseUrl') || pm.collectionVariables.get('baseUrl'), () => {});"
+        ]
+      }
+    }
+  ]
+}

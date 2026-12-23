@@ -1,0 +1,112 @@
+
+<section class="login-page">
+  <div class="login-decoration" aria-hidden="true"></div>
+
+  <div class="login-card">
+    <div class="login-heading">
+      <h1>{{ text.title }}</h1>
+      <p class="subtitle">{{ googleMode() ? text.googleSubtitle : text.subtitle }}</p>
+    </div>
+
+    <form
+      class="login-form"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+    >
+      <div class="field">
+        <label for="register-name">
+          {{ text.name }}
+        </label>
+
+        <input
+          id="register-name"
+          type="text"
+          formControlName="name"
+          autocomplete="name"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="register-email">
+          {{ text.email }}
+        </label>
+
+        <input
+          id="register-email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="register-phone">
+          {{ text.phone }}
+        </label>
+
+        <input
+          id="register-phone"
+          type="tel"
+          formControlName="phoneNumber"
+          autocomplete="tel"
+          required
+        />
+      </div>
+
+      @if (!googleMode()) {
+      <div class="field">
+        <label for="register-password">
+          {{ text.password }}
+        </label>
+
+        <input
+          id="register-password"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          minlength="8"
+          required
+        />
+      </div>
+      }
+
+      @if (error()) {
+        <p class="error-message" role="alert">
+          {{ errorMessage }}
+        </p>
+      }
+
+      <p class="privacy-hint">
+        {{ 'privacyNotice.registerHint' | transloco }}
+        <a routerLink="/privacy" target="_blank" rel="noopener">{{ 'privacyNotice.linkLabel' | transloco }}</a>.
+      </p>
+
+      <button
+        class="submit-button"
+        type="submit"
+        [disabled]="submitting() || loadingGoogle() || (googleMode() && error() === 'expired')"
+      >
+        {{ submitting() ? text.submitting : (googleMode() ? text.complete : text.submit) }}
+      </button>
+    </form>
+
+    <div class="register-section">
+      <div class="register-separator"></div>
+
+      <div class="register-prompt">
+        <span>{{ text.alreadyHaveAccount }}</span>
+
+        <a
+          class="register-link"
+          routerLink="/login"
+        >
+          {{ text.signIn }}
+        </a>
+      </div>
+    </div>
+
+  </div>
+</section>

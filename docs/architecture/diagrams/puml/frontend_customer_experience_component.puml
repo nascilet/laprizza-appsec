@@ -1,0 +1,58 @@
+
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Frontend Customer Experience - Component Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam linetype spline
+skinparam nodesep 50
+skinparam ranksep 70
+
+Container_Ext(backend, "Backend API", "Node.js / Express", "Provides customer profile, catalogue, pizza and order endpoints")
+
+Container_Boundary(web, "Web Application - Angular SPA") {
+
+    Component(shell, "Application Shell & Navigation", "Angular Router / Layouts", "Provides navigation and application layouts")
+
+    Component(profileUI, "User Profile UI", "Angular", "Allows customers to view and update personal information and dietary restrictions")
+
+    Component(catalogueUI, "Product Catalogue UI", "Angular", "Displays products, prices, allergens and catalogue information")
+
+    Component(pizzaUI, "Pizza Customization UI", "Angular", "Allows users to select pizza sizes and components - Planned")
+
+    Component(pizza3d, "Pizza 3D Viewer", "Angular / Three.js", "Displays interactive customized pizzas - Planned")
+
+    Component(privacyUI, "Privacy & Consents UI", "Angular", "Shows the privacy notice and manages optional consents - Planned")
+
+    Component(orderUI, "Order Management UI", "Angular", "Allows users to create, review and track orders - Planned")
+
+    Component(userService, "User Management Service", "Angular Service", "Manages user profiles, personal information and dietary restrictions")
+
+    Component(catalogueService, "Catalogue Service", "Angular Service", "Retrieves product and pizza catalogue information")
+
+    Component(pizzaService, "Pizza Configuration Service", "Angular Service", "Retrieves pizza sizes, components and configurations - Planned")
+
+    Component(orderService, "Order Service", "Angular Service", "Creates and retrieves customer orders - Planned")
+}
+
+Rel(shell, profileUI, "Provides navigation")
+Rel(shell, catalogueUI, "Provides navigation")
+Rel(shell, pizzaUI, "Provides navigation")
+Rel(shell, orderUI, "Provides navigation")
+Rel(shell, privacyUI, "Provides navigation")
+
+Rel(profileUI, userService, "Manages profile and dietary information")
+Rel(catalogueUI, catalogueService, "Retrieves catalogue data")
+Rel(pizzaUI, pizzaService, "Retrieves pizza configuration data")
+Rel(pizzaUI, pizza3d, "Updates pizza visualization")
+Rel(orderUI, orderService, "Creates and retrieves orders")
+
+Rel(userService, backend, "Requests profile and dietary information operations", "REST / JSON")
+Rel(catalogueService, backend, "Retrieves catalogue data", "REST / JSON")
+Rel(pizzaService, backend, "Retrieves pizza configurations", "REST / JSON - Planned")
+Rel(orderService, backend, "Submits and retrieves orders", "REST / JSON - Planned")
+Rel(privacyUI, userService, "Manages consents", "Planned")
+
+@enduml

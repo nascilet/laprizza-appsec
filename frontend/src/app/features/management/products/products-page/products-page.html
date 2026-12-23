@@ -1,0 +1,662 @@
+<section class="management-page">
+  <span class="eyebrow">{{ 'management.products.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.products' | transloco }}</h1>
+
+  <p class="intro">{{ 'management.products.description' | transloco }}</p>
+
+  @if (referenceErrorKey()) {
+    <div class="card state" role="alert">
+      <p>{{ 'management.products.referenceError' | transloco }} {{ referenceErrorKey() | transloco }}</p>
+
+      <button type="button" class="secondary" (click)="loadReferenceData()">
+        {{ 'feedback.retry' | transloco }}
+      </button>
+    </div>
+  }
+
+  <!-- The product form opens over the list, for a new product or the one
+       chosen in the list: the list stays where it was. -->
+  <dialog #formDialog class="form-dialog" aria-labelledby="product-form-title"
+          (cancel)="$event.preventDefault(); cancelEdit()">
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card-header dialog-header">
+      <span class="card-icon"><app-icon [name]="editing() ? 'edit' : 'box'" /></span>
+      <h2 id="product-form-title">
+        {{ (editing() ? 'management.products.editTitle' : 'management.products.newTitle') | transloco: { name: editing()?.name } }}
+      </h2>
+      <button type="button" class="dialog-close" [attr.aria-label]="'feedback.cancel' | transloco"
+              [disabled]="saving()" (click)="cancelEdit()">×</button>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="product-name">{{ 'management.products.name' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+        <input
+          #nameInput
+          id="product-name"
+          type="text"
+          formControlName="name"
+          [placeholder]="'management.products.namePlaceholder' | transloco"
+          [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched"
+          aria-describedby="product-name-error"
+        />
+        <app-field-error [control]="form.controls.name" errorId="product-name-error" />
+      </div>
+
+      <div>
+        <label for="product-category">{{ 'management.products.category' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+        <select
+          id="product-category"
+          formControlName="categoryCode"
+          [attr.aria-invalid]="form.controls.categoryCode.invalid && form.controls.categoryCode.touched"
+          aria-describedby="product-category-error"
+        >
+          <option value="">{{ 'management.products.chooseCategory' | transloco }}</option>
+          @for (category of formCategories(); track category.code) {
+            <option [value]="category.code">{{ category.name }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.categoryCode" errorId="product-category-error" />
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="product-description">{{ 'management.products.descriptionLabel' | transloco }}</label>
+        <textarea
+          id="product-description"
+          rows="2"
+          formControlName="description"
+          [placeholder]="'management.products.descriptionPlaceholder' | transloco"
+          [attr.aria-invalid]="form.controls.description.invalid && form.controls.description.touched"
+          aria-describedby="product-description-error"
+        ></textarea>
+        <app-field-error [control]="form.controls.description" errorId="product-description-error" />
+      </div>
+
+      @if (imageAllowed()) {
+        <div class="product-image-field">
+          <span class="field-label" id="product-image-label">{{ 'management.products.image.label' | transloco }}</span>
+
+          <div class="product-image">
+            <div class="product-image-preview" [class.empty]="!imagePreview()">
+              @if (imagePreview(); as preview) {
+                <img [src]="preview" [alt]="'management.products.image.previewAlt' | transloco" />
+              } @else {
+                <app-icon name="upload" />
+              }
+            </div>
+
+            <div class="product-image-actions">
+              <label class="button secondary" for="product-image-input">
+                {{ (imagePreview() ? 'management.products.image.replace' : 'management.products.image.choose') | transloco }}
+              </label>
+              <input
+                #imageInput
+                id="product-image-input"
+                class="visually-hidden"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-labelledby="product-image-label"
+                aria-describedby="product-image-hint product-image-error"
+                (change)="chooseImage(imageInput)"
+              />
+
+              @if (imagePreview()) {
+                <button type="button" class="link danger" (click)="removeImage()">
+                  {{ 'management.products.image.remove' | transloco }}
+                </button>
+              }
+
+              <p class="hint" id="product-image-hint">{{ 'management.products.image.hint' | transloco }}</p>
+              @if (imageErrorKey()) {
+                <p class="form-error" id="product-image-error" role="alert">{{ imageErrorKey() | transloco }}</p>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- A pizza's allergens come from its components. -->
+    @if (!pizzaMode()) {
+    <fieldset>
+      <legend>{{ 'management.products.allergens' | transloco }}</legend>
+
+      @if (allergens().length === 0) {
+        <p class="hint">{{ 'management.products.noAllergens' | transloco }}</p>
+      } @else {
+        <div class="checkbox-list chip-list">
+          @for (allergen of allergens(); track allergen.code) {
+            <label class="checkbox chip">
+              <input
+                type="checkbox"
+                [checked]="isAllergenSelected(allergen.code)"
+                (change)="toggleAllergen(allergen.code, $any($event.target).checked)"
+              />
+              <app-icon class="chip-icon" [name]="allergenIcon(allergen.name)" />
+              {{ allergen | allergenName }}
+            </label>
+          }
+        </div>
+      }
+    </fieldset>
+    }
+
+    @if (pizzaMode()) {
+      <fieldset>
+        <legend>{{ 'management.predefinedPizzas.components' | transloco }}<span class="required" aria-hidden="true">*</span></legend>
+
+        @if (componentGroups().length === 0) {
+          <p class="hint">{{ 'management.predefinedPizzas.noComponents' | transloco }}</p>
+        }
+
+        <div class="component-groups">
+          @for (group of componentGroups(); track group.type.code) {
+            <fieldset class="component-group">
+              <legend>
+                {{ group.type.name }}
+                <span class="hint">
+                  {{ 'management.predefinedPizzas.limits' | transloco: { min: group.type.minComponents ?? 0, max: group.type.maxComponents ?? '∞' } }}
+                </span>
+              </legend>
+
+              <div class="checkbox-list">
+                @for (component of group.components; track component.id) {
+                  <label class="checkbox">
+                    <input
+                      type="checkbox"
+                      [checked]="isPizzaComponent(component.id)"
+                      (change)="togglePizzaComponent(component.id, $any($event.target).checked)"
+                    />
+                    {{ component.name }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+          }
+        </div>
+
+        @if (componentsError(); as error) {
+          <p class="form-error" role="alert">{{ error.key | transloco: error.params }}</p>
+        }
+      </fieldset>
+    } @else {
+    <fieldset>
+      <legend>{{ 'management.products.usage' | transloco }}</legend>
+
+      <div class="form-grid">
+        <div>
+          <label class="checkbox">
+            <input type="checkbox" formControlName="isSellable" />
+            {{ 'management.products.isSellable' | transloco }}
+          </label>
+
+          @if (form.controls.isSellable.value) {
+            <label for="product-price">{{ 'management.products.price' | transloco }}</label>
+            <input
+              id="product-price"
+              type="number"
+              min="0"
+              step="0.01"
+              formControlName="price"
+              [attr.aria-invalid]="form.controls.price.invalid && form.controls.price.touched"
+              aria-describedby="product-price-error"
+            />
+            <app-field-error [control]="form.controls.price" errorId="product-price-error" />
+          }
+        </div>
+
+        <div>
+          <label class="checkbox">
+            <input type="checkbox" formControlName="isPizzaComponent" />
+            {{ 'management.products.isPizzaComponent' | transloco }}
+          </label>
+
+          @if (hasSizeConfigurations()) {
+            <p class="hint">{{ 'management.products.componentLocked' | transloco }}</p>
+          }
+
+          @if (form.controls.isPizzaComponent.value) {
+            <label for="product-component-type">{{ 'management.products.componentType' | transloco }}</label>
+            <select
+              id="product-component-type"
+              formControlName="pizzaComponentTypeCode"
+              [attr.aria-invalid]="form.controls.pizzaComponentTypeCode.invalid && form.controls.pizzaComponentTypeCode.touched"
+              aria-describedby="product-component-type-error"
+            >
+              <option value="">{{ 'management.products.chooseComponentType' | transloco }}</option>
+              @for (type of componentTypes(); track type.code) {
+                <option [value]="type.code">{{ type.name }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.pizzaComponentTypeCode" errorId="product-component-type-error" />
+
+            @if (componentTypes().length === 0) {
+              <p class="hint" role="status">{{ 'management.products.noComponentTypes' | transloco }}</p>
+            }
+          }
+        </div>
+
+        <div>
+          <label class="checkbox">
+            <input type="checkbox" formControlName="stockControlled" />
+            {{ 'management.products.stockControlled' | transloco }}
+          </label>
+
+          @if (form.controls.stockControlled.value) {
+            @if (hasExistingStock()) {
+              <p class="hint">
+                {{ 'management.products.stockOnStockPage' | transloco: { units: editing()?.stockInformation?.stockUnits } }}
+              </p>
+
+              <label for="product-measurement-unit">{{ 'management.products.measurementUnit' | transloco }}</label>
+              <select id="product-measurement-unit" formControlName="measurementUnit">
+                @for (unit of measurementUnits; track unit) {
+                  <option [value]="unit">{{ 'management.measurementUnits.long.' + unit | transloco }}</option>
+                }
+              </select>
+            } @else {
+              <label for="product-stock">{{ 'management.products.initialStock' | transloco }}</label>
+              <div class="input-group">
+                <input
+                  id="product-stock"
+                  type="number"
+                  min="0"
+                  step="1"
+                  formControlName="stockUnits"
+                  [attr.aria-invalid]="form.controls.stockUnits.invalid && form.controls.stockUnits.touched"
+                  aria-describedby="product-stock-error"
+                />
+                <select
+                  class="unit-select"
+                  formControlName="measurementUnit"
+                  [attr.aria-label]="'management.products.measurementUnit' | transloco"
+                >
+                  @for (unit of measurementUnits; track unit) {
+                    <option [value]="unit">{{ 'management.measurementUnits.short.' + unit | transloco }}</option>
+                  }
+                </select>
+              </div>
+              <app-field-error [control]="form.controls.stockUnits" errorId="product-stock-error" />
+            }
+
+            <!-- Depends on both options, shown under the stock option it extends. -->
+            @if (form.controls.isSellable.value) {
+              <label for="product-stock-per-sale">{{ 'management.products.stockUnitsPerSale' | transloco }}</label>
+              <div class="input-unit">
+                <input
+                  id="product-stock-per-sale"
+                  type="number"
+                  min="1"
+                  step="1"
+                  formControlName="stockUnitsPerSale"
+                  [attr.aria-invalid]="form.controls.stockUnitsPerSale.invalid && form.controls.stockUnitsPerSale.touched"
+                  aria-describedby="product-stock-per-sale-error"
+                />
+                <span class="unit" aria-hidden="true">{{ 'management.measurementUnits.short.' + form.controls.measurementUnit.value | transloco }}</span>
+              </div>
+              <app-field-error [control]="form.controls.stockUnitsPerSale" errorId="product-stock-per-sale-error" />
+            }
+
+            <!-- A stock-controlled component consumes stock in every size it is configured for. -->
+            @if (sizesNeedingStock(); as sizes) {
+              @if (sizes.length > 0) {
+                <fieldset class="size-stock">
+                  <legend>{{ 'management.products.sizeStock.title' | transloco }}</legend>
+
+                  @for (size of sizes; track size.pizzaSizeCode) {
+                    <div class="size-stock-row">
+                      <label [for]="'size-stock-' + size.pizzaSizeCode">{{ size.name }}</label>
+                      <div class="input-unit">
+                        <input
+                          [id]="'size-stock-' + size.pizzaSizeCode"
+                          type="number"
+                          min="0"
+                          step="1"
+                          [value]="sizeStockUnits()[size.pizzaSizeCode] ?? ''"
+                          (input)="setSizeStockUnits(size.pizzaSizeCode, $any($event.target).value)"
+                        />
+                        <span class="unit" aria-hidden="true">{{ 'management.measurementUnits.short.' + form.controls.measurementUnit.value | transloco }}</span>
+                      </div>
+                    </div>
+                  }
+
+                  @if (sizeStockErrorKey()) {
+                    <p class="form-error" role="alert">{{ sizeStockErrorKey() | transloco }}</p>
+                  }
+                </fieldset>
+              }
+            }
+          }
+        </div>
+      </div>
+
+      @if (form.hasError('purpose') && form.touched) {
+        <span class="form-error" role="alert">{{ 'management.products.purposeRequired' | transloco }}</span>
+      }
+    </fieldset>
+
+    <div class="production">
+      <div class="form-grid">
+        <div>
+          <label for="product-production-mode">{{ 'management.products.productionMode' | transloco }}</label>
+          <select id="product-production-mode" formControlName="productionMode" aria-describedby="product-production-hint">
+            <option value="">{{ 'management.products.productionModes.none' | transloco }}</option>
+            <option value="INTERNAL">{{ 'management.products.productionModes.INTERNAL' | transloco }}</option>
+            <option value="PURCHASED">{{ 'management.products.productionModes.PURCHASED' | transloco }}</option>
+          </select>
+          <p class="hint" id="product-production-hint">{{ 'management.products.productionModeHint' | transloco }}</p>
+        </div>
+      </div>
+
+      @if (form.controls.productionMode.value === 'INTERNAL' && !showsRecipe()) {
+        <p class="hint">{{ 'management.products.recipe.componentsOnly' | transloco }}</p>
+      }
+
+      @if (showsRecipe()) {
+        <div class="recipe">
+          <h3>{{ 'management.products.recipe.title' | transloco }}</h3>
+          <p class="hint">{{ 'management.products.recipe.hint' | transloco }}</p>
+
+          @if (recipeItems().length === 0) {
+            <p class="hint">{{ 'management.products.recipe.empty' | transloco }}</p>
+          }
+
+          @for (item of recipeItems(); track $index; let index = $index) {
+            <div class="recipe-row">
+              <div>
+                <label [for]="'recipe-product-' + index">{{ 'management.products.recipe.ingredient' | transloco }}</label>
+                <select
+                  [id]="'recipe-product-' + index"
+                  [value]="item.productId"
+                  (change)="setRecipeProduct(index, $any($event.target).value)"
+                >
+                  <option value="">{{ 'management.products.recipe.chooseIngredient' | transloco }}</option>
+                  @for (product of recipeOptions(); track product.id) {
+                    <option [value]="product.id" [selected]="product.id === item.productId">
+                      {{ product.name }} ({{ 'management.measurementUnits.short.' + (product.measurementUnit ?? 'UNIT') | transloco }})
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label [for]="'recipe-quantity-' + index">{{ 'management.products.recipe.quantity' | transloco }}</label>
+                <div class="input-unit">
+                  <input
+                    [id]="'recipe-quantity-' + index"
+                    type="number"
+                    min="1"
+                    step="1"
+                    [value]="item.quantity ?? ''"
+                    (input)="setRecipeQuantity(index, $any($event.target).value)"
+                  />
+                  @if (item.productId) {
+                    <span class="unit" aria-hidden="true">{{ 'management.measurementUnits.short.' + ingredientUnit(item.productId) | transloco }}</span>
+                  }
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="link danger"
+                [attr.aria-label]="'management.products.recipe.removeLabel' | transloco: { position: index + 1 }"
+                (click)="removeRecipeItem(index)"
+              >
+                {{ 'management.common.delete' | transloco }}
+              </button>
+            </div>
+          }
+
+          @if (recipeErrorKey()) {
+            <p class="form-error" role="alert">{{ recipeErrorKey() | transloco }}</p>
+          }
+
+          <button type="button" class="secondary" (click)="addRecipeItem()">
+            {{ 'management.products.recipe.add' | transloco }}
+          </button>
+        </div>
+      }
+    </div>
+    }
+
+    @if (saveErrorKey()) {
+      <p class="form-error" role="alert">{{ saveErrorKey() | transloco }}</p>
+    }
+
+    <div class="form-footer dialog-footer">
+      <button type="button" class="secondary" [disabled]="saving()" (click)="cancelEdit()">
+        {{ 'feedback.cancel' | transloco }}
+      </button>
+
+      <button type="submit" class="primary" [disabled]="saving()">
+        @if (saving()) {
+          {{ 'management.products.saving' | transloco }}
+        } @else {
+          {{ (editing() ? 'management.products.saveChanges' : 'management.products.create') | transloco }}
+        }
+      </button>
+    </div>
+  </form>
+  </dialog>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="list" /></span>
+      <h2>{{ 'management.navigation.products' | transloco }}</h2>
+
+      <button type="button" class="primary new-button" data-testid="new-product" (click)="openNew()">
+        + {{ 'management.products.newTitle' | transloco }}
+      </button>
+
+      <form class="toolbar" [formGroup]="filterForm" (ngSubmit)="search()" role="search" novalidate>
+        <div class="search-field">
+          <label for="filter-name" class="visually-hidden">{{ 'management.products.searchName' | transloco }}</label>
+          <app-icon name="search" />
+          <input
+            id="filter-name"
+            type="search"
+            formControlName="name"
+            [placeholder]="'management.common.searchPlaceholder' | transloco"
+          />
+        </div>
+
+        <div>
+          <label for="filter-category">{{ 'management.products.category' | transloco }}</label>
+          <select id="filter-category" formControlName="categoryCode" (change)="search()">
+            <option value="">{{ 'management.products.all' | transloco }}</option>
+            @for (category of categories(); track category.code) {
+              <option [value]="category.code">{{ category.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-allergen">{{ 'management.products.allergen' | transloco }}</label>
+          <select id="filter-allergen" formControlName="allergenCode" (change)="search()">
+            <option value="">{{ 'management.products.all' | transloco }}</option>
+            @for (allergen of allergens(); track allergen.code) {
+              <option [value]="allergen.code">{{ allergen | allergenName }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-kind">{{ 'management.products.kind' | transloco }}</label>
+          <select id="filter-kind" formControlName="kind" (change)="search()">
+            <option value="">{{ 'management.products.all' | transloco }}</option>
+            <option value="sellable">{{ 'management.products.kindSellable' | transloco }}</option>
+            <option value="component">{{ 'management.products.kindComponent' | transloco }}</option>
+            <option value="stock">{{ 'management.products.kindStock' | transloco }}</option>
+            <option value="pizza">{{ 'management.products.kindPizza' | transloco }}</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-active">{{ 'management.products.state' | transloco }}</label>
+          <select id="filter-active" formControlName="active" (change)="search()">
+            <option value="">{{ 'management.products.all' | transloco }}</option>
+            <option value="true">{{ 'management.products.active' | transloco }}</option>
+            <option value="false">{{ 'management.products.inactive' | transloco }}</option>
+          </select>
+        </div>
+
+        <button type="submit" class="visually-hidden">{{ 'management.products.searchAction' | transloco }}</button>
+
+        @if (filtered()) {
+          <button type="button" class="link" (click)="clearFilters()">
+            {{ 'management.products.clearFilters' | transloco }}
+          </button>
+        }
+      </form>
+    </div>
+
+    @if (loading()) {
+      <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+      <div class="state" role="alert">
+        <p>{{ loadErrorKey() | transloco }}</p>
+
+        <button type="button" class="secondary" (click)="load()">
+          {{ 'feedback.retry' | transloco }}
+        </button>
+      </div>
+    } @else if (products().length === 0) {
+      <div class="empty-state">
+        <span class="card-icon"><app-icon name="box" /></span>
+
+        @if (filtered()) {
+          <strong>{{ 'management.products.noResults' | transloco }}</strong>
+
+          <button type="button" class="secondary" (click)="clearFilters()">
+            {{ 'management.products.clearFilters' | transloco }}
+          </button>
+        } @else {
+          <strong>{{ 'management.products.emptyTitle' | transloco }}</strong>
+          <p>{{ 'management.products.empty' | transloco }}</p>
+
+          <button type="button" class="primary" (click)="openNew()">
+            {{ 'management.products.create' | transloco }}
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <caption class="visually-hidden">{{ 'management.navigation.products' | transloco }}</caption>
+
+          <thead>
+          <tr>
+            <th scope="col">{{ 'management.products.name' | transloco }}</th>
+            <th scope="col">{{ 'management.products.category' | transloco }}</th>
+            <th scope="col">{{ 'management.products.price' | transloco }}</th>
+            <th scope="col">{{ 'management.products.usage' | transloco }}</th>
+            <th scope="col">{{ 'management.products.allergens' | transloco }}</th>
+            <th scope="col">{{ 'management.products.state' | transloco }}</th>
+            <th scope="col" class="actions-column">{{ 'management.products.actions' | transloco }}</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (product of products(); track product.id) {
+              <tr>
+                <td>
+                  <span class="product-name">
+                    @if (product.imageUrl) {
+                      <img class="product-thumb" [src]="product.thumbnailUrl ?? product.imageUrl" alt="" loading="lazy" />
+                    }
+                    {{ product.name }}
+                  </span>
+                </td>
+                <td>{{ categoryName(product.categoryCode) }}</td>
+                <td>
+                  @if (product.sellingInformation) {
+                    {{ product.sellingInformation.price.toFixed(2) }} €
+                  } @else if (isPizza(product)) {
+                    {{ 'management.products.pricePerSize' | transloco }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  @if (isPizza(product)) {
+                    <span class="badge">{{ 'management.products.kindPizza' | transloco }}</span>
+                  } @else if (product.isSellable) {
+                    <span class="badge">{{ 'management.products.kindSellable' | transloco }}</span>
+                  }
+                  @if (product.pizzaComponentTypeCode) {
+                    <span class="badge">{{ componentTypeName(product.pizzaComponentTypeCode) }}</span>
+                  }
+                  @if (product.stockInformation) {
+                    <span class="badge">
+                      {{ product.stockInformation.stockUnits }} {{ 'management.measurementUnits.short.' + (product.measurementUnit ?? 'UNIT') | transloco }}
+                    </span>
+                  }
+                </td>
+                <td>{{ productAllergens(product) || ('management.products.noneAllergens' | transloco) }}</td>
+                <td>
+                  <span class="badge" [class.success]="product.active" [class.danger]="!product.active">
+                    {{ (product.active ? 'management.products.active' : 'management.products.inactive') | transloco }}
+                  </span>
+                </td>
+                <td class="actions-column">
+                  <button
+                    type="button"
+                    class="link"
+                    [disabled]="saving() || togglingId() !== null"
+                    (click)="startEdit(product)"
+                  >
+                    {{ 'management.products.edit' | transloco }}
+                  </button>
+
+                  <!-- The catalogue only has active products. -->
+                  @if (isPizza(product) && product.active) {
+                    <a class="link" routerLink="/management/catalogue" [queryParams]="{ id: product.id }">
+                      {{ 'management.predefinedPizzas.details' | transloco }}
+                    </a>
+                  }
+
+                  @if (product.pizzaComponentTypeCode) {
+                    <a class="link" [routerLink]="['/management/products', product.id, 'sizes']">
+                      {{ 'management.products.sizes' | transloco }}
+                    </a>
+                  }
+
+                  <button
+                    type="button"
+                    class="link"
+                    [class.danger]="product.active"
+                    [disabled]="togglingId() !== null"
+                    (click)="toggleActive(product)"
+                  >
+                    @if (togglingId() === product.id) {
+                      {{ 'management.products.updating' | transloco }}
+                    } @else {
+                      {{ (product.active ? 'management.products.deactivate' : 'management.products.activate') | transloco }}
+                    }
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (!loading() && (skip() > 0 || hasNextPage())) {
+      <nav class="pagination" [attr.aria-label]="'management.products.pagination' | transloco">
+        <button type="button" class="secondary" [disabled]="skip() === 0" (click)="previousPage()">
+          {{ 'management.products.previous' | transloco }}
+        </button>
+
+        <span>{{ 'management.products.page' | transloco: { page: skip() / pageSize + 1 } }}</span>
+
+        <button type="button" class="secondary" [disabled]="!hasNextPage()" (click)="nextPage()">
+          {{ 'management.products.next' | transloco }}
+        </button>
+      </nav>
+    }
+  </div>
+</section>

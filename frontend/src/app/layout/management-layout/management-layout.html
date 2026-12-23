@@ -1,0 +1,244 @@
+
+<div class="management-shell">
+
+  @if (sidebarOpen()) {
+    <button
+      class="sidebar-overlay"
+      type="button"
+      [attr.aria-label]="'management.layout.closeNavigation' | transloco"
+      (click)="closeSidebar()"
+    ></button>
+  }
+
+  <aside
+    class="sidebar"
+    [class.sidebar-open]="sidebarOpen()"
+  >
+    <div class="sidebar-brand">
+      <a
+        class="management-brand"
+        routerLink="/management"
+        [attr.aria-label]="'management.layout.management' | transloco"
+        (click)="closeSidebar()"
+      >
+        <img
+          class="management-brand-logo"
+          src="/images/branding/laprizza-chapeu.webp"
+          alt="LaPrizza"
+        />
+      </a>
+
+      <span class="brand-subtitle">
+        {{ 'management.layout.portal' | transloco }}
+      </span>
+    </div>
+
+    <div class="sidebar-separator"></div>
+
+    <nav
+      class="sidebar-nav"
+      [attr.aria-label]="'management.layout.navigation' | transloco"
+    >
+      @for (group of visibleGroups(); track group.title) {
+        <div class="nav-group">
+          <div class="nav-group-title">
+            {{ group.title | transloco }}
+          </div>
+
+          @for (item of group.items; track item.path) {
+            <a
+              class="nav-item"
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: true }"
+              (click)="closeSidebar()"
+            >
+              <span class="nav-icon">
+                <app-icon [name]="item.icon" />
+              </span>
+
+              <span>{{ item.label | transloco }}</span>
+            </a>
+          }
+        </div>
+      }
+
+      @if (hasCustomerRole()) {
+        <div class="nav-group">
+          <div class="nav-group-title">
+            {{ 'management.navigation.customerArea' | transloco }}
+          </div>
+
+          <a class="nav-item" routerLink="/account" (click)="closeSidebar()">
+            <span class="nav-icon">
+              <app-icon name="user" />
+            </span>
+
+            <span>{{ 'management.layout.customerProfile' | transloco }}</span>
+          </a>
+        </div>
+      }
+    </nav>
+
+    <div class="sidebar-bottom">
+      @if (profileMenuOpen()) {
+        <div
+          class="profile-dropdown"
+          id="profile-menu"
+          role="menu"
+          [attr.aria-label]="'management.layout.accountOptions' | transloco"
+        >
+          <a
+            routerLink="/management/settings"
+            class="profile-menu-item"
+            role="menuitem"
+            (click)="closeSidebar()"
+          >
+            <app-icon name="settings" />
+            {{ 'management.layout.settings' | transloco }}
+          </a>
+
+          <a
+            routerLink="/privacy"
+            class="profile-menu-item"
+            role="menuitem"
+            (click)="closeSidebar()"
+          >
+            <app-icon name="shield" />
+            {{ 'management.layout.privacyNotice' | transloco }}
+          </a>
+
+          <a
+            routerLink="/"
+            class="profile-menu-item"
+            role="menuitem"
+            (click)="closeSidebar()"
+          >
+            <app-icon name="home" />
+            {{ 'management.layout.backHome' | transloco }}
+          </a>
+
+          <div class="profile-menu-divider"></div>
+
+          <button
+            type="button"
+            class="profile-menu-item sign-out"
+            role="menuitem"
+            [disabled]="loggingOut()"
+            (click)="logout()"
+          >
+            <app-icon name="logout" />
+            {{ 'management.layout.logout' | transloco }}
+          </button>
+
+          @if (logoutError()) {
+            <p
+              role="alert"
+              style="color: #ffb7a8; padding: 8px 12px;"
+            >
+              {{ 'management.layout.logoutError' | transloco }}
+            </p>
+          }
+        </div>
+      }
+
+      <div class="sidebar-profile">
+        <div
+          class="profile-avatar"
+          aria-hidden="true"
+        >
+          {{ initials() }}
+        </div>
+
+        <div class="profile-info">
+          <strong>{{ displayName() }}</strong>
+          <span>
+            @if (activeRole(); as role) {
+              {{ roleLabels[role] | transloco }}
+            }
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="profile-more"
+          [attr.aria-label]="'management.layout.profileOptions' | transloco"
+          aria-controls="profile-menu"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="profileMenuOpen()"
+          (click)="toggleProfileMenu()"
+        >
+          ···
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="management-main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="menu-toggle"
+          [attr.aria-label]="'management.layout.toggleNavigation' | transloco"
+          [attr.aria-expanded]="sidebarOpen()"
+          (click)="toggleSidebar()"
+        >
+          ☰
+        </button>
+
+        <div class="breadcrumb">
+          <span>LaPrizza</span>
+          <span class="breadcrumb-divider">/</span>
+          <strong>
+            {{ 'management.layout.management' | transloco }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div
+          class="language-switch"
+          role="group"
+          aria-label="Language"
+        >
+          <button
+            type="button"
+            [class.active]="i18n.language() === 'pt'"
+            [attr.aria-pressed]="i18n.language() === 'pt'"
+            (click)="i18n.setLanguage('pt')"
+          >
+            PT
+          </button>
+
+          <button
+            type="button"
+            [class.active]="i18n.language() === 'en'"
+            [attr.aria-pressed]="i18n.language() === 'en'"
+            (click)="i18n.setLanguage('en')"
+          >
+            EN
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main
+      class="management-content"
+      id="main-content"
+    >
+      <router-outlet />
+    </main>
+
+    <footer class="management-footer">
+      <span>
+        © 2026 LaPrizza.
+        {{ 'management.layout.portal' | transloco }}
+      </span>
+
+      <span>
+        {{ 'footer.craftedWithPassion' | transloco }}
+      </span>
+    </footer>
+  </div>
+</div>

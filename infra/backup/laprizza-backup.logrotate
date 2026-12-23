@@ -1,0 +1,14 @@
+# SYS15 - keeps one year of backup logs (SYS08, SYS13 and alerts)
+/var/log/laprizza-backup.log /var/log/laprizza-cloud-backup.log {
+    su root syslog
+    weekly
+    rotate 52
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 syslog adm
+    postrotate
+        /usr/lib/rsyslog/rsyslog-rotate
+    endscript
+}

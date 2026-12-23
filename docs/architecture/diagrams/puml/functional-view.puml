@@ -1,0 +1,151 @@
+
+@startuml
+
+title **LaPrizza - Functional View**
+
+left to right direction
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle stickman
+skinparam nodesep 50
+skinparam ranksep 90
+
+' Actors on the left
+
+actor "Guest" as Guest
+actor "Customer" as Customer
+actor "Restaurant Staff" as Staff
+actor "Administrator" as Admin
+
+rectangle "LaPrizza Information System" {
+
+  usecase "Authenticate" as UC_Auth
+  usecase "Activate Account" as UC_Activation
+
+  usecase "Manage Users\n& Roles" as UC_Users
+  usecase "Manage Activation\nInvitations" as UC_Invitations
+
+  usecase "Manage Customers" as UC_Customers
+  usecase "Manage Own Profile\n& Dietary Restrictions" as UC_Profile
+  usecase "Consult Privacy\nNotice" as UC_Privacy
+  usecase "Manage Consents" as UC_Consents
+  usecase "Submit Personal\nData Requests" as UC_DataRequests
+  usecase "Handle Data\nProtection Requests" as UC_DataHandling
+
+  usecase "Manage Products" as UC_Products
+  usecase "Manage Product\nCategories" as UC_Categories
+  usecase "Manage Allergens" as UC_Allergens
+
+  usecase "Manage Pizza Sizes\n& Components" as UC_Components
+  usecase "Manage Predefined\nPizzas" as UC_Predefined
+
+  usecase "Consult Product\nCatalogue" as UC_Catalogue
+  usecase "Consult Product\n& Allergen Information" as UC_ProductInfo
+  usecase "Configure Pizza\nin 3D" as UC_Pizza3D
+
+  usecase "Manage Orders" as UC_Orders
+  usecase "Manage Stock" as UC_Stock
+
+  usecase "Manage Kitchen\nConfigurations" as UC_KitchenConfig
+  usecase "Activate Kitchen\nConfiguration" as UC_KitchenActivation
+  usecase "Visualize Kitchen\nin 3D" as UC_Kitchen3D
+
+  usecase "Manage Food\nPreparation (planned)" as UC_Preparation
+  usecase "Schedule Food\nPreparation (planned)" as UC_Scheduling
+
+  usecase "Manage Consumption\nForecasts" as UC_Forecasts
+  usecase "Export Products\nas JSON" as UC_Export
+  usecase "Import & Validate\nSupplier Scenarios" as UC_Suppliers
+  usecase "Execute BOM &\nRequirements Planning" as UC_Planning
+  usecase "Consult Planning\nResults" as UC_Results
+  usecase "Confirm Operational\nBOM Consumption" as UC_Confirmation
+
+  usecase "Consult Shared\nResources" as UC_SharedRead
+  usecase "Manage Shared\nResources" as UC_SharedManage
+}
+
+' Actor on the right
+
+actor "LaPrizza Manager" as Manager
+
+' Guest
+
+Guest -- UC_Auth
+Guest -- UC_Catalogue
+Guest -- UC_ProductInfo
+Guest -- UC_Privacy
+
+' Customer
+
+Customer -- UC_Auth
+Customer -- UC_Activation
+Customer -- UC_Catalogue
+Customer -- UC_ProductInfo
+Customer -- UC_Privacy
+Customer -- UC_Profile
+Customer -- UC_Consents
+Customer -- UC_DataRequests
+Customer -- UC_Pizza3D
+Customer -- UC_Orders
+Customer -- UC_SharedRead
+
+' Restaurant Staff
+
+Staff -- UC_Auth
+Staff -- UC_Catalogue
+Staff -- UC_ProductInfo
+Staff -- UC_Kitchen3D
+Staff -- UC_Orders
+Staff -- UC_Preparation
+Staff -- UC_Activation
+Staff -- UC_SharedRead
+
+' Administrator
+
+Admin -- UC_Auth
+Admin -- UC_Users
+Admin -- UC_Invitations
+Admin -- UC_DataHandling
+Admin -- UC_Activation
+Admin -- UC_SharedRead
+Admin -- UC_SharedManage
+
+' LaPrizza Manager
+
+UC_Auth -- Manager
+UC_Customers -- Manager
+UC_Products -- Manager
+UC_Categories -- Manager
+UC_Allergens -- Manager
+UC_Components -- Manager
+UC_Predefined -- Manager
+UC_Stock -- Manager
+UC_KitchenConfig -- Manager
+UC_KitchenActivation -- Manager
+UC_Kitchen3D -- Manager
+UC_Forecasts -- Manager
+UC_Export -- Manager
+UC_Suppliers -- Manager
+UC_Planning -- Manager
+UC_Results -- Manager
+UC_Confirmation -- Manager
+UC_Scheduling -- Manager
+UC_DataHandling -- Manager
+UC_Activation -- Manager
+UC_SharedRead -- Manager
+
+' Layout constraints
+
+' Keep left actors in a vertical column
+Guest -[hidden]down- Customer
+Customer -[hidden]down- Staff
+Staff -[hidden]down- Admin
+
+' Keep actors outside the system boundary
+Admin -[hidden]right- UC_Users
+
+' Increase distance between use cases and Manager
+UC_Planning -[hidden]right------ Manager
+
+@enduml

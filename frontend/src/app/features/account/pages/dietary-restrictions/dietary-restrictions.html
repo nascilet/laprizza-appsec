@@ -1,0 +1,128 @@
+<section class="page">
+  <h2>{{ 'account.dietary.title' | transloco }}</h2>
+  <p>{{ 'account.dietary.description' | transloco }}</p>
+
+  @if (isLoading()) {
+  <app-loading-indicator labelKey="account.dietary.loading" />
+  } @else if (!hasLoadedProfile()) {
+  <div class="placeholder" role="alert">
+    <p>{{ errorMessage() | transloco }}</p>
+
+    <button type="button" class="button-secondary" (click)="loadRestrictions()">
+      {{ 'account.dietary.retry' | transloco }}
+    </button>
+  </div>
+  } @else {
+  <div class="restrictions-panel">
+    <h3>{{ 'account.dietary.preferences' | transloco }}</h3>
+
+    <p class="section-description">
+      {{ 'account.dietary.sectionDescription' | transloco }}
+    </p>
+
+    <form class="add-restriction-form" (ngSubmit)="addRestriction()">
+      <div class="form-group">
+        <label for="newRestriction">
+          {{ 'account.dietary.newRestriction' | transloco }}
+        </label>
+
+        <input
+          id="newRestriction"
+          name="newRestriction"
+          type="text"
+          [placeholder]="'account.dietary.restrictionPlaceholder' | transloco"
+          [(ngModel)]="newRestrictionValue"
+          [disabled]="isSaving()"
+          [attr.aria-invalid]="errorMessage() === 'account.dietary.errors.duplicate' ? true : null"
+          [attr.aria-describedby]="errorMessage() ? 'dietary-error' : null"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="button-secondary"
+        [disabled]="isSaving() || !newRestrictionValue.trim()"
+      >
+        {{ 'account.dietary.add' | transloco }}
+      </button>
+    </form>
+
+    <div class="restrictions-list">
+      <h4>{{ 'account.dietary.myRestrictions' | transloco }}</h4>
+
+      @if (restrictions().length === 0) {
+      <p class="empty-message">
+        {{ 'account.dietary.empty' | transloco }}
+      </p>
+      } @else {
+      <ul>
+        @for (restriction of restrictions(); track restriction) {
+        <li>
+          <span>{{ restriction }}</span>
+
+          <button
+            type="button"
+            class="remove-button"
+            [attr.aria-label]="
+                    'account.dietary.removeAriaLabel'
+                      | transloco: { restriction: restriction }
+                  "
+            [disabled]="isSaving()"
+            (click)="removeRestriction(restriction)"
+          >
+            {{ 'account.dietary.remove' | transloco }}
+          </button>
+        </li>
+        }
+      </ul>
+      }
+    </div>
+
+    <div class="dietary-consent">
+      <label class="consent-toggle" for="dietaryConsent">
+        <input
+          id="dietaryConsent"
+          type="checkbox"
+          [checked]="consent()"
+          [disabled]="isSaving()"
+          [attr.aria-invalid]="errorMessage() === 'account.dietary.errors.consentRequired' ? true : null"
+          aria-describedby="dietary-consent-hint"
+          (change)="setConsent($any($event.target).checked)"
+        />
+        <span>{{ 'account.dietary.consent.label' | transloco }}</span>
+      </label>
+
+      <p id="dietary-consent-hint">
+        {{ 'account.dietary.consent.hint' | transloco }}
+        <a routerLink="/privacy">{{ 'account.privacy.readNotice' | transloco }}</a>
+      </p>
+    </div>
+
+    @if (errorMessage()) {
+    <p id="dietary-error" class="error-message" role="alert">
+      {{ errorMessage() | transloco }}
+    </p>
+    }
+
+
+    <button
+      type="button"
+      class="button-primary"
+      [disabled]="isSaving()"
+      (click)="saveRestrictions()"
+    >
+      @if (isSaving()) {
+      {{ 'account.dietary.saving' | transloco }}
+      } @else {
+      {{ 'account.dietary.save' | transloco }}
+      }
+    </button>
+  </div>
+  }
+
+  <p class="disclaimer">
+    <app-icon class="disclaimer-icon" name="info" />
+
+    <span>{{ 'account.dietary.disclaimer' | transloco }}</span>
+  </p>
+</section>

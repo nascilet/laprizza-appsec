@@ -1,0 +1,355 @@
+<section class="management-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">{{ 'management.planning.eyebrow' | transloco }}</span>
+      <h1>{{ 'management.navigation.planTimeline' | transloco }}</h1>
+      <p class="intro">{{ 'management.planTimeline.description' | transloco }}</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="card-header"><h2>{{ 'management.planTimeline.requestTitle' | transloco }}</h2></div>
+    <form (ngSubmit)="request()">
+      <div class="form-grid">
+        <div>
+          <label for="plan-horizon">{{ 'management.planTimeline.horizon' | transloco }}</label>
+          <input id="plan-horizon" name="horizon" type="number" min="60" max="86400" step="60" [(ngModel)]="horizonSeconds" required />
+        </div>
+        <div>
+          <label for="plan-algorithm">{{ 'management.planTimeline.algorithm' | transloco }}</label>
+          <select id="plan-algorithm" name="algorithm" [(ngModel)]="algorithmId">
+            @for (algorithm of algorithms; track algorithm) { <option [value]="algorithm">{{ algorithm }}</option> }
+          </select>
+        </div>
+        @if (algorithmId === 'EXHAUSTIVE') {
+          <div>
+            <label for="plan-max-millis">{{ 'management.planTimeline.maxMillis' | transloco }}</label>
+            <input id="plan-max-millis" name="maxMillis" type="number" min="100" max="25000" [(ngModel)]="maxMillis" required />
+          </div>
+          <div>
+            <label for="plan-max-items">{{ 'management.planTimeline.maxItems' | transloco }}</label>
+            <input id="plan-max-items" name="maxItems" type="number" min="1" max="10" [(ngModel)]="maxItems" required />
+          </div>
+        }
+      </div>
+
+      <label class="checkbox">
+        <input type="checkbox" name="simulate" [(ngModel)]="simulate" />
+        {{ 'management.planTimeline.simulate' | transloco }}
+      </label>
+      @if (simulate) {
+        <div class="alert info simulation-note">{{ 'management.planTimeline.simulationNote' | transloco }}</div>
+        <div class="form-grid">
+          <div>
+            <label for="sim-pizza">{{ 'management.planTimeline.simulatedPizza' | transloco }}</label>
+            <select id="sim-pizza" name="simPizza" [(ngModel)]="simulatedProductId" required>
+              <option value="">{{ 'management.forecasts.chooseProduct' | transloco }}</option>
+              @for (pizza of pizzas(); track pizza.id) { <option [value]="pizza.id">{{ pizza.name }}</option> }
+            </select>
+          </div>
+          <div>
+            <label for="sim-size">{{ 'management.forecasts.pizzaSize' | transloco }}</label>
+            <select id="sim-size" name="simSize" [(ngModel)]="simulatedSizeCode" required>
+              <option value="">{{ 'management.forecasts.chooseSize' | transloco }}</option>
+              @for (size of pizzaSizes(); track size.code) { <option [value]="size.code">{{ size.name }}</option> }
+            </select>
+          </div>
+          <div>
+            <label for="sim-quantity">{{ 'management.forecasts.quantity' | transloco }}</label>
+            <input id="sim-quantity" name="simQuantity" type="number" min="1" max="5" [(ngModel)]="simulatedQuantity" required />
+          </div>
+        </div>
+      }
+
+      <div class="form-footer">
+        <button type="submit" class="primary" [disabled]="state() === 'loading' || (simulate && (!simulatedProductId || !simulatedSizeCode))">
+          {{ 'management.planTimeline.request' | transloco }}
+        </button>
+      </div>
+    </form>
+
+    <div class="form-grid open-plan">
+      <div>
+        <label for="plan-open">{{ 'management.planTimeline.storedPlans' | transloco }}</label>
+        <select id="plan-open" name="planOpen" [(ngModel)]="selectedPlanId">
+          <option value="">{{ 'management.planTimeline.choosePlan' | transloco }}</option>
+          @for (stored of plans(); track stored.id) {
+            <option [value]="stored.id">{{ stored.id }} · {{ stored.status }} · {{ stored.algorithm.id }}{{ stored.simulation ? ' · SIM' : '' }}</option>
+          }
+        </select>
+      </div>
+      <div class="open-plan-action">
+        <button type="button" class="secondary" [disabled]="!selectedPlanId || state() === 'loading'" (click)="openPlan()">
+          {{ 'management.planTimeline.open' | transloco }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (state() === 'loading') {
+    <p role="status">{{ 'management.common.loading' | transloco }}</p>
+  }
+
+  @if (state() === 'error') {
+    <div class="alert error" role="alert">
+      <strong>{{ errorKey() | transloco }}</strong>
+      @if (errorDetails().length) {
+        <ul class="problem-list">@for (detail of errorDetails(); track $index) { <li>{{ detail }}</li> }</ul>
+      }
+    </div>
+  }
+
+  @if (plan(); as loaded) {
+    @if (simulation()) {
+      <div class="alert info simulation-banner" role="note" data-testid="simulation-banner">
+        <strong>{{ 'management.planTimeline.simulationBanner' | transloco }}</strong>
+      </div>
+    }
+
+    @if (state() === 'invalid') {
+      <div class="alert error" role="alert" data-testid="playback-problems">
+        <strong>{{ 'management.planTimeline.invalid' | transloco }}</strong>
+        <ul class="problem-list">
+          @for (problem of problems(); track $index) {
+            <li>
+              {{ 'management.planTimeline.problems.' + problem.code | transloco }}
+              @if (problem.activityId) { <code>{{ problem.activityId }}</code> }
+              @if (problem.ref) { <code>{{ problem.ref }}</code> }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (state() === 'stale') {
+      <div class="alert error" role="alert" data-testid="stale-plan">
+        <strong>{{ 'management.planTimeline.stale' | transloco }}</strong>
+        <p>
+          {{ 'management.planTimeline.planKitchen' | transloco }}: {{ loaded.result.kitchenConfiguration.code }} r{{ loaded.result.kitchenConfiguration.revision }} ·
+          {{ 'management.planTimeline.activeKitchen' | transloco }}:
+          @if (activeKitchen(); as active) { {{ active.code }} r{{ active.revision }} } @else { — }
+        </p>
+      </div>
+    }
+
+    <div class="card">
+      <div class="card-header">
+        <h2>{{ 'management.planTimeline.planTitle' | transloco }}</h2>
+        <span class="badge" [class.success]="loaded.result.feasible" [class.danger]="!loaded.result.feasible">
+          {{ (loaded.result.feasible ? 'management.planTimeline.feasible' : 'management.planTimeline.infeasible') | transloco }}
+        </span>
+      </div>
+      <dl class="details-list" data-testid="plan-header">
+        <div><dt>{{ 'management.planTimeline.planId' | transloco }}</dt><dd><code>{{ loaded.planId }}</code></dd></div>
+        <div><dt>{{ 'management.planTimeline.status' | transloco }}</dt><dd>{{ loaded.status }} (v{{ loaded.version }})</dd></div>
+        <div><dt>{{ 'management.planTimeline.snapshotId' | transloco }}</dt><dd><code>{{ loaded.result.snapshotId }}</code></dd></div>
+        <div><dt>{{ 'management.planTimeline.contract' | transloco }}</dt><dd>{{ loaded.result.contractVersion }}</dd></div>
+        <div><dt>{{ 'management.planTimeline.origin' | transloco }}</dt><dd>{{ loaded.result.planOrigin }}</dd></div>
+        <div><dt>{{ 'management.planTimeline.timeUnit' | transloco }}</dt><dd>{{ loaded.result.timeUnit }}</dd></div>
+        <div><dt>{{ 'management.planTimeline.algorithm' | transloco }}</dt><dd>{{ loaded.result.algorithm.id }}</dd></div>
+        <div>
+          <dt>{{ 'management.planTimeline.parameters' | transloco }}</dt>
+          <dd>
+            @for (parameter of algorithmParameters(); track parameter[0]) { <span class="badge">{{ parameter[0] }} = {{ parameter[1] }}</span> }
+            @empty { — }
+          </dd>
+        </div>
+        @if (loaded.result.algorithm.computationBudget; as budget) {
+          <div><dt>{{ 'management.planTimeline.budget' | transloco }}</dt><dd>{{ budget.maxMillis }} ms · {{ budget.maxItems ?? '—' }} {{ 'management.planTimeline.items' | transloco }}</dd></div>
+        }
+        <div><dt>{{ 'management.planTimeline.runtime' | transloco }}</dt><dd>{{ loaded.result.algorithm.runtimeMs ?? '—' }} ms</dd></div>
+        <div><dt>{{ 'management.planTimeline.optimality' | transloco }}</dt><dd>{{ loaded.result.algorithm.optimality ?? '—' }}</dd></div>
+        <div><dt>{{ 'management.planTimeline.planKitchen' | transloco }}</dt><dd>{{ loaded.result.kitchenConfiguration.code }} r{{ loaded.result.kitchenConfiguration.revision }}</dd></div>
+        <div><dt>{{ 'management.planTimeline.timingRules' | transloco }}</dt><dd>{{ loaded.result.timingRulesVersion }}</dd></div>
+        <div><dt>{{ 'management.planTimeline.simulation' | transloco }}</dt><dd>{{ (loaded.result.simulation ? 'management.planTimeline.yes' : 'management.planTimeline.no') | transloco }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>{{ 'management.planTimeline.objectivesTitle' | transloco }}</h2></div>
+      <ol class="objectives" data-testid="objectives">
+        @for (objective of objectives(); track objective.name) {
+          <li><strong>{{ 'management.planTimeline.objective.' + objective.name | transloco }}</strong>: {{ objective.value ?? '—' }} s</li>
+        }
+      </ol>
+      <p class="hint">{{ 'management.planTimeline.priorityHint' | transloco }}</p>
+
+      <div class="table-wrapper">
+        <table data-testid="table-metrics">
+          <thead><tr>
+            <th scope="col">{{ 'management.planTimeline.group' | transloco }}</th>
+            <th scope="col">{{ 'management.planTimeline.marker' | transloco }}</th>
+            <th scope="col">{{ 'management.planTimeline.pizzas' | transloco }}</th>
+            <th scope="col">{{ 'management.planTimeline.confirmed' | transloco }}</th>
+            <th scope="col">{{ 'management.planTimeline.firstReady' | transloco }}</th>
+            <th scope="col">{{ 'management.planTimeline.lastReady' | transloco }}</th>
+            <th scope="col">{{ 'management.planTimeline.waiting' | transloco }}</th>
+            <th scope="col">{{ 'management.planTimeline.gap' | transloco }}</th>
+          </tr></thead>
+          <tbody>
+            @for (table of loaded.result.tables; track table.groupId) {
+              <tr>
+                <td><code>{{ table.groupId }}</code></td>
+                <td>{{ table.markerCode ?? '—' }}</td>
+                <td>{{ table.pizzaCount }}</td>
+                <td>{{ table.confirmedOffsetS }} s</td>
+                <td>{{ table.firstReadyOffsetS ?? '—' }} s</td>
+                <td>{{ table.lastReadyOffsetS ?? '—' }} s</td>
+                <td>{{ table.waitingS ?? '—' }} s</td>
+                <td>{{ table.readinessGapS ?? '—' }} s
+                  @if (table.completesAfterHorizon) { <span class="badge warning">{{ 'management.planTimeline.afterHorizon' | transloco }}</span> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    @if (loaded.result.diagnostics.length || loaded.result.blockedWorkItems.length) {
+      <div class="card">
+        <div class="card-header"><h2>{{ 'management.planTimeline.diagnosticsTitle' | transloco }}</h2></div>
+        <ul class="diagnostics" data-testid="diagnostics">
+          @for (diagnostic of loaded.result.diagnostics; track $index) {
+            <li>
+              <span class="badge" [class.warning]="diagnostic.severity === 'WARNING'" [class.danger]="diagnostic.severity === 'ERROR'">{{ diagnostic.severity }}</span>
+              <code>{{ diagnostic.code }}</code> {{ diagnostic.message }}
+            </li>
+          }
+          @for (blocked of loaded.result.blockedWorkItems; track blocked.workItemId) {
+            <li><span class="badge danger">BLOCKED</span> <code>{{ blocked.workItemId }}</code> {{ blocked.reason ?? '' }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (timeline(); as plotted) {
+      <div class="card" data-testid="timeline">
+        <div class="card-header">
+          <h2>{{ 'management.planTimeline.timelineTitle' | transloco }}</h2>
+          @if (simulation()) { <span class="badge warning">SIM</span> }
+        </div>
+
+        <div class="playback-controls">
+          @if (playing()) {
+            <button type="button" class="secondary" (click)="pause()">{{ 'management.planTimeline.pause' | transloco }}</button>
+          } @else {
+            <button type="button" class="primary" [disabled]="!canPlay()" (click)="play()" data-testid="play">{{ 'management.planTimeline.play' | transloco }}</button>
+          }
+          <label for="playback-speed">{{ 'management.planTimeline.speed' | transloco }}</label>
+          <select id="playback-speed" [ngModel]="speed()" (ngModelChange)="setSpeed($event)" [disabled]="!canPlay()">
+            @for (option of speeds; track option) { <option [ngValue]="option">×{{ option }}</option> }
+          </select>
+          <input type="range" class="seek" [min]="plotted.fromOffsetS" [max]="plotted.toOffsetS" step="1"
+            [value]="offsetS()" (input)="seek($any($event.target).value)" [disabled]="!canPlay()"
+            [attr.aria-label]="'management.planTimeline.position' | transloco" />
+          <span class="clock" data-testid="clock">
+            {{ offsetS() | number: '1.0-0' }} s · {{ currentAt() | date: 'HH:mm:ss' }} · ×{{ speed() }}
+          </span>
+        </div>
+
+        <div class="timeline">
+          @for (lane of plotted.lanes; track lane.resourceId) {
+            <div class="lane">
+              <div class="lane-label">
+                <strong>{{ lane.resourceId }}</strong>
+                <small>{{ lane.type }}@if (lane.capacity !== null) { · {{ lane.capacity }} {{ 'management.planTimeline.slots' | transloco }} }</small>
+              </div>
+              <div class="lane-track" [style.min-height.px]="(lane.type === 'OVEN' ? (lane.capacity ?? 1) : 1) * 22 + 6">
+                @for (activity of lane.activities; track activity.activityId) {
+                  <div class="bar" [class.cooking]="activity.activity === 'COOKING'" [class.running]="isRunning(activity)"
+                    [class.fixed]="activity.fixed"
+                    [style.left.%]="barLeft(activity)" [style.width.%]="barWidth(activity)"
+                    [style.top.px]="activity.slot ? (activity.slot - 1) * 22 : 0"
+                    [title]="activity.activityId + ' ' + activity.startOffsetS + '–' + activity.endOffsetS + ' s (' + activity.durationS + ' s) ' + activity.startsAt">
+                    {{ activity.workItemId }}@if (activity.slot) { · s{{ activity.slot }} }
+                  </div>
+                }
+                <div class="cursor" [style.left.%]="cursorLeft()"></div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <p class="hint">{{ 'management.planTimeline.offsetsHint' | transloco }}</p>
+        <p class="hint">{{ 'management.planTimeline.dispatch' | transloco }}: {{ loaded.result.dispatchSequence.join(' → ') }}</p>
+      </div>
+    }
+
+    @if (inputs(); as snapshot) {
+      <div class="card" data-testid="inputs">
+        <div class="card-header">
+          <h2>{{ 'management.planTimeline.inputsTitle' | transloco }}</h2>
+          <span class="badge">{{ snapshot.groups.length }} {{ 'management.planTimeline.groups' | transloco }} · {{ workItemCount() }} {{ 'management.planTimeline.pizzas' | transloco }}</span>
+        </div>
+        <dl class="details-list">
+          <div><dt>{{ 'management.planTimeline.captured' | transloco }}</dt><dd>{{ snapshot.capturedAt }}</dd></div>
+          <div><dt>{{ 'management.planTimeline.horizonRange' | transloco }}</dt><dd>{{ snapshot.horizon.fromOffsetS }}–{{ snapshot.horizon.toOffsetS }} s</dd></div>
+          <div><dt>{{ 'management.planTimeline.timingRules' | transloco }}</dt><dd>{{ snapshot.timingRules.version }}</dd></div>
+        </dl>
+
+        <div class="table-wrapper">
+          <table>
+            <thead><tr>
+              <th scope="col">{{ 'management.planTimeline.group' | transloco }}</th>
+              <th scope="col">{{ 'management.planTimeline.marker' | transloco }}</th>
+              <th scope="col">{{ 'management.planTimeline.confirmedAt' | transloco }}</th>
+              <th scope="col">{{ 'management.planTimeline.pizza' | transloco }}</th>
+              <th scope="col">{{ 'management.planTimeline.size' | transloco }}</th>
+              <th scope="col">{{ 'management.planTimeline.dough' | transloco }}</th>
+              <th scope="col">{{ 'management.planTimeline.bom' | transloco }}</th>
+              <th scope="col">{{ 'management.planTimeline.release' | transloco }}</th>
+              <th scope="col">{{ 'management.planTimeline.status' | transloco }}</th>
+            </tr></thead>
+            <tbody>
+              @for (group of snapshot.groups; track group.groupId) {
+                @for (item of group.workItems; track item.workItemId; let first = $first) {
+                  <tr>
+                    <td>@if (first) { <code>{{ group.groupId }}</code> <small>{{ group.kind }}</small>
+                      @if (group.simulation) { <span class="badge warning">SIM</span> } }</td>
+                    <td>@if (first) { {{ group.markerCode ?? '—' }} }</td>
+                    <td>@if (first) { {{ group.confirmedAt }} ({{ group.confirmedOffsetS }} s) }</td>
+                    <td><code>{{ item.workItemId }}</code> {{ item.pizza.name ?? item.pizza.kind }}</td>
+                    <td>{{ item.pizza.pizzaSizeCode }}</td>
+                    <td>{{ item.pizza.doughUnits }}</td>
+                    <td>
+                      @for (component of item.pizza.components ?? []; track $index) {
+                        <span class="badge">{{ component.pizzaComponentTypeCode }}</span>
+                      }
+                    </td>
+                    <td>{{ item.releaseOffsetS }} s</td>
+                    <td>{{ item.status }}</td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="form-grid inputs-grid">
+          <div>
+            <h3>{{ 'management.planTimeline.resources' | transloco }}</h3>
+            <ul>
+              @for (resource of snapshot.resources; track resource.id) {
+                <li><code>{{ resource.id }}</code> {{ resource.type }} · {{ resource.capacity }} {{ 'management.planTimeline.slots' | transloco }}</li>
+              }
+            </ul>
+          </div>
+          <div>
+            <h3>{{ 'management.planTimeline.blocking' | transloco }}</h3>
+            <ul>
+              @for (block of snapshot.blockingIntervals; track $index) {
+                <li><code>{{ block.resourceId }}</code> {{ block.startOffsetS }}–{{ block.endOffsetS }} s
+                  @if (block.unavailableSlots) { · {{ block.unavailableSlots }} {{ 'management.planTimeline.slots' | transloco }} } {{ block.reason ?? '' }}</li>
+              } @empty {
+                <li>—</li>
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+    } @else if (state() !== 'loading') {
+      <div class="alert info">{{ 'management.planTimeline.inputsUnavailable' | transloco }}</div>
+    }
+  }
+</section>

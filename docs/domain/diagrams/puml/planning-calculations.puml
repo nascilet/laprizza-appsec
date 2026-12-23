@@ -1,0 +1,195 @@
+@startuml
+title LaPrizza - Planning Management Domain Model: Calculations and Results
+
+skinparam classAttributeIconSize 10
+skinparam shadowing false
+skinparam packageStyle rectangle
+left to right direction
+
+package "Planning Execution Aggregate" {
+    class PlanningExecution <<AggregateRoot>> {
+        - id : String <<identity>>
+        - referenceDate : LocalDate
+        - calculatedAt : DateTime
+        / simulated : boolean
+    }
+
+    class PlanningInputs <<ValueObject>> {
+        - forecastVersion : int
+        - supplierScenarioVersion : Integer [0..1]
+        - bomVersion : String
+    }
+
+    class PlanningResult <<ValueObject>> {
+        - planStatus : PlanStatus
+        - totalPurchaseCost : BigDecimal
+    }
+
+    class ReplenishmentProposal <<ValueObject>> {
+        - requiredDate : LocalDate
+        - orderDate : LocalDate
+        - expectedDeliveryDate : LocalDate
+        - leadTimeDays : Decimal
+        - packages : int
+        - unitsPerPackage : int
+        - pricePerPackage : BigDecimal
+        - capacityConfirmed : boolean
+        / quantity : int
+        / totalCost : BigDecimal
+    }
+
+    enum PlanStatus {
+        COMPLETE
+        NEEDS_CONFIRMATION
+        INCOMPLETE
+    }
+
+    PlanningExecution "1" *-- "1" PlanningInputs : captures
+    PlanningExecution "1" *-- "0..1" PlanningResult : records
+    PlanningResult "1" *-- "0..*" ReplenishmentProposal : recommends
+    PlanningResult ..> PlanStatus
+
+    class "StockSnapshot" as ForecastStockSnapshot <<ValueObject>> {
+        - capturedAt : DateTime
+    }
+
+    class "StockSnapshotItem" as ForecastStockSnapshotItem <<ValueObject>> {
+        - stockUnits : int
+    }
+
+    class "MaterialRequirement" as ForecastMaterialRequirement <<ValueObject>> {
+        - requiredDate : LocalDate [0..1]
+        - requiredUnits : int
+        - availableUnits : int
+        - withdrawnUnits : int
+        - producedUnits : Integer [0..1]
+        - remainingUnits : int
+        - shortageUnits : int
+    }
+
+    PlanningInputs "1" *-- "1" ForecastStockSnapshot : starts from
+    ForecastStockSnapshot "1" *-- "0..*" ForecastStockSnapshotItem : records stock levels through
+    PlanningResult "1" *-- "0..*" ForecastMaterialRequirement : identifies
+}
+
+package "BOM Calculation Aggregate" {
+    class BomCalculation <<AggregateRoot>> {
+        - id : String <<identity>>
+        - mode : BomMode
+        - calculatedAt : DateTime
+        / simulated : boolean
+    }
+
+    enum BomMode {
+        SIMULATION
+        OPERATIONAL
+    }
+
+    class SubmittedOrder <<ValueObject>> {
+        - orderId : String
+    }
+
+    class SubmittedOrderItem <<ValueObject>> {
+        - quantity : int
+    }
+
+    class BomInputs <<ValueObject>> {
+        - bomVersion : String
+    }
+
+    class BomResult <<ValueObject>> {
+        / needsReplenishment : boolean
+    }
+
+    class ConsumptionConfirmation <<ValueObject>> {
+        - confirmedAt : DateTime
+        - confirmedBy : String [0..1]
+    }
+
+    class StockWithdrawal <<ValueObject>> {
+        - quantity : int
+    }
+
+    BomCalculation ..> BomMode
+    BomCalculation "1" *-- "1..*" SubmittedOrder : evaluates
+    SubmittedOrder "1" *-- "1..*" SubmittedOrderItem : requests pizzas through
+    BomCalculation "1" *-- "1" BomInputs : captures
+    BomCalculation "1" *-- "0..1" BomResult : records
+    BomCalculation "1" *-- "0..1" ConsumptionConfirmation : is confirmed by
+    ConsumptionConfirmation "1" *-- "0..*" StockWithdrawal : records
+
+    class "StockSnapshot" as BomStockSnapshot <<ValueObject>> {
+        - capturedAt : DateTime
+    }
+
+    class "StockSnapshotItem" as BomStockSnapshotItem <<ValueObject>> {
+        - stockUnits : int
+    }
+
+    class "MaterialRequirement" as BomMaterialRequirement <<ValueObject>> {
+        - requiredDate : LocalDate [0..1]
+        - requiredUnits : int
+        - availableUnits : int
+        - withdrawnUnits : int
+        - producedUnits : Integer [0..1]
+        - remainingUnits : int
+        - shortageUnits : int
+    }
+
+    BomInputs "1" *-- "1" BomStockSnapshot : starts from
+    BomStockSnapshot "1" *-- "0..*" BomStockSnapshotItem : records stock levels through
+    BomResult "1" *-- "0..*" BomMaterialRequirement : identifies
+}
+
+package "Consumption Forecast Aggregate" {
+    class ConsumptionForecast <<AggregateRoot>> {
+        - id : String <<identity>>
+    }
+}
+
+package "Supplier Scenario Aggregate" {
+    class SupplierScenario <<AggregateRoot>> {
+        - id : String <<identity>>
+    }
+}
+
+package "Supplier Aggregate" {
+    class Supplier <<AggregateRoot>> {
+        - id : String <<identity>>
+    }
+}
+
+' Referenced from Orders.
+package "Order Aggregate" {
+    class Order <<AggregateRoot>> {
+        - id : String <<identity>>
+    }
+}
+
+' Referenced from Product Catalogue and Stock.
+package "Product Aggregate" {
+    class Product <<AggregateRoot>> {
+        - id : String <<identity>>
+    }
+}
+
+package "Pizza Size Aggregate" {
+    class PizzaSize <<AggregateRoot>> {
+        - code : String <<identity>>
+    }
+}
+
+PlanningInputs "0..*" --> "1" ConsumptionForecast : uses forecast
+PlanningInputs "0..*" --> "0..1" SupplierScenario : uses supplier data
+ReplenishmentProposal "0..*" --> "1" SupplierScenario : conditions taken from
+ReplenishmentProposal "0..*" --> "1" Supplier : proposed supplier
+ReplenishmentProposal "0..*" --> "1" Product : replenishes
+ForecastMaterialRequirement "0..*" --> "1" Product : required for
+ForecastStockSnapshotItem "0..*" --> "1" Product : records stock of
+BomMaterialRequirement "0..*" --> "1" Product : required for
+BomStockSnapshotItem "0..*" --> "1" Product : records stock of
+StockWithdrawal "0..*" --> "1" Product : withdraws
+SubmittedOrder "0..*" --> "0..1" Order : refers to
+SubmittedOrderItem "0..*" --> "1" Product : orders pizza
+SubmittedOrderItem "0..*" --> "1" PizzaSize : in size
+@enduml

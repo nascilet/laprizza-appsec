@@ -1,0 +1,64 @@
+
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Backend Restaurant Operations - Component Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam linetype spline
+skinparam nodesep 50
+skinparam ranksep 70
+
+Container_Ext(web, "Web Application", "Angular / Three.js", "Stock, kitchen, order and preparation interfaces")
+
+ContainerDb_Ext(db, "Database", "MongoDB", "Stores stock, kitchen configurations, orders and preparation data")
+
+Container_Boundary(backend, "Backend API - Node.js / Express") {
+
+    Component(stockApi, "Stock Management API", "Express REST API", "Exposes stock quantities and adjustment endpoints")
+
+    Component(kitchenApi, "Kitchen Configuration API", "Express REST API", "Manages kitchen layouts and serves the active one to the 3D viewer (WEB06)")
+
+    Component(orderApi, "Order Management API", "Express REST API", "Exposes order creation, consultation and tracking endpoints - Planned")
+
+    Component(preparationApi, "Food Preparation API", "Express REST API", "Exposes preparation task and progress endpoints - Planned")
+
+    Component(stockService, "Stock Management Service", "Application Service", "Manages stock quantities and adjustments")
+
+    Component(kitchenService, "Kitchen Configuration Service", "Application Service", "Validates layouts and selects the active configuration")
+
+    Component(orderService, "Order Management Service", "Application Service", "Manages orders, order items and customized pizzas - Planned")
+
+    Component(preparationService, "Food Preparation Service", "Application Service", "Coordinates food preparation tasks and progress - Planned")
+
+    Component(security, "Security & Request Validation", "Express Middleware", "Enforces authentication, authorization, CSRF protection and request validation")
+
+    Component(persistence, "Persistence Adapters", "Mongoose / Repositories", "Provides access to restaurant operations data")
+}
+
+Rel(web, stockApi, "Requests stock operations", "REST / JSON")
+Rel(web, kitchenApi, "Requests kitchen configuration operations", "REST / JSON")
+Rel(web, orderApi, "Requests order operations", "REST / JSON - Planned")
+Rel(web, preparationApi, "Requests preparation operations", "REST / JSON - Planned")
+
+Rel(stockApi, stockService, "Invokes")
+Rel(kitchenApi, kitchenService, "Invokes")
+Rel(orderApi, orderService, "Invokes")
+Rel(preparationApi, preparationService, "Invokes")
+
+Rel(preparationService, orderService, "Obtains order details", "Planned")
+
+Rel(stockApi, security, "Applies security policies")
+Rel(kitchenApi, security, "Applies security policies")
+Rel(orderApi, security, "Applies security policies")
+Rel(preparationApi, security, "Applies security policies")
+
+Rel(stockService, persistence, "Uses repositories")
+Rel(kitchenService, persistence, "Uses repositories")
+Rel(orderService, persistence, "Uses repositories")
+Rel(preparationService, persistence, "Uses repositories")
+
+Rel(persistence, db, "Reads and writes", "MongoDB")
+
+@enduml

@@ -1,0 +1,38 @@
+@if (confirmation.request(); as request) {
+  <div class="backdrop" (click)="cancel()"></div>
+
+  <div
+    class="dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirm-dialog-title"
+    aria-describedby="confirm-dialog-message"
+  >
+    <h2 id="confirm-dialog-title">
+      {{ request.titleKey | transloco: request.params }}
+    </h2>
+
+    <p id="confirm-dialog-message">
+      {{ request.messageKey | transloco: request.params }}
+    </p>
+
+    <div class="actions">
+      <button
+        #cancelButton
+        type="button"
+        class="secondary"
+        (click)="cancel()"
+      >
+        {{ 'feedback.cancel' | transloco }}
+      </button>
+
+      <button
+        type="button"
+        class="danger"
+        (click)="accept()"
+      >
+        {{ request.confirmKey | transloco: request.params }}
+      </button>
+    </div>
+  </div>
+}

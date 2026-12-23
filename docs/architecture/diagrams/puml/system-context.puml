@@ -1,0 +1,22 @@
+
+@startuml
+
+!include <C4/C4_Context>
+
+title LaPrizza - System Context
+
+LAYOUT_LEFT_RIGHT()
+
+Person(customer, "Customer", "A customer of LaPrizza")
+Person(staff, "Restaurant Staff", "A LaPrizza employee responsible for restaurant operations")
+Person(manager, "LaPrizza Manager", "A LaPrizza employee responsible for managing restaurant resources and operations")
+Person(admin, "System Administrator", "A person responsible for administering the LaPrizza information system")
+
+System(laprizza, "LaPrizza Information System", "Integrated restaurant management, ordering, pizza customization and operational planning")
+
+Rel(customer, laprizza, "Uses customer services")
+Rel(staff, laprizza, "Performs operations")
+Rel(manager, laprizza, "Manages restaurant")
+Rel(admin, laprizza, "Administers system")
+
+@enduml

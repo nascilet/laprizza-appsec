@@ -1,0 +1,377 @@
+<section class="management-page">
+  <span class="eyebrow">{{ 'management.planning.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.bomRequirements' | transloco }}</h1>
+
+  <p class="intro">{{ 'management.bom.description' | transloco }}</p>
+
+  @if (errorKey()) {
+    <div class="alert error" role="alert">
+      <strong>{{ errorKey() | transloco }}</strong>
+      @if (problems().length > 0) {
+        <ul class="problem-list">
+          @for (problem of problems(); track $index) {
+            <li>{{ problem }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <p role="status">{{ 'management.common.loading' | transloco }}</p>
+  }
+
+  <!-- Orders on the actual catalogue -->
+  <form class="card" #ordersForm="ngForm" (ngSubmit)="calculate(ordersForm)">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="pizza" /></span>
+
+      <div>
+        <h2>{{ 'management.bom.catalogueTitle' | transloco }}</h2>
+        <p class="card-subtitle">{{ 'management.bom.catalogueHint' | transloco }}</p>
+      </div>
+    </div>
+
+    <fieldset class="section">
+      <legend>{{ 'management.bom.modeTitle' | transloco }}</legend>
+      <div class="checkbox-list">
+        <label class="checkbox">
+          <input type="radio" name="mode" value="SIMULATION" [(ngModel)]="mode" [disabled]="running()" />
+          {{ 'management.bom.modes.SIMULATION' | transloco }}
+        </label>
+        <label class="checkbox">
+          <input type="radio" name="mode" value="OPERATIONAL" [(ngModel)]="mode" [disabled]="running()" />
+          {{ 'management.bom.modes.OPERATIONAL' | transloco }}
+        </label>
+      </div>
+      <p class="hint">{{ ('management.bom.modeHints.' + mode) | transloco }}</p>
+    </fieldset>
+
+    @for (order of orders; track order; let o = $index) {
+      <fieldset class="section">
+        <legend>{{ 'management.bom.order' | transloco: { number: o + 1 } }}</legend>
+
+        <div class="form-grid">
+          <div>
+            <label [attr.for]="'order-id-' + o">{{ 'management.bom.orderId' | transloco }}</label>
+            <input [id]="'order-id-' + o" [name]="'orderId' + o" [(ngModel)]="order.orderId" maxlength="40"
+              [required]="mode === 'OPERATIONAL'" [pattern]="mode === 'OPERATIONAL' ? orderNumberPattern : ''"
+              [placeholder]="(mode === 'OPERATIONAL' ? 'management.bom.orderNumberPlaceholder' : 'management.bom.orderIdPlaceholder') | transloco"
+              [disabled]="running()" />
+            <p class="hint">{{ (mode === 'OPERATIONAL' ? 'management.bom.orderNumberHint' : 'management.bom.orderIdHint') | transloco }}</p>
+          </div>
+        </div>
+
+        @if (mode === 'SIMULATION') {
+          @for (line of order.items; track line; let l = $index) {
+            <div class="form-grid">
+              <div>
+                <label [attr.for]="'pizza-' + o + '-' + l">{{ 'management.bom.pizza' | transloco }}</label>
+                <select [id]="'pizza-' + o + '-' + l" [name]="'pizza' + o + '-' + l" [ngModel]="line.productId"
+                  (ngModelChange)="changePizza(line, $event)" required [disabled]="running()">
+                  <option value="">{{ 'management.bom.choosePizza' | transloco }}</option>
+                  @for (pizza of pizzas(); track pizza.id) {
+                    <option [value]="pizza.id">{{ pizza.name }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label [attr.for]="'size-' + o + '-' + l">{{ 'management.forecasts.pizzaSize' | transloco }}</label>
+                <select [id]="'size-' + o + '-' + l" [name]="'size' + o + '-' + l" [(ngModel)]="line.pizzaSizeCode"
+                  required [disabled]="running() || !line.productId">
+                  <option value="">{{ 'management.forecasts.chooseSize' | transloco }}</option>
+                  @for (size of availableSizes(line.productId); track size.code) {
+                    <option [value]="size.code">{{ size.name }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label [attr.for]="'quantity-' + o + '-' + l">{{ 'management.forecasts.quantity' | transloco }}</label>
+                <input [id]="'quantity-' + o + '-' + l" [name]="'quantity' + o + '-' + l" type="number" min="1" max="10000"
+                  step="1" [(ngModel)]="line.quantity" required [disabled]="running()" />
+              </div>
+              <div class="entry-actions">
+                <button type="button" class="secondary" [disabled]="running()" (click)="removeLine(order, l)">
+                  {{ 'management.bom.removeLine' | transloco }}
+                </button>
+              </div>
+            </div>
+          }
+        }
+
+        <div class="toolbar">
+          @if (mode === 'SIMULATION') {
+            <button type="button" class="secondary" [disabled]="running()" (click)="addLine(order)">
+              {{ 'management.bom.addLine' | transloco }}
+            </button>
+          }
+          @if (orders.length > 1) {
+            <button type="button" class="secondary" [disabled]="running()" (click)="removeOrder(o)">
+              {{ 'management.bom.removeOrder' | transloco }}
+            </button>
+          }
+        </div>
+      </fieldset>
+    }
+
+    <div class="form-footer">
+      <button type="button" class="secondary" [disabled]="running()" (click)="addOrder()">
+        {{ 'management.bom.addOrder' | transloco }}
+      </button>
+      <button type="submit" class="primary" [disabled]="running() || ordersForm.invalid">
+        {{ (running() ? 'management.planning.running' : 'management.bom.run') | transloco }}
+      </button>
+    </div>
+  </form>
+
+  <!-- Demonstration scenarios (simulated, reproducible) -->
+  @if (scenarios().length > 0) {
+    <form class="card" (ngSubmit)="calculateScenario()">
+      <div class="card-header">
+        <span class="card-icon"><app-icon name="layers" /></span>
+
+        <div>
+          <h2>{{ 'management.bom.demoTitle' | transloco }}</h2>
+          <p class="card-subtitle">{{ 'management.bom.demoHint' | transloco }}</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label for="bom-scenario">{{ 'management.bom.scenarioId' | transloco }}</label>
+          <select id="bom-scenario" name="scenario" [ngModel]="scenarioId" (ngModelChange)="selectScenario($event)"
+            [disabled]="running()">
+            <option value="">{{ 'management.bom.chooseScenario' | transloco }}</option>
+            @for (scenario of scenarios(); track scenario.id) {
+              <option [value]="scenario.id">{{ scenario.name }}</option>
+            }
+          </select>
+          @if (selectedScenario(); as scenario) {
+            <p class="hint">{{ scenario.description }}</p>
+          }
+        </div>
+      </div>
+
+      @if (selectedScenario(); as scenario) {
+        <fieldset class="section">
+          <legend>{{ 'management.bom.orderIds' | transloco }}</legend>
+          <div class="checkbox-list">
+            @for (orderId of scenario.orderIds; track orderId) {
+              <label class="checkbox">
+                <input type="checkbox" [checked]="selectedOrderIds.includes(orderId)" [disabled]="running()"
+                  (change)="toggleOrder(orderId, $any($event.target).checked)" />
+                {{ orderId }}
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
+
+      <div class="form-footer">
+        <button type="submit" class="primary" [disabled]="running() || !scenarioId || selectedOrderIds.length === 0">
+          {{ (running() ? 'management.planning.running' : 'management.bom.run') | transloco }}
+        </button>
+      </div>
+    </form>
+  }
+
+  <!-- Result -->
+  @if (shown(); as shownResult) {
+    <article class="card" aria-live="polite">
+      <div class="card-header">
+        <span class="card-icon"><app-icon name="list" /></span>
+
+        <div>
+          <h2>{{ 'management.bom.resultTitle' | transloco }}</h2>
+          <p class="card-subtitle">
+            @if (shownResult.result; as bom) {
+              {{ 'management.planning.executedAt' | transloco }} {{ bom.calculation.executedAt | date: 'dd/MM/yyyy HH:mm:ss' }}
+              @if (!shownResult.calculation && bom.calculation.scenarioId) {
+                · {{ 'management.bom.scenarioId' | transloco }} {{ bom.calculation.scenarioId }}
+              }
+            } @else if (shownResult.calculation; as calculation) {
+              {{ 'management.forecasts.status.' + calculation.status | transloco }}
+            }
+          </p>
+        </div>
+
+        <div class="toolbar">
+          @if (shownResult.calculation ? shownResult.calculation.simulated : shownResult.result?.calculation?.simulation !== false) {
+            <span class="badge warning">{{ 'management.planning.simulation' | transloco }}</span>
+          } @else {
+            <span class="badge">{{ 'management.bom.actualOrders' | transloco }}</span>
+          }
+          <button type="button" class="secondary" (click)="shown.set(null)">{{ 'management.common.close' | transloco }}</button>
+        </div>
+      </div>
+
+      @if (shownResult.calculation; as calculation) {
+        <div class="details-grid">
+          <div>
+            <h3>{{ 'management.bom.orderIds' | transloco }}</h3>
+            <ul class="problem-list">
+              @for (order of calculation.orders; track order.orderId) {
+                <li>
+                  <strong>{{ order.orderId }}</strong>:
+                  @for (line of order.items; track $index; let last = $last) {
+                    {{ line.quantity }} × {{ productName(line.productId) }} ({{ sizeName(line.pizzaSizeCode) }}){{ last ? '' : ', ' }}
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+          <div>
+            <h3>{{ 'management.forecasts.stockSnapshot' | transloco }}</h3>
+            <p>{{ calculation.inputs.stockSnapshot.capturedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
+          </div>
+          <div>
+            <h3>BOM</h3>
+            <p [title]="calculation.inputs.bom.version">{{ calculation.inputs.bom.version.slice(0, 12) }}</p>
+          </div>
+        </div>
+
+        @if (calculation.error; as error) {
+          <div class="alert error" role="alert">
+            <strong>{{ error.message }}</strong>
+            <ul class="problem-list">
+              @for (problem of error.problems ?? []; track $index) {
+                <li>{{ typeof problem === 'string' ? problem : problem.message }}</li>
+              }
+            </ul>
+          </div>
+        }
+      }
+
+      @if (shownResult.result; as bom) {
+        @if (shownResult.calculation?.consumption; as consumption) {
+          <div class="alert success" role="status">
+            <strong>{{ 'management.bom.consumptionDone' | transloco: { date: (consumption.confirmedAt | date: 'dd/MM/yyyy HH:mm') } }}</strong>
+          </div>
+        } @else {
+          <p class="hint">{{ 'management.planning.stockUnchanged' | transloco }}</p>
+        }
+
+        @if (bom.warnings.length > 0) {
+          <div class="alert info section-alert" role="status">
+            <app-icon name="info" />
+            <div>
+              <strong>{{ 'management.planning.warnings' | transloco }}</strong>
+              <ul class="problem-list">
+                @for (warning of bom.warnings; track $index) {
+                  <li>{{ warning.message }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+
+        @if (bom.items.length === 0) {
+          <div class="empty-state">
+            <span class="card-icon"><app-icon name="stock" /></span>
+            <strong>{{ 'management.bom.noItems' | transloco }}</strong>
+          </div>
+        } @else {
+          <div class="table-wrapper bom-table">
+            <table>
+              <caption class="visually-hidden">{{ 'management.bom.resultTitle' | transloco }}</caption>
+              <thead>
+              <tr>
+                <th scope="col">{{ 'management.forecasts.item' | transloco }}</th>
+                <th scope="col">{{ 'management.forecasts.required' | transloco }}</th>
+                <th scope="col">{{ 'management.bom.available' | transloco }}</th>
+                <th scope="col">{{ 'management.bom.withdrawn' | transloco }}</th>
+                <th scope="col">{{ 'management.bom.produced' | transloco }}</th>
+                <th scope="col">{{ 'management.forecasts.remaining' | transloco }}</th>
+                <th scope="col">{{ 'management.bom.replenishment' | transloco }}</th>
+              </tr>
+              </thead>
+              <tbody>
+                @for (item of bom.items; track item.itemId) {
+                  <tr>
+                    <td><strong [title]="item.itemId">{{ item.name ?? item.itemId }}</strong></td>
+                    <td>{{ item.required ?? '—' }} {{ item.unit ?? '' }}</td>
+                    <td>{{ item.available ?? '—' }}</td>
+                    <td>{{ item.withdrawn ?? '—' }}</td>
+                    <td>{{ item.produced ?? '—' }}</td>
+                    <td>{{ item.remaining ?? '—' }}</td>
+                    <td>
+                      @if ((item.replenishment ?? 0) > 0) {
+                        <span class="badge danger">{{ item.replenishment }}</span>
+                      } @else {
+                        <span class="badge success">0</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (shownResult.calculation; as calculation) {
+          @if (calculation.mode === 'OPERATIONAL' && !calculation.consumption) {
+            <div class="form-footer">
+              @if (calculation.needsReplenishment) {
+                <p class="hint">{{ 'management.bom.cannotConfirmShortage' | transloco }}</p>
+              }
+              <button type="button" class="primary" [disabled]="!canConfirm(calculation) || confirming()"
+                (click)="confirmConsumption(calculation)">
+                {{ (confirming() ? 'management.common.saving' : 'management.bom.confirmConsumption') | transloco }}
+              </button>
+            </div>
+          }
+        }
+      }
+    </article>
+  }
+
+  <!-- History of catalogue calculations -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="list" /></span>
+      <div>
+        <h2>{{ 'management.bom.historyTitle' | transloco }}</h2>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="secondary" (click)="refreshHistory()">{{ 'management.forecasts.refresh' | transloco }}</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr>
+          <th scope="col">{{ 'management.planning.executedAt' | transloco }}</th>
+          <th scope="col">{{ 'management.bom.orderIds' | transloco }}</th>
+          <th scope="col">{{ 'management.bom.modeTitle' | transloco }}</th>
+          <th scope="col">{{ 'management.products.state' | transloco }}</th>
+          <th scope="col">{{ 'management.products.actions' | transloco }}</th>
+        </tr></thead>
+        <tbody>
+          @for (entry of history(); track entry.id) {
+            <tr [class.selected]="shown()?.calculation?.id === entry.id">
+              <td>{{ entry.startedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>
+                @for (order of entry.orders; track order.orderId; let last = $last) {
+                  {{ order.orderId }} ({{ order.pizzas }}){{ last ? '' : ', ' }}
+                }
+              </td>
+              <td>{{ ('management.bom.modes.' + entry.mode) | transloco }}</td>
+              <td>
+                {{ 'management.forecasts.status.' + entry.status | transloco }}
+                @if (entry.consumptionConfirmedAt) {
+                  <span class="badge success">{{ 'management.bom.consumed' | transloco }}</span>
+                } @else if (entry.needsReplenishment) {
+                  <span class="badge danger">{{ 'management.bom.replenishment' | transloco }}</span>
+                }
+              </td>
+              <td><button type="button" class="link" (click)="view(entry.id)">{{ 'management.predefinedPizzas.details' | transloco }}</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5">{{ 'management.planning.noRuns' | transloco }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</section>

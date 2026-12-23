@@ -1,0 +1,26 @@
+<figure class="timeline">
+  <figcaption>{{ 'management.kitchen.playback.timeline' | transloco }}</figcaption>
+  <svg [attr.viewBox]="'0 0 ' + width + ' ' + height()" role="img"
+       [attr.aria-label]="'management.kitchen.playback.timeline' | transloco">
+    @for (row of rows(); track row.key) {
+      <g>
+        <rect class="lane" [attr.x]="0" [attr.y]="row.y" [attr.width]="width" [attr.height]="rowHeight - 2" />
+        <text class="lane-label" [attr.x]="8" [attr.y]="row.y + rowHeight / 2 + 4">{{ row.label }}</text>
+        @for (bar of row.bars; track $index) {
+          <g [class]="'bar bar--' + bar.kind.toLowerCase()">
+            <title>{{ bar.title }}</title>
+            <rect [attr.x]="bar.x" [attr.y]="row.y + 3" [attr.width]="bar.width" [attr.height]="rowHeight - 8" rx="3" />
+            @if (bar.width > 40) {
+              <text [attr.x]="bar.x + 5" [attr.y]="row.y + rowHeight / 2 + 4">{{ bar.label }}</text>
+            }
+          </g>
+        }
+      </g>
+    }
+    <line class="playhead" [attr.x1]="playheadX()" [attr.x2]="playheadX()" y1="0" [attr.y2]="height()" />
+  </svg>
+  <div class="legend">
+    <span class="legend-item legend-item--assembly">{{ 'management.kitchen.playback.assembly' | transloco }}</span>
+    <span class="legend-item legend-item--cooking">{{ 'management.kitchen.playback.cooking' | transloco }}</span>
+  </div>
+</figure>

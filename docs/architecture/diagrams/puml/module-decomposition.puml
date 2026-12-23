@@ -1,0 +1,136 @@
+@startuml
+
+title LaPrizza - High-Level Module Decomposition
+
+package "LaPrizza Information System" #F8FAFC {
+
+    package "Web Application (Angular SPA)" as WEB #DBEAFE {
+
+        package "Features" as FEATURES #EFF6FF {
+
+            package "Home" as HOME #FFFFFF {
+            }
+
+            package "Authentication" as AUTH_FEATURE #FFFFFF {
+            }
+
+            package "Account" as ACCOUNT #FFFFFF {
+            }
+
+            package "Management" as MANAGEMENT #FFFFFF {
+            }
+
+            package "Kitchen 3D Viewer" as KITCHEN #FFFFFF {
+            }
+
+            package "Shared Resources" as SHARED_RESOURCES #FFFFFF {
+            }
+
+            package "Pizza Customization\n(planned)" as PIZZA #FFFFFF {
+            }
+
+            HOME -[hidden]down-> AUTH_FEATURE
+            AUTH_FEATURE -[hidden]down-> ACCOUNT
+            ACCOUNT -[hidden]down-> MANAGEMENT
+            MANAGEMENT -[hidden]down-> KITCHEN
+            KITCHEN -[hidden]down-> SHARED_RESOURCES
+            SHARED_RESOURCES -[hidden]down-> PIZZA
+        }
+
+        package "Layout" as LAYOUTS #EFF6FF {
+
+            package "Customer Layout" as CUSTOMER_LAYOUT #FFFFFF {
+            }
+
+            package "Management Layout" as MANAGEMENT_LAYOUT #FFFFFF {
+            }
+
+            CUSTOMER_LAYOUT -[hidden]down-> MANAGEMENT_LAYOUT
+        }
+
+        package "Core" as CORE #EFF6FF {
+
+            package "API Communication" as API_CLIENT #FFFFFF {
+            }
+
+            package "Internationalization" as I18N #FFFFFF {
+            }
+
+            package "Authentication & Access Control" as AUTH #FFFFFF {
+            }
+
+            package "User Feedback" as FEEDBACK #FFFFFF {
+            }
+
+            package "Application State & Services" as SERVICES #FFFFFF {
+            }
+
+            API_CLIENT -[hidden]down-> I18N
+            I18N -[hidden]down-> AUTH
+            AUTH -[hidden]down-> FEEDBACK
+            FEEDBACK -[hidden]down-> SERVICES
+        }
+
+        package "Shared" as SHARED #EFF6FF {
+        }
+
+        package "Application Routing" as ROUTING #EFF6FF {
+        }
+
+        FEATURES -[hidden]down-> LAYOUTS
+        LAYOUTS -[hidden]down-> CORE
+        CORE -[hidden]down-> SHARED
+        SHARED -[hidden]down-> ROUTING
+    }
+
+    package "Backend API (Node.js, Express)" as BACKEND #DCFCE7 {
+
+        package "Presentation" as PRESENTATION #F0FDF4 {
+        }
+
+        package "Application" as APPLICATION #F0FDF4 {
+        }
+
+        package "Domain" as DOMAIN #F0FDF4 {
+        }
+
+        package "Infrastructure" as INFRA #F0FDF4 {
+        }
+
+        package "Composition Root (main)" as MAIN #F0FDF4 {
+        }
+
+        PRESENTATION -[hidden]down-> APPLICATION
+        APPLICATION -[hidden]down-> DOMAIN
+        DOMAIN -[hidden]down-> INFRA
+        INFRA -[hidden]down-> MAIN
+    }
+
+    package "AI Planning Service (SWI-Prolog)" as AI #F3E8FF {
+
+        package "HTTP Interface" as HTTP #FAF5FF {
+        }
+
+        package "Planning Application\n(BOM and requirements use cases)" as AI_APPLICATION #FAF5FF {
+        }
+
+        package "Backend Data Client" as BACKEND_CLIENT #FAF5FF {
+        }
+
+        package "Planning Facts & Knowledge" as KNOWLEDGE #FAF5FF {
+        }
+
+        package "Planning Rules" as RULES #FAF5FF {
+        }
+
+        HTTP -[hidden]down-> AI_APPLICATION
+        AI_APPLICATION -[hidden]down-> BACKEND_CLIENT
+        BACKEND_CLIENT -[hidden]down-> KNOWLEDGE
+        KNOWLEDGE -[hidden]down-> RULES
+    }
+
+    WEB -[hidden]down-> BACKEND
+    BACKEND -[hidden]down-> AI
+}
+
+@enduml

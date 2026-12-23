@@ -1,0 +1,72 @@
+<ul class="catalogue-grid" [class.compact]="ordering()">
+  @for (entry of entries(); track entry.id) {
+    <li class="product-card" [class.unavailable]="isUnavailable(entry)" [attr.data-product]="entry.name">
+      <div class="product-image" [class.placeholder]="!entry.imageUrl">
+        @if (entry.imageUrl) {
+          <img [src]="entry.thumbnailUrl ?? entry.imageUrl" [alt]="entry.name" loading="lazy" />
+        } @else {
+          <app-icon [name]="entry.isPredefinedPizza ? 'pizza' : 'box'" />
+        }
+
+        @if (isUnavailable(entry)) {
+          <span class="badge">{{ 'catalogue.unavailable' | transloco }}</span>
+        }
+      </div>
+
+      <div class="product-body">
+        @if (entry.category) {
+          <span class="product-category">{{ entry.category.name }}</span>
+        }
+
+        @if (ordering() && canBeOrdered(entry)) {
+          <!-- On the order page, a pizza is used through its buttons only. -->
+          <h3>{{ entry.name }}</h3>
+        } @else {
+          <!-- The whole card opens the details (the button stretches over it). -->
+          <h3>
+            <button type="button" class="card-link" (click)="opened.emit(entry)"
+                    [attr.aria-label]="('catalogue.detail.open' | transloco: { name: entry.name })">
+              {{ entry.name }}
+            </button>
+          </h3>
+        }
+
+        @if (entry.description) {
+          <p class="product-description">{{ entry.description }}</p>
+        }
+
+        @if (entry.allergens.length) {
+          <p class="product-allergens">
+            {{ 'catalogue.allergens' | transloco }}:
+            @for (allergen of entry.allergens; track allergen.code; let last = $last) {
+              {{ allergen | allergenName }}{{ last ? '' : ', ' }}
+            }
+          </p>
+        }
+
+        @let price = startingPrice(entry);
+        @if (price !== null) {
+          <p class="product-price">
+            @if (entry.isPredefinedPizza) {
+              <span class="price-prefix">{{ 'catalogue.from' | transloco }}</span>
+            }
+            {{ price.toFixed(2) }} €
+          </p>
+        }
+
+        @if (ordering() && canBeOrdered(entry)) {
+          <div class="card-actions">
+            <button type="button" class="card-action secondary" data-testid="card-customize"
+                    (click)="customize.emit(entry)">
+              {{ 'catalogue.detail.customize' | transloco }}
+            </button>
+            <button type="button" class="card-action primary" data-testid="card-order"
+                    (click)="opened.emit(entry)">
+              {{ 'catalogue.detail.order' | transloco }}
+            </button>
+          </div>
+        }
+      </div>
+    </li>
+  }
+</ul>

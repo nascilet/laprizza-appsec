@@ -1,0 +1,113 @@
+@use '../account-theme' as theme;
+@use '../../../shared/styles/typography' as type;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  font-family: type.$font-body;
+}
+
+/* ACCOUNT SHELL */
+
+// Same light palette as the rest of the SPA (shared colour tokens).
+.account-shell {
+  flex: 1 0 auto;
+  padding: 3.5rem 1.5rem 3.5rem;
+
+  background: theme.$background;
+  color: theme.$text;
+}
+
+/* CONTAINER */
+
+.account-container {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+/* SUB-HEADER */
+
+// Same dark bar as the categories of "Order now": it stays under the fixed
+// header while the page scrolls.
+.account-bar {
+  position: sticky;
+  top: 137px;
+  z-index: 10;
+
+  background:
+    linear-gradient(rgba(16, 12, 11, 0.86), rgba(16, 12, 11, 0.92)),
+    url('/images/home/hero-background.webp') center / cover no-repeat,
+    #161110;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+
+  @media (max-width: 1100px) {
+    top: 150px;
+  }
+
+  @media (max-width: 600px) {
+    top: 155px;
+  }
+}
+
+.account-title {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 14px 2px 13px;
+
+  color: #fff4e8;
+  font-family: type.$font-heading;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+
+  // The red line of the selected category.
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 6px;
+    left: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--lp-accent);
+  }
+}
+
+/* LAYOUT */
+
+.account-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+
+  gap: 40px;
+  align-items: start;
+}
+
+/* MAIN ACCOUNT AREA */
+
+// The pages sit directly on the background; their cards carry the surface.
+.account-content {
+  min-width: 0;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .account-layout {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+
+@media (max-width: 850px) {
+  .account-shell {
+    padding: 32px 16px 40px;
+  }
+
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+}

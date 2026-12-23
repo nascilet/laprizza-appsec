@@ -1,0 +1,288 @@
+<section class="management-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">{{ 'management.planning.eyebrow' | transloco }}</span>
+
+      <h1>{{ 'management.navigation.supplierScenarios' | transloco }}</h1>
+
+      <p class="intro">{{ 'management.suppliers.description' | transloco }}</p>
+    </div>
+
+    <div class="page-actions">
+      <button type="button" class="secondary" (click)="downloadTemplate()">
+        {{ 'management.suppliers.downloadTemplate' | transloco }}
+      </button>
+
+      <button type="button" class="secondary" [disabled]="exporting()" (click)="exportProducts()">
+        {{ (exporting() ? 'management.common.loading' : 'management.suppliers.exportProducts') | transloco }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Renders a scenario (preview or saved). -->
+  <ng-template #scenarioView let-scenario>
+    <div class="section details-grid">
+      <div>
+        <h3>{{ 'management.suppliers.source' | transloco }}</h3>
+        <p>
+          {{ sourceKey(scenario.source) | transloco }}
+          @if (scenario.simulated) {
+            <span class="badge warning">{{ 'management.suppliers.simulated' | transloco }}</span>
+          }
+        </p>
+      </div>
+
+      <div>
+        <h3>{{ 'management.suppliers.suppliers' | transloco }}</h3>
+        <p class="badge-list">
+          @for (id of scenario.supplierIds; track id) {
+            <span class="badge" [title]="id">{{ supplierName(id) }}</span>
+          }
+        </p>
+      </div>
+
+      @if (scenario.confirmedAt) {
+        <div>
+          <h3>{{ 'management.suppliers.confirmedAt' | transloco }}</h3>
+          <p>{{ scenario.confirmedAt | date: 'dd/MM/yyyy HH:mm' }} · v{{ scenario.version }}</p>
+        </div>
+      }
+    </div>
+
+    <div class="section">
+      <h3>{{ 'management.suppliers.offers' | transloco }}</h3>
+
+      <div class="table-wrapper">
+        <table>
+          <caption class="visually-hidden">{{ 'management.suppliers.offers' | transloco }}</caption>
+
+          <thead>
+          <tr>
+            <th scope="col">{{ 'management.suppliers.product' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.supplier' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.price' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.stockUnits' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.pricePerUnit' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.leadTime' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.supplyLimit' | transloco }}</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (product of scenario.products; track product.productId) {
+              @for (offer of product.offers; track offer.supplierId; let first = $first) {
+                <tr>
+                  <td>
+                    @if (first) {
+                      <strong>{{ productName(product.productId) }}</strong>
+                    }
+                  </td>
+                  <td [title]="offer.supplierId">{{ supplierName(offer.supplierId) }}</td>
+                  <td>{{ offer.priceEur | number: '1.2-2' }} €</td>
+                  <td>{{ offer.stockUnits }}</td>
+                  <td>{{ offer.pricePerStockUnit | number: '1.2-4' }} €</td>
+                  <td>{{ 'management.suppliers.days' | transloco: { days: offer.leadTimeDays } }}</td>
+                  <td>{{ offer.supplyLimit ?? ('management.suppliers.capacityUnknown' | transloco) }}</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    @if (scenario.productsWithoutOffers.length > 0) {
+      <div class="section">
+        <h3>{{ 'management.suppliers.withoutOffers' | transloco }}</h3>
+        <p class="badge-list">
+          @for (id of scenario.productsWithoutOffers; track id) {
+            <span class="badge danger">{{ productName(id) }}</span>
+          }
+        </p>
+      </div>
+    }
+  </ng-template>
+
+  @if (selected(); as scenario) {
+    <article class="card" aria-live="polite">
+      <div class="card-header">
+        <span class="card-icon"><app-icon name="layers" /></span>
+
+        <div>
+          <h2>{{ scenario.name }}</h2>
+          <p class="card-subtitle">{{ 'management.suppliers.detailsSubtitle' | transloco }}</p>
+        </div>
+
+        <div class="toolbar">
+          <button type="button" class="secondary" (click)="selected.set(null)">{{ 'management.common.close' | transloco }}</button>
+        </div>
+      </div>
+
+      <ng-container *ngTemplateOutlet="scenarioView; context: { $implicit: scenario }" />
+    </article>
+  }
+
+  <!-- Import: document → preview → explicit confirmation -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="box" /></span>
+
+      <div>
+        <h2>{{ 'management.suppliers.importTitle' | transloco }}</h2>
+        <p class="card-subtitle">{{ 'management.suppliers.importHint' | transloco }}</p>
+      </div>
+
+      <div class="toolbar">
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="exporting() || previewing() || confirming()"
+          [title]="'management.suppliers.generateDemoHint' | transloco"
+          (click)="generateDemo()"
+        >
+          {{ 'management.suppliers.generateDemo' | transloco }}
+        </button>
+
+        <label class="file-button secondary-file" [class.disabled]="previewing() || confirming()">
+          {{ 'management.suppliers.chooseFile' | transloco }}
+          <input
+            type="file"
+            accept=".json,application/json"
+            hidden
+            [disabled]="previewing() || confirming()"
+            (change)="onFileSelected($event)"
+          />
+        </label>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="scenario-json">{{ 'management.suppliers.document' | transloco }}</label>
+        <textarea
+          id="scenario-json"
+          class="code-editor"
+          rows="10"
+          spellcheck="false"
+          [ngModel]="documentText()"
+          (ngModelChange)="documentText.set($event); preview.set(null)"
+          [placeholder]="'management.suppliers.documentPlaceholder' | transloco"
+          [disabled]="previewing() || confirming()"
+        ></textarea>
+      </div>
+    </div>
+
+    @if (importErrorKey()) {
+      <div class="alert error" role="alert">
+        <strong>{{ importErrorKey() | transloco }}</strong>
+        @if (importProblems().length > 0) {
+          <ul class="problem-list">
+            @for (problem of importProblems(); track $index) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
+        }
+        <p class="hint">{{ 'management.suppliers.previousKept' | transloco }}</p>
+      </div>
+    }
+
+    @if (preview(); as result) {
+      <div class="alert info" role="status">
+        <app-icon name="info" />
+        <p>
+          {{ 'management.suppliers.previewReady' | transloco: { name: result.scenario.name } }}
+          @for (supplier of result.suppliers; track supplier.id) {
+            @if (supplier.isNew) {
+              <span class="badge success">{{ 'management.suppliers.newSupplier' | transloco: { id: supplier.id } }}</span>
+            }
+          }
+        </p>
+      </div>
+
+      <ng-container *ngTemplateOutlet="scenarioView; context: { $implicit: result.scenario }" />
+    }
+
+    <div class="form-footer">
+      <button type="button" class="secondary" [disabled]="previewing() || confirming()" (click)="discardImport()">
+        {{ 'management.common.clear' | transloco }}
+      </button>
+
+      @if (preview()) {
+        <button type="button" class="primary" [disabled]="confirming()" (click)="confirmImport()">
+          {{ (confirming() ? 'management.common.saving' : 'management.suppliers.confirm') | transloco }}
+        </button>
+      } @else {
+        <button type="button" class="primary" [disabled]="previewing() || !documentText().trim()" (click)="runPreview()">
+          {{ (previewing() ? 'management.suppliers.validating' : 'management.suppliers.preview') | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="list" /></span>
+      <h2>{{ 'management.suppliers.listTitle' | transloco }}</h2>
+    </div>
+
+    @if (loading() || detailLoading()) {
+      <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+      <div class="state" role="alert">
+        <p>{{ loadErrorKey() | transloco }}</p>
+        <button type="button" class="secondary" (click)="load()">{{ 'feedback.retry' | transloco }}</button>
+      </div>
+    } @else if (scenarios().length === 0) {
+      <div class="empty-state">
+        <span class="card-icon"><app-icon name="layers" /></span>
+        <strong>{{ 'management.suppliers.emptyTitle' | transloco }}</strong>
+        <p>{{ 'management.suppliers.empty' | transloco }}</p>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <caption class="visually-hidden">{{ 'management.suppliers.listTitle' | transloco }}</caption>
+
+          <thead>
+          <tr>
+            <th scope="col">{{ 'management.common.name' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.source' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.suppliers' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.offers' | transloco }}</th>
+            <th scope="col">{{ 'management.suppliers.confirmedAt' | transloco }}</th>
+            <th scope="col" class="actions-column">{{ 'management.products.actions' | transloco }}</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (scenario of scenarios(); track scenario.id) {
+              <tr [class.selected]="selected()?.id === scenario.id">
+                <td>
+                  <strong>{{ scenario.name }}</strong>
+                  @if (scenario.simulated) {
+                    <span class="badge warning">{{ 'management.suppliers.simulated' | transloco }}</span>
+                  }
+                </td>
+                <td>{{ sourceKey(scenario.source) | transloco }}</td>
+                <td>{{ scenario.supplierIds.length }}</td>
+                <td>
+                  {{ offerCount(scenario) }}
+                  @if (scenario.productsWithoutOffers.length > 0) {
+                    <span class="hint">· {{ 'management.suppliers.withoutOffersCount' | transloco: { count: scenario.productsWithoutOffers.length } }}</span>
+                  }
+                </td>
+                <td>{{ scenario.confirmedAt ? (scenario.confirmedAt | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td class="actions-column">
+                  <button type="button" class="link" (click)="view(scenario)">{{ 'management.predefinedPizzas.details' | transloco }}</button>
+                  <button type="button" class="link danger" [disabled]="deletingId() !== null" (click)="delete(scenario)">
+                    {{ (deletingId() === scenario.id ? 'management.common.deleting' : 'management.common.delete') | transloco }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>

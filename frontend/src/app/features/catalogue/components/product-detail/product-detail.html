@@ -1,0 +1,138 @@
+<dialog #dialog class="product-detail" aria-labelledby="product-detail-title"
+        (close)="close()" (click)="onBackdropClick($event)">
+  @if (entry(); as entry) {
+    <div class="content" data-testid="product-detail">
+      <button type="button" class="close" [attr.aria-label]="'catalogue.detail.close' | transloco" (click)="close()">
+        <span aria-hidden="true">×</span>
+      </button>
+
+      <div class="image" [class.placeholder]="!entry.imageUrl">
+        @if (entry.imageUrl) {
+          <img [src]="entry.imageUrl" [alt]="entry.name" />
+        } @else {
+          <app-icon [name]="entry.isPredefinedPizza ? 'pizza' : 'box'" />
+        }
+      </div>
+
+      <div class="body">
+        @if (entry.category) {
+          <span class="category">{{ entry.category.name }}</span>
+        }
+
+        <h2 id="product-detail-title">{{ entry.name }}</h2>
+
+        @if (entry.description) {
+          <p class="description">{{ entry.description }}</p>
+        }
+
+        @if (entry.isPredefinedPizza && entry.defaultConfiguration?.length) {
+          <p class="components">
+            @for (component of entry.defaultConfiguration; track component.productId; let last = $last) {
+              {{ component.name }}{{ last ? '' : ', ' }}
+            }
+          </p>
+        }
+
+        @if (entry.isPredefinedPizza && canOrder()) {
+          <!-- Ordering: the size to order, from the size of the "from" price -->
+          <fieldset class="sizes">
+            <legend>{{ 'ordering.size' | transloco }}</legend>
+
+            @for (size of entry.availableSizes ?? []; track size.code) {
+              <label class="size" [class.selected]="size.code === sizeCode()">
+                <input type="radio" name="product-detail-size" [value]="size.code"
+                       [checked]="size.code === sizeCode()" (change)="selectSize(size.code)" />
+                <span class="size-name">{{ size.name }}</span>
+                <span class="size-price">{{ size.price.toFixed(2) }} €</span>
+              </label>
+            }
+
+            @for (size of entry.unavailableSizes ?? []; track size.code) {
+              <span class="size unavailable">
+                <span class="size-name">{{ size.name }}</span>
+                <span class="size-price">{{ 'catalogue.unavailable' | transloco }}</span>
+              </span>
+            }
+          </fieldset>
+        } @else if (entry.isPredefinedPizza) {
+          <!-- Information only, like the catalogue of the Manager -->
+          <span class="availability" [attr.data-availability]="entry.availability" data-testid="detail-availability">
+            {{ availabilityKey(entry) | transloco }}
+          </span>
+
+          <dl class="size-list" data-testid="detail-sizes">
+            @for (size of entry.availableSizes ?? []; track size.code) {
+              <div>
+                <dt>{{ size.name }}</dt>
+                <dd>{{ size.price.toFixed(2) }} €</dd>
+              </div>
+            }
+            @for (size of entry.unavailableSizes ?? []; track size.code) {
+              <div class="unavailable">
+                <dt>{{ size.name }}</dt>
+                <dd>{{ 'management.catalogue.unavailableSize' | transloco }}</dd>
+              </div>
+            }
+          </dl>
+        }
+
+        <p class="allergens">
+          <strong>{{ 'catalogue.allergens' | transloco }}:</strong>
+          @if (entry.allergens.length === 0) {
+            {{ 'catalogue.detail.noAllergens' | transloco }}
+          } @else {
+            @for (allergen of entry.allergens; track allergen.code; let last = $last) {
+              {{ allergen | allergenName }}{{ last ? '' : ', ' }}
+            }
+          }
+        </p>
+
+        @if (added(); as name) {
+          <p class="added" role="status" data-testid="product-added">
+            {{ 'ordering.builder.added' | transloco: { name: name } }}
+          </p>
+          <div class="actions">
+            <button type="button" class="btn secondary" (click)="close()">
+              {{ 'catalogue.detail.continue' | transloco }}
+            </button>
+            <a class="btn primary" routerLink="/cart" (click)="close()">
+              {{ 'ordering.builder.reviewOrder' | transloco }}
+            </a>
+          </div>
+        } @else {
+          <div class="footer">
+            @if (!entry.isPredefinedPizza || canOrder()) {
+              @if (price(); as value) {
+                <strong class="price" data-testid="detail-price">{{ value.toFixed(2) }} €</strong>
+              }
+            }
+
+            @if (canOrder()) {
+              <div class="quantity" role="group" [attr.aria-label]="'ordering.quantity' | transloco">
+                <button type="button" [disabled]="quantity() <= 1"
+                        [attr.aria-label]="'ordering.builder.less' | transloco" (click)="changeQuantity(-1)">−</button>
+                <span aria-live="polite">{{ quantity() }}</span>
+                <button type="button" [disabled]="quantity() >= maxQuantity"
+                        [attr.aria-label]="'ordering.builder.more' | transloco" (click)="changeQuantity(1)">+</button>
+              </div>
+            }
+          </div>
+
+          @if (canOrder()) {
+            <div class="actions single">
+              <button type="button" class="btn primary" data-testid="detail-order"
+                      [disabled]="!draft.canAddPizzas()" (click)="order()">
+                {{ 'catalogue.detail.order' | transloco }}
+              </button>
+            </div>
+            @if (!draft.canAddPizzas()) {
+              <p class="note">{{ 'ordering.builder.limitReached' | transloco }}</p>
+            }
+          } @else if (!entry.isPredefinedPizza) {
+            <p class="note" data-testid="pizzas-only">{{ 'catalogue.detail.pizzasOnly' | transloco }}</p>
+          }
+        }
+      </div>
+    </div>
+  }
+</dialog>

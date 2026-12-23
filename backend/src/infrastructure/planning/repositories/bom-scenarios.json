@@ -1,0 +1,1296 @@
+{
+  "scenarios": [
+    {
+      "id": "bom-pizzeria",
+      "name": "LaPrizza pizzeria (simulated)",
+      "description": "8 pizzas in 3 sizes, 2 doughs produced in-house and a purchased gluten-free dough, 23 raw materials (including water from the mains). order-lunch fits the stock; order-dinner needs replenishment, with the traditional dough partly in stock.",
+      "source": "SIMULATED",
+      "referenceDate": "2026-11-20",
+      "forecasts": [
+        {
+          "type": "pizza",
+          "date": "2026-11-25",
+          "product": "margherita",
+          "size": "m",
+          "quantity": 2,
+          "orderId": "order-lunch"
+        },
+        {
+          "type": "pizza",
+          "date": "2026-11-25",
+          "product": "funghi",
+          "size": "s",
+          "quantity": 1,
+          "orderId": "order-lunch"
+        },
+        {
+          "type": "pizza",
+          "date": "2026-11-25",
+          "product": "pepperoni",
+          "size": "l",
+          "quantity": 6,
+          "orderId": "order-dinner"
+        },
+        {
+          "type": "pizza",
+          "date": "2026-11-25",
+          "product": "quattro_formaggi",
+          "size": "m",
+          "quantity": 4,
+          "orderId": "order-dinner"
+        },
+        {
+          "type": "pizza",
+          "date": "2026-11-25",
+          "product": "vegetariana",
+          "size": "m",
+          "quantity": 3,
+          "orderId": "order-dinner"
+        },
+        {
+          "type": "pizza",
+          "date": "2026-11-25",
+          "product": "pesto_rucola",
+          "size": "m",
+          "quantity": 3,
+          "orderId": "order-dinner"
+        }
+      ],
+      "bom": [
+        {
+          "type": "raw",
+          "itemId": "wheat_flour"
+        },
+        {
+          "type": "raw",
+          "itemId": "wholemeal_flour"
+        },
+        {
+          "type": "raw",
+          "itemId": "fresh_yeast"
+        },
+        {
+          "type": "raw",
+          "itemId": "sea_salt"
+        },
+        {
+          "type": "raw",
+          "itemId": "water"
+        },
+        {
+          "type": "raw",
+          "itemId": "olive_oil"
+        },
+        {
+          "type": "raw",
+          "itemId": "tomato_pulp"
+        },
+        {
+          "type": "raw",
+          "itemId": "dried_oregano"
+        },
+        {
+          "type": "raw",
+          "itemId": "mozzarella"
+        },
+        {
+          "type": "raw",
+          "itemId": "gorgonzola"
+        },
+        {
+          "type": "raw",
+          "itemId": "parmesan"
+        },
+        {
+          "type": "raw",
+          "itemId": "goat_cheese"
+        },
+        {
+          "type": "raw",
+          "itemId": "ham"
+        },
+        {
+          "type": "raw",
+          "itemId": "pepperoni"
+        },
+        {
+          "type": "raw",
+          "itemId": "mushrooms"
+        },
+        {
+          "type": "raw",
+          "itemId": "black_olives"
+        },
+        {
+          "type": "raw",
+          "itemId": "green_peppers"
+        },
+        {
+          "type": "raw",
+          "itemId": "red_onion"
+        },
+        {
+          "type": "raw",
+          "itemId": "pineapple"
+        },
+        {
+          "type": "raw",
+          "itemId": "fresh_basil"
+        },
+        {
+          "type": "raw",
+          "itemId": "chili_flakes"
+        },
+        {
+          "type": "raw",
+          "itemId": "cherry_tomatoes"
+        },
+        {
+          "type": "raw",
+          "itemId": "rocket"
+        },
+        {
+          "type": "purchased",
+          "itemId": "gluten_free_dough"
+        },
+        {
+          "type": "purchased",
+          "itemId": "basil_pesto"
+        },
+        {
+          "type": "assembly",
+          "itemId": "traditional_dough",
+          "components": [
+            {
+              "itemId": "wheat_flour",
+              "quantity": 60
+            },
+            {
+              "itemId": "water",
+              "quantity": 36
+            },
+            {
+              "itemId": "olive_oil",
+              "quantity": 3
+            },
+            {
+              "itemId": "sea_salt",
+              "quantity": 2
+            },
+            {
+              "itemId": "fresh_yeast",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "wholemeal_dough",
+          "components": [
+            {
+              "itemId": "wholemeal_flour",
+              "quantity": 60
+            },
+            {
+              "itemId": "water",
+              "quantity": 36
+            },
+            {
+              "itemId": "olive_oil",
+              "quantity": 3
+            },
+            {
+              "itemId": "sea_salt",
+              "quantity": 2
+            },
+            {
+              "itemId": "fresh_yeast",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "tomato_sauce",
+          "components": [
+            {
+              "itemId": "tomato_pulp",
+              "quantity": 45
+            },
+            {
+              "itemId": "olive_oil",
+              "quantity": 3
+            },
+            {
+              "itemId": "sea_salt",
+              "quantity": 1
+            },
+            {
+              "itemId": "dried_oregano",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "margherita_s",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 2
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 2
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 80
+            },
+            {
+              "itemId": "fresh_basil",
+              "quantity": 2
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "margherita_m",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 3
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 3
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 120
+            },
+            {
+              "itemId": "fresh_basil",
+              "quantity": 3
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "margherita_l",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 4
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 4
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 160
+            },
+            {
+              "itemId": "fresh_basil",
+              "quantity": 4
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "pepperoni_s",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 2
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 2
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 80
+            },
+            {
+              "itemId": "pepperoni",
+              "quantity": 40
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "pepperoni_m",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 3
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 3
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 120
+            },
+            {
+              "itemId": "pepperoni",
+              "quantity": 60
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "pepperoni_l",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 4
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 4
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 160
+            },
+            {
+              "itemId": "pepperoni",
+              "quantity": 80
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "quattro_formaggi_s",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 2
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 2
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 80
+            },
+            {
+              "itemId": "gorgonzola",
+              "quantity": 40
+            },
+            {
+              "itemId": "parmesan",
+              "quantity": 10
+            },
+            {
+              "itemId": "goat_cheese",
+              "quantity": 40
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "quattro_formaggi_m",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 3
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 3
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 120
+            },
+            {
+              "itemId": "gorgonzola",
+              "quantity": 60
+            },
+            {
+              "itemId": "parmesan",
+              "quantity": 15
+            },
+            {
+              "itemId": "goat_cheese",
+              "quantity": 60
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "quattro_formaggi_l",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 4
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 4
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 160
+            },
+            {
+              "itemId": "gorgonzola",
+              "quantity": 80
+            },
+            {
+              "itemId": "parmesan",
+              "quantity": 20
+            },
+            {
+              "itemId": "goat_cheese",
+              "quantity": 80
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "vegetariana_s",
+          "components": [
+            {
+              "itemId": "wholemeal_dough",
+              "quantity": 2
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 2
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 80
+            },
+            {
+              "itemId": "mushrooms",
+              "quantity": 40
+            },
+            {
+              "itemId": "green_peppers",
+              "quantity": 40
+            },
+            {
+              "itemId": "red_onion",
+              "quantity": 40
+            },
+            {
+              "itemId": "black_olives",
+              "quantity": 10
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "vegetariana_m",
+          "components": [
+            {
+              "itemId": "wholemeal_dough",
+              "quantity": 3
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 3
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 120
+            },
+            {
+              "itemId": "mushrooms",
+              "quantity": 60
+            },
+            {
+              "itemId": "green_peppers",
+              "quantity": 60
+            },
+            {
+              "itemId": "red_onion",
+              "quantity": 60
+            },
+            {
+              "itemId": "black_olives",
+              "quantity": 15
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "vegetariana_l",
+          "components": [
+            {
+              "itemId": "wholemeal_dough",
+              "quantity": 4
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 4
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 160
+            },
+            {
+              "itemId": "mushrooms",
+              "quantity": 80
+            },
+            {
+              "itemId": "green_peppers",
+              "quantity": 80
+            },
+            {
+              "itemId": "red_onion",
+              "quantity": 80
+            },
+            {
+              "itemId": "black_olives",
+              "quantity": 20
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "havaiana_s",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 2
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 2
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 80
+            },
+            {
+              "itemId": "ham",
+              "quantity": 40
+            },
+            {
+              "itemId": "pineapple",
+              "quantity": 40
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "havaiana_m",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 3
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 3
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 120
+            },
+            {
+              "itemId": "ham",
+              "quantity": 60
+            },
+            {
+              "itemId": "pineapple",
+              "quantity": 60
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "havaiana_l",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 4
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 4
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 160
+            },
+            {
+              "itemId": "ham",
+              "quantity": 80
+            },
+            {
+              "itemId": "pineapple",
+              "quantity": 80
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "diavola_s",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 2
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 2
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 80
+            },
+            {
+              "itemId": "pepperoni",
+              "quantity": 40
+            },
+            {
+              "itemId": "chili_flakes",
+              "quantity": 2
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "diavola_m",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 3
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 3
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 120
+            },
+            {
+              "itemId": "pepperoni",
+              "quantity": 60
+            },
+            {
+              "itemId": "chili_flakes",
+              "quantity": 3
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "diavola_l",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 4
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 4
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 160
+            },
+            {
+              "itemId": "pepperoni",
+              "quantity": 80
+            },
+            {
+              "itemId": "chili_flakes",
+              "quantity": 4
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "funghi_s",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 2
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 2
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 80
+            },
+            {
+              "itemId": "mushrooms",
+              "quantity": 40
+            },
+            {
+              "itemId": "dried_oregano",
+              "quantity": 2
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "funghi_m",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 3
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 3
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 120
+            },
+            {
+              "itemId": "mushrooms",
+              "quantity": 60
+            },
+            {
+              "itemId": "dried_oregano",
+              "quantity": 3
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "funghi_l",
+          "components": [
+            {
+              "itemId": "traditional_dough",
+              "quantity": 4
+            },
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 4
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 160
+            },
+            {
+              "itemId": "mushrooms",
+              "quantity": 80
+            },
+            {
+              "itemId": "dried_oregano",
+              "quantity": 4
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "pesto_rucola_s",
+          "components": [
+            {
+              "itemId": "gluten_free_dough",
+              "quantity": 2
+            },
+            {
+              "itemId": "basil_pesto",
+              "quantity": 40
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 80
+            },
+            {
+              "itemId": "cherry_tomatoes",
+              "quantity": 40
+            },
+            {
+              "itemId": "rocket",
+              "quantity": 10
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "pesto_rucola_m",
+          "components": [
+            {
+              "itemId": "gluten_free_dough",
+              "quantity": 3
+            },
+            {
+              "itemId": "basil_pesto",
+              "quantity": 60
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 120
+            },
+            {
+              "itemId": "cherry_tomatoes",
+              "quantity": 60
+            },
+            {
+              "itemId": "rocket",
+              "quantity": 15
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "pesto_rucola_l",
+          "components": [
+            {
+              "itemId": "gluten_free_dough",
+              "quantity": 4
+            },
+            {
+              "itemId": "basil_pesto",
+              "quantity": 80
+            },
+            {
+              "itemId": "mozzarella",
+              "quantity": 160
+            },
+            {
+              "itemId": "cherry_tomatoes",
+              "quantity": 80
+            },
+            {
+              "itemId": "rocket",
+              "quantity": 20
+            }
+          ]
+        }
+      ],
+      "stock": [
+        {
+          "itemId": "traditional_dough",
+          "quantity": 12
+        },
+        {
+          "itemId": "wholemeal_dough",
+          "quantity": 0
+        },
+        {
+          "itemId": "tomato_sauce",
+          "quantity": 20
+        },
+        {
+          "itemId": "gluten_free_dough",
+          "quantity": 6
+        },
+        {
+          "itemId": "basil_pesto",
+          "quantity": 100
+        },
+        {
+          "itemId": "wheat_flour",
+          "quantity": 1500
+        },
+        {
+          "itemId": "wholemeal_flour",
+          "quantity": 300
+        },
+        {
+          "itemId": "fresh_yeast",
+          "quantity": 200
+        },
+        {
+          "itemId": "sea_salt",
+          "quantity": 500
+        },
+        {
+          "itemId": "water",
+          "quantity": 200000
+        },
+        {
+          "itemId": "olive_oil",
+          "quantity": 1000
+        },
+        {
+          "itemId": "tomato_pulp",
+          "quantity": 900
+        },
+        {
+          "itemId": "dried_oregano",
+          "quantity": 100
+        },
+        {
+          "itemId": "mozzarella",
+          "quantity": 1500
+        },
+        {
+          "itemId": "gorgonzola",
+          "quantity": 500
+        },
+        {
+          "itemId": "parmesan",
+          "quantity": 300
+        },
+        {
+          "itemId": "goat_cheese",
+          "quantity": 200
+        },
+        {
+          "itemId": "ham",
+          "quantity": 800
+        },
+        {
+          "itemId": "pepperoni",
+          "quantity": 300
+        },
+        {
+          "itemId": "mushrooms",
+          "quantity": 600
+        },
+        {
+          "itemId": "black_olives",
+          "quantity": 200
+        },
+        {
+          "itemId": "green_peppers",
+          "quantity": 400
+        },
+        {
+          "itemId": "red_onion",
+          "quantity": 400
+        },
+        {
+          "itemId": "pineapple",
+          "quantity": 500
+        },
+        {
+          "itemId": "fresh_basil",
+          "quantity": 50
+        },
+        {
+          "itemId": "chili_flakes",
+          "quantity": 50
+        },
+        {
+          "itemId": "cherry_tomatoes",
+          "quantity": 300
+        },
+        {
+          "itemId": "rocket",
+          "quantity": 100
+        }
+      ],
+      "deliveries": [],
+      "offers": [],
+      "itemUnits": [
+        {
+          "itemId": "wheat_flour",
+          "unit": "g"
+        },
+        {
+          "itemId": "wholemeal_flour",
+          "unit": "g"
+        },
+        {
+          "itemId": "fresh_yeast",
+          "unit": "g"
+        },
+        {
+          "itemId": "sea_salt",
+          "unit": "g"
+        },
+        {
+          "itemId": "water",
+          "unit": "ml"
+        },
+        {
+          "itemId": "olive_oil",
+          "unit": "ml"
+        },
+        {
+          "itemId": "tomato_pulp",
+          "unit": "g"
+        },
+        {
+          "itemId": "dried_oregano",
+          "unit": "g"
+        },
+        {
+          "itemId": "mozzarella",
+          "unit": "g"
+        },
+        {
+          "itemId": "gorgonzola",
+          "unit": "g"
+        },
+        {
+          "itemId": "parmesan",
+          "unit": "g"
+        },
+        {
+          "itemId": "goat_cheese",
+          "unit": "g"
+        },
+        {
+          "itemId": "ham",
+          "unit": "g"
+        },
+        {
+          "itemId": "pepperoni",
+          "unit": "g"
+        },
+        {
+          "itemId": "mushrooms",
+          "unit": "g"
+        },
+        {
+          "itemId": "black_olives",
+          "unit": "g"
+        },
+        {
+          "itemId": "green_peppers",
+          "unit": "g"
+        },
+        {
+          "itemId": "red_onion",
+          "unit": "g"
+        },
+        {
+          "itemId": "pineapple",
+          "unit": "g"
+        },
+        {
+          "itemId": "fresh_basil",
+          "unit": "g"
+        },
+        {
+          "itemId": "chili_flakes",
+          "unit": "g"
+        },
+        {
+          "itemId": "cherry_tomatoes",
+          "unit": "g"
+        },
+        {
+          "itemId": "rocket",
+          "unit": "g"
+        },
+        {
+          "itemId": "gluten_free_dough",
+          "unit": "unit"
+        },
+        {
+          "itemId": "basil_pesto",
+          "unit": "ml"
+        },
+        {
+          "itemId": "traditional_dough",
+          "unit": "unit"
+        },
+        {
+          "itemId": "wholemeal_dough",
+          "unit": "unit"
+        },
+        {
+          "itemId": "tomato_sauce",
+          "unit": "unit"
+        },
+        {
+          "itemId": "margherita_s",
+          "unit": "unit"
+        },
+        {
+          "itemId": "margherita_m",
+          "unit": "unit"
+        },
+        {
+          "itemId": "margherita_l",
+          "unit": "unit"
+        },
+        {
+          "itemId": "pepperoni_s",
+          "unit": "unit"
+        },
+        {
+          "itemId": "pepperoni_m",
+          "unit": "unit"
+        },
+        {
+          "itemId": "pepperoni_l",
+          "unit": "unit"
+        },
+        {
+          "itemId": "quattro_formaggi_s",
+          "unit": "unit"
+        },
+        {
+          "itemId": "quattro_formaggi_m",
+          "unit": "unit"
+        },
+        {
+          "itemId": "quattro_formaggi_l",
+          "unit": "unit"
+        },
+        {
+          "itemId": "vegetariana_s",
+          "unit": "unit"
+        },
+        {
+          "itemId": "vegetariana_m",
+          "unit": "unit"
+        },
+        {
+          "itemId": "vegetariana_l",
+          "unit": "unit"
+        },
+        {
+          "itemId": "havaiana_s",
+          "unit": "unit"
+        },
+        {
+          "itemId": "havaiana_m",
+          "unit": "unit"
+        },
+        {
+          "itemId": "havaiana_l",
+          "unit": "unit"
+        },
+        {
+          "itemId": "diavola_s",
+          "unit": "unit"
+        },
+        {
+          "itemId": "diavola_m",
+          "unit": "unit"
+        },
+        {
+          "itemId": "diavola_l",
+          "unit": "unit"
+        },
+        {
+          "itemId": "funghi_s",
+          "unit": "unit"
+        },
+        {
+          "itemId": "funghi_m",
+          "unit": "unit"
+        },
+        {
+          "itemId": "funghi_l",
+          "unit": "unit"
+        },
+        {
+          "itemId": "pesto_rucola_s",
+          "unit": "unit"
+        },
+        {
+          "itemId": "pesto_rucola_m",
+          "unit": "unit"
+        },
+        {
+          "itemId": "pesto_rucola_l",
+          "unit": "unit"
+        }
+      ]
+    },
+    {
+      "id": "bom-invalid-cycle",
+      "name": "Invalid BOM: cyclic recipe (simulated)",
+      "description": "The tomato sauce recipe uses the pizza that uses it: the calculation is refused and the cycle is explained.",
+      "source": "SIMULATED",
+      "referenceDate": "2026-11-20",
+      "forecasts": [
+        {
+          "type": "pizza",
+          "date": "2026-11-25",
+          "product": "margherita",
+          "size": "m",
+          "quantity": 1,
+          "orderId": "order-cycle"
+        }
+      ],
+      "bom": [
+        {
+          "type": "assembly",
+          "itemId": "margherita_m",
+          "components": [
+            {
+              "itemId": "tomato_sauce",
+              "quantity": 3
+            }
+          ]
+        },
+        {
+          "type": "assembly",
+          "itemId": "tomato_sauce",
+          "components": [
+            {
+              "itemId": "margherita_m",
+              "quantity": 1
+            }
+          ]
+        }
+      ],
+      "stock": [],
+      "deliveries": [],
+      "offers": [],
+      "itemUnits": []
+    },
+    {
+      "id": "bom-invalid-incomplete",
+      "name": "Invalid BOM: incomplete recipe and unknown pizza (simulated)",
+      "description": "The margherita recipe uses basil without a definition and the calzone has no BOM for the large size: both problems are explained.",
+      "source": "SIMULATED",
+      "referenceDate": "2026-11-20",
+      "forecasts": [
+        {
+          "type": "pizza",
+          "date": "2026-11-25",
+          "product": "margherita",
+          "size": "m",
+          "quantity": 1,
+          "orderId": "order-incomplete"
+        },
+        {
+          "type": "pizza",
+          "date": "2026-11-25",
+          "product": "calzone",
+          "size": "l",
+          "quantity": 2,
+          "orderId": "order-incomplete"
+        }
+      ],
+      "bom": [
+        {
+          "type": "assembly",
+          "itemId": "margherita_m",
+          "components": [
+            {
+              "itemId": "mozzarella",
+              "quantity": 120
+            },
+            {
+              "itemId": "fresh_basil",
+              "quantity": 3
+            }
+          ]
+        },
+        {
+          "type": "raw",
+          "itemId": "mozzarella"
+        }
+      ],
+      "stock": [
+        {
+          "itemId": "mozzarella",
+          "quantity": 500
+        }
+      ],
+      "deliveries": [],
+      "offers": [],
+      "itemUnits": []
+    }
+  ]
+}

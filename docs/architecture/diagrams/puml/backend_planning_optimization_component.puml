@@ -1,0 +1,60 @@
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Backend Planning & Optimization - Configuration and Execution (WEB07 / AI05)
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam nodesep 40
+skinparam ranksep 60
+
+Container_Ext(web, "Web Application", "Angular", "Manager pages for forecasts, supplier scenarios and planning")
+
+Container_Boundary(backend, "Backend API - Node.js / Express") {
+
+    Component(security, "Security & Request Validation", "Express Middleware", "Requires an authenticated Manager")
+
+    Component(configApi, "Planning Configuration API", "Express REST API", "Forecasts, supplier scenarios and product export")
+
+    Component(planningApi, "Planning API", "Express REST API", "Planning execution and results")
+
+    Component(forecastService, "Consumption Forecast Service", "Application Service", "Validates and versions daily forecasts")
+
+    Component(supplierService, "Supplier Scenario Service", "Application Service", "Validates, imports and confirms supplier scenarios")
+
+    Component(productService, "Product Management Service", "Application Service", "Provides the products to export")
+
+    Component(planningService, "Planning Management Services", "Application Services", "Capture inputs, invoke calculations, store outcomes and confirm operational BOM consumption")
+
+    Component(planningPort, "AI Planning Port", "Application interface", "BOM and requirements calculation contract")
+
+    Component(aiAdapter, "AI Planning HTTP Adapter", "HTTP / JSON", "Invokes the SWI-Prolog planning service")
+
+    Component(persistence, "Persistence Adapters", "Mongoose / Repositories", "Forecasts, scenarios and planning results")
+}
+
+ContainerDb_Ext(db, "Database", "MongoDB", "Planning-related data")
+
+Container_Ext(ai, "AI Planning Service", "SWI-Prolog", "BOM and requirements planning")
+
+Rel(web, configApi, "Manages forecasts and supplier scenarios", "REST / JSON")
+Rel(web, planningApi, "Requests planning and consults results", "REST / JSON")
+
+Rel_D(configApi, security, "Uses")
+Rel_D(planningApi, security, "Uses")
+
+Rel(configApi, forecastService, "Invokes")
+Rel(configApi, supplierService, "Invokes")
+Rel(configApi, productService, "Exports products")
+
+Rel(planningApi, planningService, "Invokes")
+Rel(planningService, planningPort, "Requests calculations")
+Rel(aiAdapter, planningPort, "Implements")
+Rel(aiAdapter, ai, "Requests calculations and receives results", "HTTP / JSON")
+
+Rel(forecastService, persistence, "Uses")
+Rel(supplierService, persistence, "Uses")
+Rel(planningService, persistence, "Captures inputs and stores outcomes through repositories")
+Rel(persistence, db, "Reads and writes", "MongoDB")
+
+@enduml

@@ -1,0 +1,244 @@
+<section class="dashboard">
+  <div class="dashboard-heading">
+    <span class="eyebrow">{{ ('management.dashboard.' + role() + '.eyebrow') | transloco }}</span>
+    <h1>{{ 'management.dashboard.summaryTitle' | transloco }}</h1>
+    <p>{{ 'management.dashboard.summaryDescription' | transloco }}</p>
+  </div>
+
+  <!-- A figure per subject, each leading to the page where it is handled -->
+  <ul class="metrics">
+    @for (metric of metrics(); track metric.id) {
+      @let value = valueOf(metric.id);
+      <li class="metric" [attr.data-metric]="metric.id">
+        <span class="metric-icon"><app-icon [name]="metric.icon" /></span>
+
+        <span class="metric-label">{{ ('management.dashboard.metrics.' + metric.id) | transloco }}</span>
+
+        @switch (value.state) {
+          @case ('loading') {
+            <strong class="metric-value loading" aria-busy="true">…</strong>
+          }
+          @case ('error') {
+            <span class="metric-error" role="alert">
+              {{ 'management.dashboard.metricError' | transloco }}
+              <button type="button" class="link" (click)="load(metric.id)">{{ 'feedback.retry' | transloco }}</button>
+            </span>
+          }
+          @case ('ready') {
+            <strong class="metric-value" data-testid="metric-value">
+              @if (metric.money) {
+                {{ $any(value).value | currency: 'EUR' : 'symbol' : '1.2-2' }}
+              } @else {
+                {{ $any(value).value }}
+              }
+            </strong>
+          }
+        }
+
+        @if (metric.path) {
+          <a class="metric-link" [routerLink]="metric.path">
+            {{ ('management.dashboard.metrics.' + metric.id + 'Link') | transloco }} →
+          </a>
+        } @else {
+          <span class="metric-note">{{ ('management.dashboard.metrics.' + metric.id + 'Note') | transloco }}</span>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (charts().size) {
+    <div class="charts">
+      <!-- Orders per day: one bar per day of the last 30 -->
+      @if (charts().has('ordersByDay')) {
+        <article class="chart-card wide" data-chart="ordersByDay">
+          <header>
+            <h2>{{ 'management.dashboard.charts.ordersByDay' | transloco }}</h2>
+            <p>{{ 'management.dashboard.charts.ordersByDayHint' | transloco }}</p>
+          </header>
+
+          @switch (orders().state) {
+            @case ('loading') {
+              <p class="chart-state" aria-busy="true">{{ 'management.dashboard.charts.loading' | transloco }}</p>
+            }
+            @case ('error') {
+              <p class="chart-state error" role="alert">
+                {{ 'management.dashboard.metricError' | transloco }}
+                <button type="button" class="link" (click)="reloadOrders()">{{ 'feedback.retry' | transloco }}</button>
+              </p>
+            }
+            @case ('ready') {
+              <div class="columns" role="img"
+                   [attr.aria-label]="'management.dashboard.charts.ordersByDay' | transloco">
+                <div class="grid" aria-hidden="true">
+                  @for (step of gridSteps; track step) {
+                    <span class="grid-line" [style.bottom.%]="step * 100">
+                      <span class="grid-label">{{ daysMax() * step }}</span>
+                    </span>
+                  }
+                </div>
+
+                <div class="bars">
+                  @for (day of days(); track day.date.getTime(); let index = $index; let last = $last) {
+                    <div class="column" tabindex="0" data-testid="day-bar"
+                         [attr.aria-label]="(day.date | date: 'd MMM') + ': ' + day.orders">
+                      <span class="bar" [style.height.%]="barHeight(day.orders, daysMax())"
+                            [class.empty]="day.orders === 0"></span>
+                      <span class="tooltip" role="tooltip">
+                        <strong>{{ day.date | date: 'EEE d MMM' }}</strong>
+                        {{ 'management.dashboard.charts.ordersCount' | transloco: { count: day.orders } }}
+                        · {{ day.revenue | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                      </span>
+                      @if (index % 5 === 0 || last) {
+                        <span class="day-label" aria-hidden="true">{{ day.date | date: 'd/M' }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- The same figures as a table, for screen readers -->
+              <table class="visually-hidden">
+                <caption>{{ 'management.dashboard.charts.ordersByDay' | transloco }}</caption>
+                <tbody>
+                  @for (day of days(); track day.date.getTime()) {
+                    <tr><th scope="row">{{ day.date | date: 'd MMM' }}</th><td>{{ day.orders }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            }
+          }
+        </article>
+      }
+
+      <!-- Best-selling pizzas of the same 30 days -->
+      @if (charts().has('topPizzas')) {
+        <article class="chart-card" data-chart="topPizzas">
+          <header>
+            <h2>{{ 'management.dashboard.charts.topPizzas' | transloco }}</h2>
+            <p>{{ 'management.dashboard.charts.topPizzasHint' | transloco }}</p>
+          </header>
+
+          @switch (orders().state) {
+            @case ('loading') {
+              <p class="chart-state" aria-busy="true">{{ 'management.dashboard.charts.loading' | transloco }}</p>
+            }
+            @case ('error') {
+              <p class="chart-state error" role="alert">
+                {{ 'management.dashboard.metricError' | transloco }}
+                <button type="button" class="link" (click)="reloadOrders()">{{ 'feedback.retry' | transloco }}</button>
+              </p>
+            }
+            @case ('ready') {
+              @if (pizzas().length) {
+                <ol class="ranks">
+                  @for (bar of pizzas(); track bar.label) {
+                    <li data-testid="rank-row">
+                      <span class="rank-label">{{ bar.label }}</span>
+                      <span class="rank-track"><span class="rank-bar" [style.width.%]="barHeight(bar.value, pizzasMax())"></span></span>
+                      <span class="rank-value">{{ bar.value }}</span>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <p class="chart-state">{{ 'management.dashboard.charts.noOrders' | transloco }}</p>
+              }
+            }
+          }
+        </article>
+      }
+
+      <!-- The products closest to running out -->
+      @if (charts().has('lowestStock')) {
+        <article class="chart-card" data-chart="lowestStock">
+          <header>
+            <h2>{{ 'management.dashboard.charts.lowestStock' | transloco }}</h2>
+            <p>{{ 'management.dashboard.charts.lowestStockHint' | transloco }}</p>
+          </header>
+
+          @switch (stock().state) {
+            @case ('loading') {
+              <p class="chart-state" aria-busy="true">{{ 'management.dashboard.charts.loading' | transloco }}</p>
+            }
+            @case ('error') {
+              <p class="chart-state error" role="alert">
+                {{ 'management.dashboard.metricError' | transloco }}
+                <button type="button" class="link" (click)="reloadStock()">{{ 'feedback.retry' | transloco }}</button>
+              </p>
+            }
+            @case ('ready') {
+              @if (lowStock().length) {
+                <ol class="ranks">
+                  @for (bar of lowStock(); track bar.label) {
+                    <li data-testid="stock-row" [class.out]="bar.value === 0">
+                      <span class="rank-label">{{ bar.label }}</span>
+                      <span class="rank-track">
+                        @if (bar.value === 0) {
+                          <span class="out-badge">
+                            <app-icon name="alert" />
+                            {{ 'management.dashboard.charts.outOfStock' | transloco }}
+                          </span>
+                        } @else {
+                          <span class="rank-bar" [style.width.%]="barHeight(bar.value, lowStockMax())"></span>
+                        }
+                      </span>
+                      <span class="rank-value">{{ bar.value }}</span>
+                    </li>
+                  }
+                </ol>
+                <a class="metric-link" routerLink="/management/stock">
+                  {{ 'management.dashboard.metrics.outOfStockLink' | transloco }} →
+                </a>
+              } @else {
+                <p class="chart-state">{{ 'management.dashboard.charts.noStock' | transloco }}</p>
+              }
+            }
+          }
+        </article>
+      }
+
+      <!-- The ingredients chosen most, one column per component type -->
+      @if (charts().has('topIngredients')) {
+        <article class="chart-card wide" data-chart="topIngredients">
+          <header>
+            <h2>{{ 'management.dashboard.charts.topIngredients' | transloco }}</h2>
+            <p>{{ 'management.dashboard.charts.topIngredientsHint' | transloco }}</p>
+          </header>
+
+          @switch (ingredientsState()) {
+            @case ('loading') {
+              <p class="chart-state" aria-busy="true">{{ 'management.dashboard.charts.loading' | transloco }}</p>
+            }
+            @case ('error') {
+              <p class="chart-state error" role="alert">
+                {{ 'management.dashboard.metricError' | transloco }}
+                <button type="button" class="link" (click)="reloadIngredients()">{{ 'feedback.retry' | transloco }}</button>
+              </p>
+            }
+            @case ('ready') {
+              @if (ingredients().length) {
+                <div class="ingredient-groups">
+                  @for (group of ingredients(); track group.type) {
+                    <section class="ingredient-group" data-testid="ingredient-group">
+                      <h3>{{ group.type }}</h3>
+                      <ol class="ranks">
+                        @for (bar of group.bars; track bar.label) {
+                          <li>
+                            <span class="rank-label">{{ bar.label }}</span>
+                            <span class="rank-track"><span class="rank-bar" [style.width.%]="barHeight(bar.value, ingredientsMax())"></span></span>
+                            <span class="rank-value">{{ bar.value }}</span>
+                          </li>
+                        }
+                      </ol>
+                    </section>
+                  }
+                </div>
+              } @else {
+                <p class="chart-state">{{ 'management.dashboard.charts.noOrders' | transloco }}</p>
+              }
+            }
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,35 @@
+<div class="notice-shell">
+  <article class="notice" aria-labelledby="notice-title">
+    <header class="notice-header">
+      <span class="eyebrow">{{ 'privacyNotice.eyebrow' | transloco }}</span>
+      <h1 id="notice-title">{{ 'privacyNotice.title' | transloco }}</h1>
+      <p class="updated">{{ 'privacyNotice.updated' | transloco }}</p>
+    </header>
+
+    <nav class="contents" aria-labelledby="notice-contents">
+      <h2 id="notice-contents">{{ 'privacyNotice.contents' | transloco }}</h2>
+
+      <ol>
+        @for (section of sections; track section.key) {
+          <li>
+            <a [href]="'#notice-' + section.key" (click)="scrollTo($event, section.key)">
+              {{ ('privacyNotice.sections.' + section.key + '.title') | transloco }}
+            </a>
+          </li>
+        }
+      </ol>
+    </nav>
+
+    @for (section of sections; track section.key) {
+      <section class="notice-section" [attr.aria-labelledby]="'notice-' + section.key">
+        <h2 [id]="'notice-' + section.key" tabindex="-1">
+          {{ ('privacyNotice.sections.' + section.key + '.title') | transloco }}
+        </h2>
+
+        @for (paragraph of section.paragraphKeys; track paragraph) {
+          <p>{{ paragraph | transloco }}</p>
+        }
+      </section>
+    }
+  </article>
+</div>

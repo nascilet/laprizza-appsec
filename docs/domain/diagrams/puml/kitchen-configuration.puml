@@ -1,0 +1,188 @@
+@startuml
+title LaPrizza - Kitchen Configuration Domain Model
+
+skinparam classAttributeIconSize 10
+skinparam shadowing false
+skinparam packageStyle rectangle
+left to right direction
+
+package "Kitchen Configuration Aggregate" {
+    class KitchenConfiguration <<AggregateRoot>> {
+        - code : String <<identity>>
+        - name : String
+        - active : boolean
+        - revision : int
+    }
+
+    class KitchenResource <<Entity>> {
+        - id : String <<identity>>
+        - type : KitchenResourceType
+        - name : String
+        - capacity : int
+    }
+
+    enum KitchenResourceType {
+        ASSEMBLY_EMPLOYEE
+        OVEN
+    }
+
+    class SceneBinding <<ValueObject>> {
+        - equipmentId : String
+        - placement : String
+        - index : int
+    }
+
+    class KitchenDimensions <<ValueObject>> {
+        - width : Decimal
+        - depth : Decimal
+        - height : Decimal
+    }
+
+    class KitchenEquipment <<Entity>> {
+        - id : String <<identity>>
+        - name : String
+        - type : String
+        - category : EquipmentCategory
+    }
+
+    enum EquipmentCategory {
+        KITCHEN
+        ASSEMBLY_LINE
+    }
+
+    class EquipmentDimensions <<ValueObject>> {
+        - width : Decimal
+        - depth : Decimal
+        - height : Decimal
+    }
+
+    class KitchenElementPlacement <<ValueObject>> {
+        - positionX : Decimal
+        - positionY : Decimal
+        - positionZ : Decimal
+        - rotationX : Decimal
+        - rotationY : Decimal
+        - rotationZ : Decimal
+        - scaleX : Decimal
+        - scaleY : Decimal
+        - scaleZ : Decimal
+    }
+
+    class AssemblyLine <<Entity>> {
+        - id : String <<identity>>
+        - name : String
+        - direction : FlowDirection
+    }
+
+    enum FlowDirection {
+        LEFT_TO_RIGHT
+        RIGHT_TO_LEFT
+    }
+
+    class Wall <<ValueObject>> {
+        - side : WallSide
+        - finish : WallFinish [0..1]
+    }
+
+    enum WallSide {
+        BACK
+        FRONT
+        LEFT
+        RIGHT
+    }
+
+    enum WallFinish {
+        BRICK
+        PAINTED
+    }
+
+    class WallOpening <<ValueObject>> {
+        - type : OpeningType
+        - offset : Decimal
+        - width : Decimal
+        - height : Decimal
+        - sillHeight : Decimal
+    }
+
+    enum OpeningType {
+        WINDOW
+        DOOR
+    }
+
+    KitchenConfiguration "1" *-- "1" KitchenDimensions : defines spatial boundaries
+    KitchenConfiguration "1" *-- "0..4" Wall : specifies
+    KitchenConfiguration "1" *-- "1" AssemblyLine : defines flow through
+    KitchenConfiguration "1" *-- "1..*" KitchenEquipment : contains
+    KitchenConfiguration "1" *-- "0..*" KitchenResource : prepares pizzas with
+    KitchenResource "1" *-- "0..1" SceneBinding : is shown by
+    KitchenResource ..> KitchenResourceType
+    SceneBinding "0..*" --> "0..1" KitchenEquipment : equipment
+
+    KitchenEquipment "1" *-- "1" EquipmentDimensions : has size
+    KitchenEquipment "1" *-- "1" KitchenElementPlacement : is positioned by
+    KitchenEquipment ..> EquipmentCategory
+
+    AssemblyLine "0..1" --> "1" KitchenEquipment : main counter
+    AssemblyLine "0..1" --> "0..*" KitchenEquipment : flow equipment
+    AssemblyLine "0..1" --> "0..*" KitchenEquipment : supporting equipment
+    AssemblyLine ..> FlowDirection
+
+    Wall "1" *-- "0..*" WallOpening : contains
+    Wall ..> WallSide
+    Wall ..> WallFinish
+    WallOpening ..> OpeningType
+}
+
+package "Resource Availability Aggregate" {
+    class ResourceAvailability <<AggregateRoot>> {
+        - id : String <<identity>>
+        - from : DateTime
+        - to : DateTime
+        - unavailableSlots : int
+        - reason : String
+        - revokedAt : DateTime
+        - revocationReason : String
+    }
+}
+
+package "Preparation Timing Rules Aggregate" {
+    class PreparationTimingRules <<AggregateRoot>> {
+        - version : String <<identity>>
+        - status : TimingRulesStatus
+        - assembly : AssemblyParameters
+        - cooking : CookingParameters
+    }
+
+    class TimingRole <<ValueObject>> {
+        - pizzaComponentTypeCode : String
+        - role : DOUGH | SAUCE | CHEESE | TOPPING
+    }
+
+    class PreparationActivityDefinition <<ValueObject>> {
+        - code : ASSEMBLY | COOKING
+        - resourceType : KitchenResourceType
+        - dependsOn : String[]
+    }
+
+    enum TimingRulesStatus {
+        DRAFT
+        ACTIVE
+        RETIRED
+    }
+
+    PreparationTimingRules "1" *-- "1..*" TimingRole : maps component types
+    PreparationTimingRules "1" *-- "2" PreparationActivityDefinition : defines
+    PreparationTimingRules ..> TimingRulesStatus
+}
+
+' Referenced from Product Catalogue and Stock.
+package "Pizza Component Type Aggregate" {
+    class PizzaComponentType <<AggregateRoot>> {
+        - code : String <<identity>>
+    }
+}
+
+ResourceAvailability "0..*" --> "1" KitchenConfiguration : of the configuration
+ResourceAvailability "0..*" --> "1" KitchenResource : restricts
+TimingRole "0..*" --> "1" PizzaComponentType : role of
+@enduml

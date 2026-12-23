@@ -1,0 +1,20 @@
+<div class="feedback-outlet" aria-live="polite">
+  @for (message of feedback.messages(); track message.id) {
+    <div
+      class="feedback-message"
+      [class]="'feedback-message ' + message.kind"
+      [attr.role]="message.kind === 'error' ? 'alert' : 'status'"
+    >
+      <span>{{ message.messageKey | transloco: message.params }}</span>
+
+      <button
+        type="button"
+        class="dismiss"
+        [attr.aria-label]="'feedback.close' | transloco"
+        (click)="feedback.dismiss(message.id)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</div>

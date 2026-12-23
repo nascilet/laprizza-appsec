@@ -1,0 +1,265 @@
+<section class="management-page">
+  <div class="queue-heading">
+    <div>
+      <span class="eyebrow">{{ 'management.orderQueue.eyebrow' | transloco }}</span>
+      <h1>{{ 'management.navigation.orderQueue' | transloco }}</h1>
+      <p class="intro">{{ 'management.orderQueue.description' | transloco }}</p>
+    </div>
+
+    <!-- Real operation, not a simulation or a replay -->
+    <span class="live-badge" data-testid="live-badge">
+      <span class="live-dot" aria-hidden="true"></span>
+      {{ 'management.orderQueue.live' | transloco }}
+    </span>
+  </div>
+
+  <div class="stats">
+    <article class="stat-card">
+      <span>{{ 'management.orderQueue.waiting' | transloco }}</span>
+      <strong data-testid="stat-waiting">{{ waiting() ?? '…' }}</strong>
+    </article>
+    <article class="stat-card">
+      <span>{{ 'management.orderQueue.inProgress' | transloco }}</span>
+      <strong data-testid="stat-in-progress">{{ inProgress() ?? '…' }}</strong>
+    </article>
+    <article class="stat-card">
+      <span>{{ 'management.orderQueue.readyToday' | transloco }}</span>
+      <strong data-testid="stat-ready">{{ readyToday() ?? '…' }}</strong>
+    </article>
+  </div>
+
+  <!-- Orders not yet ready, oldest first, with every pizza -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="receipt" /></span>
+      <h2>{{ 'management.orderQueue.openTitle' | transloco }}</h2>
+    </div>
+
+    @switch (open().state) {
+      @case ('loading') {
+        <app-loading-indicator />
+      }
+      @case ('error') {
+        <div class="state" role="alert">
+          <p>{{ $any(open()).messageKey | transloco }}</p>
+          <button type="button" class="secondary" (click)="load()">{{ 'feedback.retry' | transloco }}</button>
+        </div>
+      }
+      @case ('ready') {
+        @let orders = $any(open()).value;
+        @if (orders.length === 0) {
+          <div class="empty-state">
+            <span class="card-icon"><app-icon name="check-circle" /></span>
+            <strong>{{ 'management.orderQueue.emptyTitle' | transloco }}</strong>
+            <p>{{ 'management.orderQueue.empty' | transloco }}</p>
+          </div>
+        } @else {
+          <div class="table-wrapper">
+            <table>
+              <caption class="visually-hidden">{{ 'management.orderQueue.openTitle' | transloco }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'management.orderQueue.order' | transloco }}</th>
+                  <th scope="col">{{ 'management.orderQueue.delivery' | transloco }}</th>
+                  <th scope="col">{{ 'management.orderQueue.submitted' | transloco }}</th>
+                  <th scope="col" class="pizzas-column">{{ 'management.orderQueue.pizzas' | transloco }}</th>
+                  <th scope="col" class="actions-column">{{ 'management.products.actions' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (order of orders; track order.orderId) {
+                  <tr data-testid="open-order">
+                    <td>
+                      <strong>{{ order.orderNumber }}</strong>
+                      <span class="badge" [class.warning]="order.status === 'IN_PREPARATION'">
+                        {{ ('ordering.status.' + order.status) | transloco }}
+                      </span>
+                    </td>
+                    <td>
+                      @if (order.markerCode) {
+                        <span class="marker">{{ order.markerCode }}</span>
+                      } @else {
+                        {{ 'ordering.cart.notAtTable' | transloco }}
+                      }
+                    </td>
+                    <td>{{ order.confirmedAt | date: 'HH:mm' }}</td>
+                    <td class="pizzas-column">
+                      <ul class="pizza-list">
+                        @for (pizza of order.pizzas; track pizza.id) {
+                          <li data-testid="queued-pizza">
+                            <span class="pizza-state" [attr.data-status]="pizza.status">
+                              {{ ('ordering.pizzaStatus.' + pizza.status) | transloco }}
+                            </span>
+                            <span class="pizza-id">{{ pizza.id }}</span>
+                            <span>{{ pizza.pizza.name }} ({{ pizza.pizza.sizeName }})</span>
+                            <button type="button" class="link pizza-toggle" data-testid="pizza-details"
+                                    [attr.aria-expanded]="selectedPizza() === pizza.id"
+                                    [attr.aria-controls]="'pizza-detail-' + pizza.id"
+                                    (click)="togglePizza(pizza)">
+                              {{ (selectedPizza() === pizza.id ? 'management.orderQueue.hidePlan' : 'management.orderQueue.showPlan') | transloco }}
+                            </button>
+
+                            <!-- The pizza's plan and history (no customer data) -->
+                            @if (selectedPizza() === pizza.id) {
+                              <div class="pizza-detail" [id]="'pizza-detail-' + pizza.id" data-testid="pizza-detail">
+                                <section>
+                                  <h3>{{ 'management.orderQueue.plan' | transloco }}</h3>
+                                  @switch (plans().state) {
+                                    @case ('loading') {
+                                      <p class="hint">{{ 'management.dashboard.charts.loading' | transloco }}</p>
+                                    }
+                                    @case ('error') {
+                                      <p class="hint" role="alert">{{ 'management.orderQueue.planError' | transloco }}</p>
+                                    }
+                                    @case ('ready') {
+                                      @if (planOf(pizza); as plan) {
+                                        <p class="plan-title">
+                                          {{ 'management.orderQueue.planVersion' | transloco: { version: plan.version } }}
+                                          @if (plan.simulation) {
+                                            <span class="badge warning">{{ 'management.orderQueue.simulation' | transloco }}</span>
+                                          }
+                                          @if (plan.activatedAt) {
+                                            <span class="hint">· {{ 'management.orderQueue.activeSince' | transloco: { time: (plan.activatedAt | date: 'HH:mm') } }}</span>
+                                          }
+                                        </p>
+                                        <ul class="plan-steps">
+                                          @for (step of plan.activities; track step.activity) {
+                                            <li data-testid="plan-step">
+                                              <strong>{{ ('management.orderQueue.activity.' + step.activity) | transloco }}</strong>
+                                              <span>
+                                                {{ step.resourceId }}
+                                                @if (step.slot !== null) {
+                                                  · {{ 'management.orderQueue.slot' | transloco: { slot: step.slot } }}
+                                                }
+                                              </span>
+                                              <span class="hint">{{ step.start | date: 'HH:mm' }}–{{ step.end | date: 'HH:mm' }}</span>
+                                            </li>
+                                          }
+                                        </ul>
+                                      } @else {
+                                        <p class="hint" data-testid="no-plan">{{ 'management.orderQueue.noPlan' | transloco }}</p>
+                                      }
+                                    }
+                                  }
+                                </section>
+
+                                <section>
+                                  <h3>{{ 'management.orderQueue.history' | transloco }}</h3>
+                                  <ul class="plan-steps">
+                                    <li>
+                                      <strong>{{ 'management.orderQueue.submitted' | transloco }}</strong>
+                                      <span>{{ pizza.confirmedAt | date: 'HH:mm' }}</span>
+                                    </li>
+                                    <li>
+                                      <strong>{{ 'management.orderQueue.started' | transloco }}</strong>
+                                      <span>{{ pizza.startedAt ? (pizza.startedAt | date: 'HH:mm') : '—' }}</span>
+                                    </li>
+                                    <li>
+                                      <strong>{{ 'management.orderQueue.completed' | transloco }}</strong>
+                                      <span>{{ pizza.completedAt ? (pizza.completedAt | date: 'HH:mm') : '—' }}</span>
+                                    </li>
+                                  </ul>
+                                </section>
+                              </div>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    </td>
+                    <td class="actions-column">
+                      @if (order.markerCode) {
+                        @if (releasingId() === order.orderId) {
+                          <form class="release-form" (submit)="$event.preventDefault(); confirmRelease(order)" novalidate>
+                            <label class="visually-hidden" [for]="'release-' + order.orderId">{{ 'management.orderQueue.releaseReason' | transloco }}</label>
+                            <input [id]="'release-' + order.orderId" type="text" maxlength="300"
+                                   [formControl]="releaseReason"
+                                   [placeholder]="'management.orderQueue.releaseReason' | transloco"
+                                   [attr.aria-invalid]="releaseReason.invalid && releaseReason.touched" />
+                            <button type="button" class="secondary" [disabled]="releaseSending()" (click)="cancelRelease()">
+                              {{ 'feedback.cancel' | transloco }}
+                            </button>
+                            <button type="submit" class="primary" [disabled]="releaseSending()">
+                              {{ 'management.orderQueue.release' | transloco }}
+                            </button>
+                          </form>
+                        } @else {
+                          <!-- AA08: only the Manager releases markers; Staff sees why it is disabled -->
+                          <button type="button" class="link danger" data-testid="release-marker"
+                                  [disabled]="!canRelease()"
+                                  [attr.title]="canRelease() ? null : ('management.orderQueue.releaseManagerOnly' | transloco)"
+                                  (click)="startRelease(order)">
+                            {{ 'management.orderQueue.releaseMarker' | transloco: { marker: order.markerCode } }}
+                          </button>
+                        }
+                      } @else {
+                        —
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <!-- Orders ready today, latest first -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="check-square" /></span>
+      <h2>{{ 'management.orderQueue.readyTitle' | transloco }}</h2>
+    </div>
+
+    @switch (ready().state) {
+      @case ('loading') {
+        <app-loading-indicator />
+      }
+      @case ('error') {
+        <div class="state" role="alert">
+          <p>{{ $any(ready()).messageKey | transloco }}</p>
+          <button type="button" class="secondary" (click)="load()">{{ 'feedback.retry' | transloco }}</button>
+        </div>
+      }
+      @case ('ready') {
+        @let orders = $any(ready()).value;
+        @if (orders.length === 0) {
+          <p class="hint">{{ 'management.orderQueue.noneReady' | transloco }}</p>
+        } @else {
+          <div class="table-wrapper">
+            <table>
+              <caption class="visually-hidden">{{ 'management.orderQueue.readyTitle' | transloco }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'management.orderQueue.order' | transloco }}</th>
+                  <th scope="col">{{ 'management.orderQueue.delivery' | transloco }}</th>
+                  <th scope="col">{{ 'management.orderQueue.submitted' | transloco }}</th>
+                  <th scope="col">{{ 'management.orderQueue.readyAt' | transloco }}</th>
+                  <th scope="col">{{ 'management.orderQueue.pizzas' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (order of orders; track order.id) {
+                  <tr data-testid="ready-order">
+                    <td><strong>{{ order.orderNumber }}</strong></td>
+                    <td>
+                      @if (order.fulfilment.type === 'TABLE') {
+                        <span class="marker">{{ order.fulfilment.markerCode }}</span>
+                      } @else {
+                        {{ 'ordering.cart.notAtTable' | transloco }}
+                      }
+                    </td>
+                    <td>{{ order.confirmedAt | date: 'HH:mm' }}</td>
+                    <td>{{ order.readyAt | date: 'HH:mm' }}</td>
+                    <td>{{ linesOf(order) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>

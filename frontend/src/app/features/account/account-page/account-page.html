@@ -1,0 +1,17 @@
+<!-- Sub-header under the main header, like the categories bar of "Order now" -->
+<div class="account-bar">
+  <h1 class="account-title">{{ 'account.sidebar.areaTitle' | transloco }}</h1>
+</div>
+
+<div class="account-shell">
+  <div class="account-container">
+    <!-- Like the customer area of take-away sites: the sections on the left -->
+    <div class="account-layout">
+      <app-account-sidebar />
+
+      <main class="account-content">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+</div>

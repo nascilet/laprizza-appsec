@@ -1,0 +1,61 @@
+<section class="management-page">
+  <span class="eyebrow">{{ 'management.privacy.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.dataProtectionRequests' | transloco }}</h1>
+
+  <p class="intro">{{ 'management.privacy.description' | transloco }}</p>
+
+  <div class="alert info" role="note">
+    <app-icon name="info" />
+    <p>{{ 'management.privacy.requestsNotice' | transloco: { email: contactEmail } }}</p>
+  </div>
+
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="shield" /></span>
+
+      <div>
+        <h2>{{ 'management.privacy.notice.title' | transloco }}</h2>
+        <p class="card-subtitle">{{ 'management.privacy.notice.description' | transloco }}</p>
+      </div>
+
+      <div class="toolbar">
+        <a class="file-button secondary-file" routerLink="/privacy" target="_blank" rel="noopener">
+          {{ 'management.privacy.notice.action' | transloco }}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="alert" /></span>
+
+      <div>
+        <h2>{{ 'management.privacy.procedure.title' | transloco }}</h2>
+        <p class="card-subtitle">{{ 'management.privacy.procedure.description' | transloco }}</p>
+      </div>
+
+      <div class="toolbar">
+        <a class="file-button secondary-file" routerLink="/management/shared-resources">
+          {{ 'management.privacy.procedure.action' | transloco }}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="users" /></span>
+
+      <div>
+        <h2>{{ 'management.privacy.related.title' | transloco }}</h2>
+        <p class="card-subtitle">{{ 'management.privacy.related.description' | transloco }}</p>
+      </div>
+
+      <div class="toolbar">
+        <a class="file-button secondary-file" routerLink="/management/users">{{ 'management.navigation.userAccounts' | transloco }}</a>
+      </div>
+    </div>
+  </section>
+</section>

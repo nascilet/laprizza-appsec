@@ -1,0 +1,76 @@
+@use '../../account-theme' as theme;
+@use '../../../../shared/styles/typography' as type;
+
+// The sections of the customer area as boxes, the open one outlined in the
+// accent colour, like the customer area of take-away sites.
+
+:host {
+  display: block;
+  font-family: type.$font-body;
+}
+
+nav {
+  display: grid;
+  gap: 12px;
+}
+
+.section {
+  display: grid;
+  gap: 4px;
+  padding: 16px 20px;
+  border: 1px solid theme.$border;
+  background: theme.$surface;
+  color: theme.$text;
+  text-decoration: none;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: theme.$muted;
+  }
+
+  &.active {
+    border: 2px solid theme.$accent;
+    padding: 15px 19px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid theme.$accent;
+    outline-offset: 2px;
+  }
+}
+
+.section-name {
+  font-size: 15px;
+}
+
+.section-hint {
+  color: theme.$muted;
+  font-size: 12px;
+}
+
+.sidebar-footer {
+  margin-top: 22px;
+  padding: 0 10px;
+}
+
+.logout {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: theme.$text;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+}
+
+.logout-error {
+  margin: 0 0 8px;
+  color: var(--lp-danger);
+  font-size: 13px;
+}

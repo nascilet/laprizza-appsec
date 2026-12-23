@@ -1,0 +1,27 @@
+<aside class="account-sidebar" [attr.aria-label]="'account.sidebar.navigation' | transloco">
+  <nav [attr.aria-label]="'account.sidebar.sections' | transloco">
+    @for (link of links; track link.path) {
+      <a class="section" [routerLink]="link.path" routerLinkActive="active">
+        <span class="section-name">{{ ('account.sidebar.' + link.label) | transloco }}</span>
+        <span class="section-hint">{{ ('account.sidebar.hints.' + link.label) | transloco }}</span>
+      </a>
+    }
+
+    @if (canManage()) {
+      <a class="section" routerLink="/management">
+        <span class="section-name">{{ 'account.sidebar.management' | transloco }}</span>
+        <span class="section-hint">{{ 'account.sidebar.hints.management' | transloco }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    @if (logoutError()) {
+      <p role="alert" class="logout-error">{{ 'account.sidebar.logoutError' | transloco }}</p>
+    }
+
+    <button type="button" class="logout" [disabled]="loggingOut()" (click)="logout()">
+      {{ (loggingOut() ? 'account.sidebar.loggingOut' : 'account.sidebar.logout') | transloco }}
+    </button>
+  </div>
+</aside>

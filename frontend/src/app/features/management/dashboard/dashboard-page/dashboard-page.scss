@@ -1,0 +1,384 @@
+// The management start page: a few figures, no repeated shortcuts.
+
+.dashboard {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  color: var(--lp-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.dashboard-heading {
+  margin-bottom: 28px;
+
+  h1 {
+    margin: 12px 0 8px;
+    color: #271713;
+    font-family: var(--lp-font-heading);
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: #8b756a;
+    font-size: 14px;
+  }
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.metric {
+  display: grid;
+  gap: 8px;
+  padding: 22px;
+  border: 1px solid var(--lp-border);
+  border-radius: 14px;
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+}
+
+.metric-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--lp-accent-soft);
+  color: var(--lp-accent);
+
+  app-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.metric-label {
+  color: var(--lp-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.metric-value {
+  color: var(--lp-text);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+
+  &.loading {
+    color: var(--lp-muted);
+  }
+}
+
+.metric-error {
+  color: var(--lp-danger);
+  font-size: 13px;
+}
+
+.metric-link,
+.link {
+  justify-self: start;
+  color: var(--lp-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.link {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.metric-note {
+  color: var(--lp-muted);
+  font-size: 13px;
+}
+
+/* CHARTS */
+
+// One wide chart (the month of orders), then two side by side.
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chart-card {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--lp-border);
+  border-radius: 14px;
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+
+  &.wide {
+    grid-column: 1 / -1;
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    color: var(--lp-text);
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  header p {
+    margin: 0;
+    color: var(--lp-muted);
+    font-size: 13px;
+  }
+}
+
+.chart-state {
+  margin: 0;
+  color: var(--lp-muted);
+  font-size: 13px;
+
+  &.error {
+    color: var(--lp-danger);
+  }
+}
+
+// Orders per day: thin columns on a recessive grid, labels every 5 days.
+.columns {
+  position: relative;
+  height: 220px;
+  margin: 0 0 22px 32px;
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.grid-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--lp-border);
+
+  &:last-child {
+    border-top-color: var(--lp-border-strong);
+  }
+}
+
+.grid-label {
+  position: absolute;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  color: var(--lp-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  outline: none;
+
+  &:hover .bar,
+  &:focus-visible .bar {
+    background: var(--lp-accent-hover);
+  }
+
+  &:hover .tooltip,
+  &:focus-visible .tooltip {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--lp-accent-soft);
+  }
+}
+
+.bar {
+  width: min(70%, 18px);
+  border-radius: 4px 4px 0 0;
+  background: var(--lp-accent);
+  transition: background-color 0.15s ease;
+
+  &.empty {
+    height: 0;
+  }
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #271713;
+  color: #fff4e8;
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+// Keep the tooltips of the first and last days inside the card.
+.column:nth-child(-n + 4) .tooltip {
+  left: 0;
+  transform: none;
+}
+
+.column:nth-last-child(-n + 4) .tooltip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.day-label {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  color: var(--lp-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+// Ranked rows: name, bar, value.
+.ranks {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(90px, 38%) minmax(0, 1fr) 40px;
+    gap: 12px;
+    align-items: center;
+    font-size: 13px;
+  }
+}
+
+.rank-label {
+  overflow: hidden;
+  color: var(--lp-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-track {
+  display: flex;
+  align-items: center;
+  height: 14px;
+}
+
+.rank-bar {
+  height: 10px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--lp-accent);
+}
+
+.rank-value {
+  color: var(--lp-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.out-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--lp-danger);
+  font-size: 12px;
+  font-weight: 700;
+
+  app-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .tooltip {
+    transition: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// One column per component type (dough, sauce, cheese, toppings…), all on
+// the same scale so the bars compare across columns.
+.ingredient-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px 28px;
+}
+
+.ingredient-group {
+  min-width: 0;
+
+  h3 {
+    margin: 0 0 10px;
+    color: var(--lp-text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .ranks li {
+    grid-template-columns: minmax(70px, 45%) minmax(0, 1fr) 32px;
+  }
+}

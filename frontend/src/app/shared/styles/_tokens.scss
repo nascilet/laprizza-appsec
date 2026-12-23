@@ -1,0 +1,44 @@
+// Colour tokens shared by every area of the SPA (WEB02).
+//
+// Shared pieces (the management-page stylesheet, the loading indicator, the
+// field errors, the document library…) only read these variables, never raw
+// colours. The management and the account areas both use these values, so
+// the same components look the same everywhere; an area that needs another
+// theme only redefines the variables on its root element.
+
+:root {
+  // Typefaces: sans-serif only (no serifs), for legibility. System fonts, so
+  // nothing is downloaded; Inter is used where it is installed.
+  --lp-font-body: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --lp-font-heading: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --lp-background: #f8f3ee;
+
+  --lp-text: #271713;
+  --lp-text-secondary: #5c463c;
+  --lp-muted: #8b756a;
+  --lp-placeholder: #b3a59c;
+
+  --lp-accent: #c8322a;
+  --lp-accent-hover: #a9261f;
+  // The same red, lighter, for text and hovers over dark backgrounds.
+  --lp-accent-bright: #df4037;
+  --lp-accent-soft: #fcebe9;
+  --lp-on-accent: #fff;
+
+  --lp-surface: #fff;
+  --lp-surface-hover: #faf6f2;
+  --lp-surface-raised: #f6efe9;
+  --lp-surface-subtle: #fdfaf7;
+
+  --lp-border: #eee5dd;
+  --lp-border-strong: #e2d5cb;
+
+  --lp-danger: #b3261e;
+  --lp-danger-soft: #fff6f3;
+  --lp-danger-border: #efd1ca;
+
+  --lp-shadow: 0 1px 2px rgba(39, 23, 19, 0.04), 0 8px 24px rgba(39, 23, 19, 0.05);
+  --lp-banner: #3a1d14;
+  --lp-on-banner: #fff4ea;
+}

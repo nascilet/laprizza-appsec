@@ -1,0 +1,172 @@
+<section class="management-page">
+  <span class="eyebrow">{{ 'management.catalogue.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.sellableCatalogue' | transloco }}</h1>
+
+  <p class="intro">{{ 'management.catalogue.description' | transloco }}</p>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="store" /></span>
+      <h2>{{ 'management.navigation.sellableCatalogue' | transloco }}</h2>
+
+      <form class="toolbar" [formGroup]="filterForm" (ngSubmit)="search()" role="search" novalidate>
+        <div class="search-field">
+          <label for="catalogue-name" class="visually-hidden">{{ 'management.products.searchName' | transloco }}</label>
+          <app-icon name="search" />
+          <input
+            id="catalogue-name"
+            type="search"
+            formControlName="name"
+            [placeholder]="'management.common.searchPlaceholder' | transloco"
+          />
+        </div>
+
+        <div>
+          <label for="catalogue-category">{{ 'management.products.category' | transloco }}</label>
+          <select id="catalogue-category" formControlName="categoryCode" (change)="search()">
+            <option value="">{{ 'management.products.all' | transloco }}</option>
+            @for (category of categoryOptions(); track category.code) {
+              <option [value]="category.code">{{ category.name }}</option>
+            }
+          </select>
+        </div>
+
+        <button type="submit" class="visually-hidden">{{ 'management.products.searchAction' | transloco }}</button>
+
+        @if (filtered()) {
+          <button type="button" class="link" (click)="clearFilters()">
+            {{ 'management.products.clearFilters' | transloco }}
+          </button>
+        }
+      </form>
+    </div>
+
+    @if (loading()) {
+      <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+      <div class="state" role="alert">
+        <p>{{ loadErrorKey() | transloco }}</p>
+
+        <button type="button" class="secondary" (click)="load()">
+          {{ 'feedback.retry' | transloco }}
+        </button>
+      </div>
+    } @else if (entries().length === 0) {
+      <div class="empty-state">
+        <span class="card-icon"><app-icon name="store" /></span>
+
+        @if (filtered()) {
+          <strong>{{ 'management.catalogue.noResults' | transloco }}</strong>
+
+          <button type="button" class="secondary" (click)="clearFilters()">
+            {{ 'management.products.clearFilters' | transloco }}
+          </button>
+        } @else {
+          <strong>{{ 'management.catalogue.emptyTitle' | transloco }}</strong>
+          <p>{{ 'management.catalogue.empty' | transloco }}</p>
+        }
+      </div>
+    } @else {
+      <ul class="catalogue">
+        @for (entry of entries(); track entry.id) {
+          <li class="entry">
+            <div class="entry-image" [class.placeholder]="!entry.imageUrl">
+              @if (entry.imageUrl) {
+                <img [src]="entry.thumbnailUrl ?? entry.imageUrl" [alt]="entry.name" loading="lazy" />
+              } @else {
+                <app-icon [name]="entry.isPredefinedPizza ? 'pizza' : 'box'" />
+              }
+            </div>
+
+            <div class="entry-header">
+              <h2>{{ entry.name }}</h2>
+
+              @if (entry.isPredefinedPizza) {
+                <span
+                  class="badge"
+                  [class.success]="entry.availability === 'AVAILABLE'"
+                  [class.warning]="entry.availability === 'PARTIALLY_AVAILABLE'"
+                  [class.danger]="entry.availability === 'UNAVAILABLE'"
+                >
+                  {{ availabilityKey(entry) | transloco }}
+                </span>
+              }
+            </div>
+
+            <p class="hint">
+              {{ entry.category?.name ?? ('management.catalogue.noCategory' | transloco) }}
+            </p>
+
+            <p>{{ entry.description }}</p>
+
+            @if (entry.isPredefinedPizza) {
+              @if (entry.defaultConfiguration?.length) {
+                <p class="hint">
+                  @for (component of entry.defaultConfiguration; track component.productId; let last = $last) {
+                    {{ component.name }}{{ last ? '' : ', ' }}
+                  }
+                </p>
+              }
+
+              <dl class="sizes">
+                @for (size of entry.availableSizes ?? []; track size.code) {
+                  <div>
+                    <dt>{{ size.name }}</dt>
+                    <dd>{{ size.price.toFixed(2) }} €</dd>
+                  </div>
+                }
+
+                @for (size of entry.unavailableSizes ?? []; track size.code) {
+                  <div class="unavailable">
+                    <dt>{{ size.name }}</dt>
+                    <dd>{{ 'management.catalogue.unavailableSize' | transloco }}</dd>
+                  </div>
+                }
+              </dl>
+            } @else if (entry.price !== null) {
+              <p class="price">{{ entry.price.toFixed(2) }} €</p>
+            }
+
+            <p class="allergens">
+              <strong>{{ 'management.catalogue.allergens' | transloco }}:</strong>
+              @if (entry.allergens.length === 0) {
+                {{ 'management.products.noneAllergens' | transloco }}
+              } @else {
+                @for (allergen of entry.allergens; track allergen.code; let last = $last) {
+                  {{ allergen | allergenName }}{{ last ? '' : ', ' }}
+                }
+              }
+            </p>
+
+            <button type="button" class="link entry-details" data-testid="entry-details" (click)="openDetails(entry)">
+              {{ 'management.predefinedPizzas.details' | transloco }} →
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (!loading() && (skip() > 0 || hasNextPage())) {
+      <nav class="pagination" [attr.aria-label]="'management.products.pagination' | transloco">
+        <button type="button" class="secondary" [disabled]="skip() === 0" (click)="previousPage()">
+          {{ 'management.products.previous' | transloco }}
+        </button>
+
+        <span>{{ 'management.products.page' | transloco: { page: skip() / pageSize + 1 } }}</span>
+
+        <button type="button" class="secondary" [disabled]="!hasNextPage()" (click)="nextPage()">
+          {{ 'management.products.next' | transloco }}
+        </button>
+      </nav>
+    }
+  </div>
+
+  <!-- BCK11: the full information of one product, over the catalogue -->
+  <dialog #detailDialog class="form-dialog detail-dialog" aria-labelledby="product-detail-title"
+          (cancel)="$event.preventDefault(); closeDetails()">
+    @if (detailId(); as id) {
+      <app-product-info-detail [productId]="id" (closed)="closeDetails()" />
+    }
+  </dialog>
+</section>

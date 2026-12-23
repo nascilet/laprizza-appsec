@@ -1,0 +1,172 @@
+@use '../../../shared/styles/typography' as type;
+
+// WEB08: shared layout of the client ordering pages. Like the other content
+// pages of the public area (privacy notice), they sit on the light background
+// below the dark header.
+
+:host {
+  display: block;
+  background: var(--lp-background);
+  font-family: type.$font-body;
+}
+
+.ordering-page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+  display: grid;
+  gap: 24px;
+  color: var(--lp-text);
+  // One text size on the order pages; only the titles are bigger and bold.
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.page-header {
+  h1 {
+    margin: 4px 0 8px;
+    font-size: clamp(22px, 2.4vw, 28px);
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: var(--lp-text-secondary);
+  }
+}
+
+.eyebrow {
+  color: var(--lp-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.block {
+  display: grid;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--lp-muted);
+  font-size: 13px;
+}
+
+.state {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--lp-surface-subtle);
+  color: var(--lp-text-secondary);
+
+  p {
+    margin: 0 0 10px;
+  }
+
+  &.error {
+    border: 1px solid var(--lp-danger-border);
+    background: var(--lp-danger-soft);
+    color: var(--lp-danger);
+  }
+
+  &.empty p:last-child,
+  &.empty {
+    margin: 0;
+  }
+}
+
+.draft-bar {
+  position: sticky;
+  top: 72px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--lp-border);
+  border-radius: 14px;
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+
+  .added {
+    color: var(--lp-accent);
+    font-weight: 600;
+  }
+
+  .limit {
+    color: var(--lp-danger);
+  }
+
+  .btn-primary {
+    margin-left: auto;
+  }
+}
+
+label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--lp-text-secondary);
+}
+
+select,
+input[type='number'],
+input[type='text'] {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--lp-border-strong);
+  border-radius: 10px;
+  background: var(--lp-surface);
+  color: var(--lp-text);
+  font: inherit;
+}
+
+input[type='number'] {
+  width: 80px;
+}
+
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  border: 0;
+  background: var(--lp-accent);
+  color: var(--lp-on-accent);
+
+  &:hover {
+    background: var(--lp-accent-hover);
+  }
+}
+
+.btn-secondary {
+  border: 1px solid var(--lp-border-strong);
+  background: var(--lp-surface);
+  color: var(--lp-text);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+}

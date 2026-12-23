@@ -1,0 +1,772 @@
+{
+  "info": {
+    "name": "BCK13 - Kitchen Resources and Preparation Definitions",
+    "description": "API tests for BCK13 (#220). Imports a copy of the back-wall kitchen seed with its operational resources, activates it, creates a revision, records and revokes an availability change, and creates and activates a timing-rules version with the specification values. It changes the active kitchen and the active timing rules of the environment.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- managerEmail/managerPassword, staffEmail/staffPassword\n- serviceToken: BACKEND_SERVICE_TOKEN of the back end",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Manager",
+      "item": [
+        {
+          "name": "Log in as manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Import a kitchen with operational resources",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('runId', String(Date.now()));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "const kitchen = pm.response.json();",
+                  "pm.test('four resources at revision 1', () => { pm.expect(kitchen.content.operationalResources).to.have.length(4); pm.expect(kitchen.revision).to.eql(1); });",
+                  "pm.collectionVariables.set('kitchenCode', kitchen.code);",
+                  "pm.collectionVariables.set('kitchenName', kitchen.name);",
+                  "pm.collectionVariables.set('kitchenContent', JSON.stringify(kitchen.content));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/import",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": {\n    \"id\": \"laprizza-kitchen-conf-b\",\n    \"name\": \"BCK13 Postman kitchen {{runId}}\",\n    \"version\": 1,\n    \"units\": \"meters\",\n    \"coordinateSystem\": {\n      \"widthAxis\": \"x\",\n      \"depthAxis\": \"y\",\n      \"upAxis\": \"z\",\n      \"origin\": \"floor-center\",\n      \"positionReference\": \"base-center\",\n      \"rotationUnit\": \"radians\"\n    },\n    \"dimensions\": {\n      \"width\": 13,\n      \"depth\": 9,\n      \"height\": 3\n    },\n    \"environment\": {\n      \"walls\": {\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"painted\": {\n          \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.88,\n          \"color\": 15787491\n        },\n        \"back\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"left\": {\n          \"finish\": \"brick\",\n          \"openings\": []\n        },\n        \"right\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-door\",\n              \"type\": \"door\",\n              \"offset\": -2.25,\n              \"width\": 0.98,\n              \"height\": 2.15,\n              \"sillZ\": 0\n            }\n          ]\n        },\n        \"front\": {\n          \"finish\": \"brick\",\n          \"openings\": [\n            {\n              \"id\": \"kitchen-window-1\",\n              \"type\": \"window\",\n              \"offset\": -2.64,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            },\n            {\n              \"id\": \"kitchen-window-2\",\n              \"type\": \"window\",\n              \"offset\": 2.88,\n              \"width\": 1.65,\n              \"height\": 1.35,\n              \"sillZ\": 1.05\n            }\n          ]\n        }\n      },\n      \"floor\": {\n        \"colorMap\": \"/textures/kitchen/floor-tiles/floor_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/floor-tiles/floor_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/floor-tiles/floor_nor_gl.jpg\",\n        \"metalness\": 0.05,\n        \"roughness\": 0.55,\n        \"tileSize\": 2,\n        \"color\": 9211020\n      },\n      \"stainless\": {\n        \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n        \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n        \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n        \"metalness\": 0.88,\n        \"roughness\": 0.48,\n        \"color\": 15001320\n      },\n      \"surfaceDetail\": {\n        \"colorMap\": \"/textures/kitchen/painted-wall/painted_diff.jpg\",\n        \"roughnessMap\": \"/textures/kitchen/painted-wall/painted_rough.jpg\",\n        \"normalMap\": \"/textures/kitchen/painted-wall/painted_nor.jpg\"\n      },\n      \"decor\": {\n        \"pantryShelves\": {\n          \"position\": {\n            \"x\": 6.24,\n            \"y\": 0.85,\n            \"z\": 1.57\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"ingredientStation\": {\n          \"position\": {\n            \"x\": 5.98,\n            \"y\": 0.85,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": -1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"sink\": {\n          \"position\": {\n            \"x\": -6.005,\n            \"y\": 0.36,\n            \"z\": 0.92\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"plateRack\": {\n          \"position\": {\n            \"x\": -5.725,\n            \"y\": 4.125,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"takeawayBoxes\": {\n          \"position\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0.335\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaPeel\": {\n          \"position\": {\n            \"x\": -0.08,\n            \"y\": 0.12,\n            \"z\": 0.9\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 1.570796326795\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        }\n      }\n    },\n    \"assemblyLine\": {\n      \"id\": \"pizza-assembly-line\",\n      \"name\": \"Pizza Assembly Line\",\n      \"direction\": \"positive-x\",\n      \"mainCounterId\": \"preparation-counter-01\",\n      \"flowEquipmentIds\": [\n        \"preparation-counter-02\",\n        \"preparation-counter-03\"\n      ],\n      \"supportingEquipmentIds\": [\n        \"preparation-table\",\n        \"back-prep-counter\"\n      ],\n      \"models\": {\n        \"doughDispenser\": \"/models/assembly-line/dough-dispenser.glb\",\n        \"robotArm\": \"/models/assembly-line/robot-arm.glb\",\n        \"pizzaOven\": \"/models/assembly-line/pizza-oven.glb\"\n      },\n      \"materials\": {\n        \"stainless\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 1,\n          \"roughness\": 0.55\n        },\n        \"darkMetal\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.82,\n          \"roughness\": 0.48,\n          \"color\": 4936537\n        },\n        \"cabinet\": {\n          \"colorMap\": \"/textures/stainless-brushed/metal_diff.jpg\",\n          \"roughnessMap\": \"/textures/stainless-brushed/metal_rough.jpg\",\n          \"normalMap\": \"/textures/stainless-brushed/metal_nor_gl.jpg\",\n          \"metalness\": 0.68,\n          \"roughness\": 0.55,\n          \"color\": 7370880\n        },\n        \"rubber\": {\n          \"colorMap\": \"/textures/assembly-line/rubber/rubber_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/rubber/rubber_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/rubber/rubber_nor.jpg\",\n          \"metalness\": 0.02,\n          \"roughness\": 0.95,\n          \"color\": 2765110\n        },\n        \"brick\": {\n          \"colorMap\": \"/textures/kitchen/red-brick/brick_diff.jpg\",\n          \"roughnessMap\": \"/textures/kitchen/red-brick/brick_rough.jpg\",\n          \"normalMap\": \"/textures/kitchen/red-brick/brick_nor_gl.jpg\",\n          \"metalness\": 0.05,\n          \"roughness\": 0.9\n        },\n        \"robotOrange\": {\n          \"colorMap\": \"/textures/assembly-line/robot-orange/orange_paint_diff.jpg\",\n          \"roughnessMap\": \"/textures/assembly-line/robot-orange/orange_paint_rough.jpg\",\n          \"normalMap\": \"/textures/assembly-line/robot-orange/orange_paint_nor.jpg\",\n          \"metalness\": 0.48,\n          \"roughness\": 0.42,\n          \"color\": 15237160\n        }\n      },\n      \"placements\": {\n        \"counter\": {\n          \"position\": {\n            \"x\": -0.55,\n            \"y\": 3.32,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"receivingPlatform\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.98\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"conveyor\": {\n          \"position\": {\n            \"x\": -0.14,\n            \"y\": 3.2,\n            \"z\": 0.97\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"doughDispenser\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 0.95\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"feedPipe\": {\n          \"position\": {\n            \"x\": -2.925,\n            \"y\": 3.2,\n            \"z\": 2.59\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"pizzaOven\": {\n          \"position\": {\n            \"x\": 3.467465639227,\n            \"y\": 3.2,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"chimney\": {\n          \"position\": {\n            \"x\": 3.585147654084,\n            \"y\": 3.274099509839,\n            \"z\": 2.534512664229\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"exitRollers\": {\n          \"position\": {\n            \"x\": 3.995299833272,\n            \"y\": 1.725,\n            \"z\": 0\n          },\n          \"rotation\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"z\": 0\n          },\n          \"scale\": {\n            \"x\": 1,\n            \"y\": 1,\n            \"z\": 1\n          }\n        },\n        \"robotArms\": [\n          {\n            \"position\": {\n              \"x\": -1.815,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -1.145,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": -0.475,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.195,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 0.865,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          },\n          {\n            \"position\": {\n              \"x\": 1.535,\n              \"y\": 3.56,\n              \"z\": 0.95\n            },\n            \"rotation\": {\n              \"x\": 0,\n              \"y\": 0,\n              \"z\": 0\n            },\n            \"scale\": {\n              \"x\": 1,\n              \"y\": 1,\n              \"z\": 1\n            }\n          }\n        ]\n      }\n    },\n    \"equipment\": [\n      {\n        \"id\": \"preparation-counter-01\",\n        \"name\": \"Assembly Counter 1\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -2.45,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.7,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-02\",\n        \"name\": \"Assembly Counter 2\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": -0.7,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 1.8,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-counter-03\",\n        \"name\": \"Assembly Counter 3\",\n        \"type\": \"counter\",\n        \"category\": \"assembly-line\",\n        \"position\": {\n          \"x\": 1.2,\n          \"y\": 3.2,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 1.4,\n          \"height\": 0.95\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"back-prep-counter\",\n        \"name\": \"Ingredient Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 5.98,\n          \"y\": 0.85,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": -1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 4.4,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"deep-fryer\",\n        \"name\": \"Deep Fryer\",\n        \"type\": \"deep-fryer\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -3.93,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 0.8,\n          \"depth\": 0.8,\n          \"height\": 1\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"grill\",\n        \"name\": \"Commercial Grill\",\n        \"type\": \"grill\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -2.9,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.08\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"griddle\",\n        \"name\": \"Commercial Griddle\",\n        \"type\": \"griddle\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.955,\n          \"y\": -1.67,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.2,\n          \"depth\": 0.8,\n          \"height\": 1.15\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"exhaust-hood\",\n        \"name\": \"Exhaust Hood\",\n        \"type\": \"exhaust-hood\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -5.85,\n          \"y\": -2.67,\n          \"z\": 1.42\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 3.4,\n          \"depth\": 1,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-1\",\n        \"name\": \"Reach-in Refrigerator 1\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -0.48,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"refrigerator-2\",\n        \"name\": \"Reach-in Refrigerator 2\",\n        \"type\": \"refrigerator\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0.72,\n          \"y\": -3.915,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 3.141592653589793\n        },\n        \"dimensions\": {\n          \"width\": 0.95,\n          \"depth\": 0.85,\n          \"height\": 2.05\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"dishwasher\",\n        \"name\": \"Industrial Dishwasher\",\n        \"type\": \"dishwasher\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 2.405,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 1.25,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"sink-counter\",\n        \"name\": \"Sink Counter\",\n        \"type\": \"counter\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": -6.005,\n          \"y\": 0.36,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2.8,\n          \"depth\": 0.75,\n          \"height\": 0.92\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      },\n      {\n        \"id\": \"preparation-table\",\n        \"name\": \"Preparation Table\",\n        \"type\": \"table\",\n        \"category\": \"kitchen\",\n        \"position\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 0\n        },\n        \"rotation\": {\n          \"x\": 0,\n          \"y\": 0,\n          \"z\": 1.5707963267948966\n        },\n        \"dimensions\": {\n          \"width\": 2,\n          \"depth\": 0.95,\n          \"height\": 0.9\n        },\n        \"scale\": {\n          \"x\": 1,\n          \"y\": 1,\n          \"z\": 1\n        },\n        \"model\": {\n          \"type\": \"procedural\"\n        }\n      }\n    ],\n    \"operationalResources\": [\n      {\n        \"id\": \"employee-1\",\n        \"type\": \"ASSEMBLY_EMPLOYEE\",\n        \"name\": \"Assembly employee 1\",\n        \"capacity\": 1,\n        \"sceneBinding\": {\n          \"equipmentId\": \"preparation-counter-01\"\n        }\n      },\n      {\n        \"id\": \"employee-2\",\n        \"type\": \"ASSEMBLY_EMPLOYEE\",\n        \"name\": \"Assembly employee 2\",\n        \"capacity\": 1,\n        \"sceneBinding\": {\n          \"equipmentId\": \"preparation-counter-02\"\n        }\n      },\n      {\n        \"id\": \"oven-1\",\n        \"type\": \"OVEN\",\n        \"name\": \"Oven 1\",\n        \"capacity\": 3,\n        \"sceneBinding\": {\n          \"placement\": \"pizzaOven\",\n          \"index\": 0\n        }\n      },\n      {\n        \"id\": \"oven-2\",\n        \"type\": \"OVEN\",\n        \"name\": \"Oven 2\",\n        \"capacity\": 2\n      }\n    ]\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Activate it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/{{kitchenCode}}/activate"
+          }
+        },
+        {
+          "name": "Resources of the active kitchen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('two employees and two ovens', () => pm.expect(body.resources.map(r => r.type)).to.eql(['ASSEMBLY_EMPLOYEE', 'ASSEMBLY_EMPLOYEE', 'OVEN', 'OVEN']));",
+                  "pm.test('oven-1 is bound to the 3D oven', () => pm.expect(body.resources[2].sceneBinding).to.eql({ placement: 'pizzaOven', index: 0 }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/kitchen-resources"
+          }
+        },
+        {
+          "name": "Add an oven: a new revision",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const content = JSON.parse(pm.collectionVariables.get('kitchenContent'));",
+                  "content.operationalResources.push({ id: 'oven-3', type: 'OVEN', capacity: 4 });",
+                  "pm.collectionVariables.set('updateBody', JSON.stringify({ name: pm.collectionVariables.get('kitchenName'), content }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 revision 2', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().revision).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/{{kitchenCode}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{{updateBody}}"
+            }
+          }
+        },
+        {
+          "name": "A stale revision is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 STALE_VERSION', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('STALE_VERSION'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "1"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-configurations/{{kitchenCode}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{{updateBody}}"
+            }
+          }
+        },
+        {
+          "name": "Revision 1 is still readable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with four resources', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().content.operationalResources).to.have.length(4); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/kitchen-configurations/{{kitchenCode}}/revisions/1"
+          }
+        },
+        {
+          "name": "Block two slots of oven-1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('changeId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-resources/oven-1/availability-changes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"2030-01-01T12:00:00Z\",\n  \"to\": \"2030-01-01T12:30:00Z\",\n  \"unavailableSlots\": 2,\n  \"reason\": \"Postman BCK13 cleaning\"\n}"
+            }
+          }
+        },
+        {
+          "name": "A change without a reason is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-resources/oven-1/availability-changes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"2030-01-01T12:00:00Z\",\n  \"to\": \"2030-01-01T12:30:00Z\",\n  \"unavailableSlots\": 2,\n  \"reason\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "An unknown resource is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 KITCHEN_RESOURCE_MISSING', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().details[0].code).to.eql('KITCHEN_RESOURCE_MISSING'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-resources/oven-9/availability-changes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"2030-01-01T12:00:00Z\",\n  \"to\": \"2030-01-01T12:30:00Z\",\n  \"unavailableSlots\": 2,\n  \"reason\": \"Postman BCK13 cleaning\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Active timing rules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with the dough role', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().componentTypeRoles.BASE_DOUGH).to.eql('DOUGH'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-timing-rules/active"
+          }
+        },
+        {
+          "name": "Create a draft version",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 DRAFT', () => { pm.response.to.have.status(201); pm.expect(pm.response.json().status).to.eql('DRAFT'); });",
+                  "pm.collectionVariables.set('rulesVersion', pm.response.json().version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-timing-rules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assembly\": {\n    \"doughBaseSeconds\": 20,\n    \"doughPerUnitSeconds\": 5,\n    \"sauceBaseSeconds\": 10,\n    \"saucePerDoughUnitSeconds\": 3,\n    \"perToppingOrCheeseEntrySeconds\": 3\n  },\n  \"cooking\": {\n    \"firstDoughUnitSeconds\": 60,\n    \"perAdditionalDoughUnitSeconds\": 10,\n    \"perToppingEntrySeconds\": 5\n  },\n  \"componentTypeRoles\": {\n    \"BASE_DOUGH\": \"DOUGH\",\n    \"BASE_SAUCE\": \"SAUCE\",\n    \"CHEESE\": \"CHEESE\",\n    \"TOPPING\": \"TOPPING\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Activate the draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 ACTIVE', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('ACTIVE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-timing-rules/{{rulesVersion}}/activate"
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Planning service",
+      "item": [
+        {
+          "name": "Preparation definitions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('active revision, resources, availability and rules', () => {",
+                  "  pm.expect(body.kitchenConfiguration.revision).to.eql(2);",
+                  "  pm.expect(body.resources).to.have.length(5);",
+                  "  pm.expect(body.availability.map(c => c.id)).to.include(pm.collectionVariables.get('changeId'));",
+                  "  pm.expect(body.timingRules.version).to.eql(pm.collectionVariables.get('rulesVersion'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{serviceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/preparation-definitions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "item": [
+        {
+          "name": "Log in as staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Staff read the resources",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/kitchen-resources"
+          }
+        },
+        {
+          "name": "Staff cannot change availability",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-resources/oven-1/availability-changes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"2030-01-01T12:00:00Z\",\n  \"to\": \"2030-01-01T12:30:00Z\",\n  \"unavailableSlots\": 2,\n  \"reason\": \"Postman BCK13 cleaning\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager clean-up",
+      "item": [
+        {
+          "name": "Log in as manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Revoke the change",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 revoked', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().revokedAt).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/kitchen-resources/availability-changes/{{changeId}}/revoke",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Postman BCK13 clean-up\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "kitchenCode",
+      "value": ""
+    },
+    {
+      "key": "kitchenName",
+      "value": ""
+    },
+    {
+      "key": "kitchenContent",
+      "value": ""
+    },
+    {
+      "key": "updateBody",
+      "value": ""
+    },
+    {
+      "key": "changeId",
+      "value": ""
+    },
+    {
+      "key": "rulesVersion",
+      "value": ""
+    }
+  ]
+}

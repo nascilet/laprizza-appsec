@@ -1,0 +1,117 @@
+<!-- BCK11: the details of one sellable product, shown over the catalogue -->
+@if (detailLoading()) {
+  <div class="card">
+    <app-loading-indicator />
+  </div>
+} @else if (detailErrorKey()) {
+  <div class="card state" role="alert">
+    <p>{{ detailErrorKey() | transloco }}</p>
+    <button type="button" class="secondary" (click)="close()">{{ 'management.common.close' | transloco }}</button>
+  </div>
+} @else if (selected(); as product) {
+  <article class="card product-detail" aria-live="polite">
+    <div class="card-header dialog-header">
+      <span class="card-icon"><app-icon [name]="product.isPredefinedPizza ? 'pizza' : 'box'" /></span>
+
+      <div>
+        <h2 id="product-detail-title">{{ product.name }}</h2>
+        <p class="card-subtitle">
+          {{ product.category?.name ?? ('management.catalogue.noCategory' | transloco) }}
+        </p>
+      </div>
+
+      <div class="toolbar">
+        @if (product.isPredefinedPizza) {
+          <span
+            class="badge"
+            [class.success]="product.availability === 'AVAILABLE'"
+            [class.warning]="product.availability === 'PARTIALLY_AVAILABLE'"
+            [class.danger]="product.availability === 'UNAVAILABLE'"
+          >
+            {{ availabilityKey(product) | transloco }}
+          </span>
+        }
+
+        <button type="button" class="secondary" (click)="close()">{{ 'management.common.close' | transloco }}</button>
+      </div>
+    </div>
+
+    <div class="section product-summary">
+      @if (product.imageUrl) {
+        <img class="product-summary-image" [src]="product.imageUrl" [alt]="product.name" />
+      }
+      <p class="product-description">{{ product.description }}</p>
+    </div>
+
+    <div class="section details-grid">
+      <div>
+        <h3>{{ 'management.productInfo.price' | transloco }}</h3>
+
+        @if (product.isPredefinedPizza) {
+          @if ((product.availableSizes ?? []).length === 0 && (product.unavailableSizes ?? []).length === 0) {
+            <p class="hint">{{ 'management.productInfo.noSizes' | transloco }}</p>
+          } @else {
+            <p class="badge-list">
+              @for (size of product.availableSizes ?? []; track size.code) {
+                <span class="badge success">{{ size.name }} · {{ size.price.toFixed(2) }} €</span>
+              }
+              @for (size of product.unavailableSizes ?? []; track size.code) {
+                <span class="badge danger">{{ size.name }} · {{ 'management.catalogue.unavailableSize' | transloco }}</span>
+              }
+            </p>
+
+            @if (hasSizeProblems()) {
+              <ul class="size-problems">
+                @for (size of product.unavailableSizes ?? []; track size.code) {
+                  @for (explanation of sizeExplanations(size.code); track explanation.key) {
+                    <li>
+                      <strong>{{ size.name }}:</strong>
+                      {{ explanation.key | transloco: explanation.params }}
+                    </li>
+                  }
+                }
+              </ul>
+            }
+          }
+        } @else {
+          <p class="badge-list"><span class="badge success">{{ priceLabel(product) }}</span></p>
+        }
+      </div>
+
+      <div>
+        <h3>{{ 'management.catalogue.allergens' | transloco }}</h3>
+
+        @if (product.allergens.length === 0) {
+          <p>{{ 'management.products.noneAllergens' | transloco }}</p>
+        } @else {
+          <p class="badge-list">
+            @for (allergen of product.allergens; track allergen.code) {
+              <span class="badge warning">{{ allergen | allergenName }}</span>
+            }
+          </p>
+        }
+      </div>
+
+      @if (product.isPredefinedPizza) {
+        <div>
+          <h3>{{ 'management.predefinedPizzas.defaultConfiguration' | transloco }}</h3>
+
+          @if ((product.defaultConfiguration ?? []).length === 0) {
+            <p class="hint">—</p>
+          } @else {
+            <ul class="component-list">
+              @for (component of product.defaultConfiguration ?? []; track component.productId) {
+                <li>
+                  <span>{{ component.name ?? ('management.predefinedPizzas.unknownComponent' | transloco) }}</span>
+                  @if (component.pizzaComponentType) {
+                    <span class="badge">{{ component.pizzaComponentType }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </div>
+  </article>
+}

@@ -1,0 +1,313 @@
+<section class="management-page">
+  <header>
+    <span class="eyebrow">
+      {{ 'management.customers.eyebrow' | transloco }}
+    </span>
+
+    <h1>{{ 'management.customers.title' | transloco }}</h1>
+
+    <p class="intro">
+      {{ 'management.customers.description' | transloco }}
+    </p>
+  </header>
+
+  <form class="card" role="search" (ngSubmit)="searchCustomers()" novalidate>
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="search" /></span>
+      <h2>{{ 'management.customers.search.title' | transloco }}</h2>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="searchName">
+          {{ 'management.customers.search.name' | transloco }}
+        </label>
+        <input
+          id="searchName"
+          type="text"
+          name="searchName"
+          [ngModel]="searchName()"
+          (ngModelChange)="searchName.set($event)"
+          [placeholder]="'management.customers.search.namePlaceholder' | transloco"
+        />
+      </div>
+
+      <div>
+        <label for="searchEmail">
+          {{ 'management.customers.search.email' | transloco }}
+        </label>
+        <input
+          id="searchEmail"
+          type="email"
+          name="searchEmail"
+          [ngModel]="searchEmail()"
+          (ngModelChange)="searchEmail.set($event)"
+          [placeholder]="'management.customers.search.emailPlaceholder' | transloco"
+        />
+      </div>
+
+      <div>
+        <label for="searchPhoneNumber">
+          {{ 'management.customers.search.phoneNumber' | transloco }}
+        </label>
+        <input
+          id="searchPhoneNumber"
+          type="tel"
+          name="searchPhoneNumber"
+          [ngModel]="searchPhoneNumber()"
+          (ngModelChange)="searchPhoneNumber.set($event)"
+          [placeholder]="'management.customers.search.phonePlaceholder' | transloco"
+        />
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <button
+        type="button"
+        class="secondary"
+        (click)="clearSearch()"
+        [disabled]="isLoading()"
+      >
+        {{ 'management.customers.search.clear' | transloco }}
+      </button>
+
+      <button
+        type="submit"
+        class="primary"
+        [disabled]="isLoading()"
+      >
+        {{ 'management.customers.search.submit' | transloco }}
+      </button>
+    </div>
+  </form>
+
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="users" /></span>
+      <h2>{{ 'management.customers.list.title' | transloco }}</h2>
+
+      <div class="toolbar">
+        <span class="badge">
+          {{ 'management.customers.list.count' | transloco }}: {{ count() }}
+        </span>
+      </div>
+    </div>
+
+    @if (successMessage()) {
+    <p class="success-message" role="status">
+      {{ successMessage() | transloco }}
+    </p>
+    }
+
+    @if (isLoading()) {
+    <app-loading-indicator labelKey="management.customers.loading" />
+    } @else if (errorMessage()) {
+    <div class="state" role="alert">
+      <p>{{ errorMessage() | transloco }}</p>
+      <button
+        type="button"
+        class="secondary"
+        (click)="loadCustomers()"
+      >
+        {{ 'management.customers.retry' | transloco }}
+      </button>
+    </div>
+    } @else if (customers().length === 0) {
+    <div class="empty-state">
+      <span class="card-icon"><app-icon name="users" /></span>
+      <strong>{{ 'management.customers.empty' | transloco }}</strong>
+    </div>
+    } @else {
+    <div class="table-wrapper">
+      <table>
+        <caption class="visually-hidden">{{ 'management.customers.list.title' | transloco }}</caption>
+
+        <thead>
+        <tr>
+          <th scope="col">{{ 'management.customers.table.customerNumber' | transloco }}</th>
+          <th scope="col">{{ 'management.customers.table.name' | transloco }}</th>
+          <th scope="col">{{ 'management.customers.table.email' | transloco }}</th>
+          <th scope="col">{{ 'management.customers.table.phoneNumber' | transloco }}</th>
+          <th scope="col">{{ 'management.customers.table.dietaryRestrictions' | transloco }}</th>
+          <th scope="col" class="actions-column">
+            {{ 'management.customers.table.actions' | transloco }}
+          </th>
+        </tr>
+        </thead>
+
+        <tbody>
+        @for (customer of customers(); track customer.customerNumber) {
+        <tr>
+          <td><code>{{ customer.customerNumber }}</code></td>
+          <td><strong>{{ customer.user.name }}</strong></td>
+          <td>{{ customer.user.email }}</td>
+          <td>{{ customer.phoneNumber }}</td>
+          <td>
+            @if (customer.dietaryRestrictions.length > 0) {
+            <span class="badge-list">
+              @for (restriction of customer.dietaryRestrictions; track restriction) {
+              <span class="badge">{{ restriction }}</span>
+              }
+            </span>
+            } @else {
+            {{ 'management.customers.table.noRestrictions' | transloco }}
+            }
+          </td>
+          <td class="actions-column">
+            <button
+              type="button"
+              class="link"
+              (click)="startEditing(customer)"
+            >
+              {{ 'management.customers.edit.button' | transloco }}
+            </button>
+          </td>
+        </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+    }
+  </section>
+
+  @if (editingCustomer(); as customer) {
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="edit" /></span>
+
+      <div>
+        <h2>{{ 'management.customers.edit.title' | transloco }}</h2>
+        <p class="card-subtitle">
+          {{ 'management.customers.edit.description' | transloco }}
+        </p>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="editCustomerName">
+          {{ 'management.customers.table.name' | transloco }}
+        </label>
+        <input
+          id="editCustomerName"
+          type="text"
+          [value]="customer.user.name"
+          disabled
+        />
+      </div>
+
+      <div>
+        <label for="editCustomerEmail">
+          {{ 'management.customers.table.email' | transloco }}
+        </label>
+        <input
+          id="editCustomerEmail"
+          type="email"
+          [value]="customer.user.email"
+          disabled
+        />
+      </div>
+
+      <div>
+        <label for="editCustomerPhone">
+          {{ 'management.customers.table.phoneNumber' | transloco }}
+        </label>
+        <input
+          id="editCustomerPhone"
+          type="tel"
+          [ngModel]="editPhoneNumber()"
+          (ngModelChange)="editPhoneNumber.set($event)"
+          [attr.aria-invalid]="editErrorMessage() === 'management.customers.edit.errors.requiredPhone' ? 'true' : null"
+          [disabled]="isSaving()"
+        />
+      </div>
+    </div>
+
+    <div class="restriction-section">
+      <label for="newRestriction">
+        {{ 'management.customers.edit.restrictions' | transloco }}
+      </label>
+
+      <div class="field-row restriction-input">
+        <input
+          id="newRestriction"
+          type="text"
+          [ngModel]="newRestriction()"
+          (ngModelChange)="newRestriction.set($event)"
+          [placeholder]="'management.customers.edit.restrictionPlaceholder' | transloco"
+          [disabled]="isSaving() || !customer.dietaryConsent?.granted"
+          (keydown.enter)="$event.preventDefault(); addRestriction()"
+        />
+
+        <button
+          type="button"
+          class="secondary"
+          (click)="addRestriction()"
+          [disabled]="isSaving() || !customer.dietaryConsent?.granted"
+        >
+          {{ 'management.customers.edit.addRestriction' | transloco }}
+        </button>
+      </div>
+
+      @if (!customer.dietaryConsent?.granted) {
+      <p class="no-restrictions">
+        {{ 'management.customers.edit.consentMissing' | transloco }}
+      </p>
+      }
+
+      @if (editDietaryRestrictions().length > 0) {
+      <ul class="restriction-list">
+        @for (restriction of editDietaryRestrictions(); track restriction) {
+        <li>
+          <span>{{ restriction }}</span>
+          <button
+            type="button"
+            class="link danger"
+            (click)="removeRestriction(restriction)"
+            [disabled]="isSaving()"
+            [attr.aria-label]="'management.customers.edit.removeRestriction' | transloco: { restriction: restriction }"
+          >
+            {{ 'management.customers.edit.remove' | transloco }}
+          </button>
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="no-restrictions">
+        {{ 'management.customers.table.noRestrictions' | transloco }}
+      </p>
+      }
+    </div>
+
+    @if (editErrorMessage()) {
+    <p class="form-error" role="alert">
+      {{ editErrorMessage() | transloco }}
+    </p>
+    }
+
+    <div class="form-footer">
+      <button
+        type="button"
+        class="secondary"
+        (click)="cancelEditing()"
+        [disabled]="isSaving()"
+      >
+        {{ 'management.customers.edit.cancel' | transloco }}
+      </button>
+
+      <button
+        type="button"
+        class="primary"
+        (click)="saveCustomer()"
+        [disabled]="isSaving()"
+      >
+        @if (isSaving()) {
+        {{ 'management.customers.edit.saving' | transloco }}
+        } @else {
+        {{ 'management.customers.edit.save' | transloco }}
+        }
+      </button>
+    </div>
+  </section>
+  }
+</section>

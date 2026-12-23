@@ -1,0 +1,162 @@
+<section class="hero" aria-labelledby="hero-title">
+  <!-- Background -->
+  <div class="hero-background" aria-hidden="true"></div>
+  <div class="hero-atmosphere" aria-hidden="true"></div>
+  <div class="hero-bottom-haze" aria-hidden="true"></div>
+
+  <div class="hero-content">
+    <!-- Text -->
+    <div class="hero-copy">
+      <div class="hero-eyebrow">
+        <span class="eyebrow-line"></span>
+        <span>{{ 'home.eyebrow' | transloco }}</span>
+      </div>
+
+      <h1 id="hero-title">
+        {{ 'home.title' | transloco }}
+        <span>{{ 'home.subtitle' | transloco }}</span>
+      </h1>
+
+      <p>
+        {{ 'home.description' | transloco }}
+      </p>
+    </div>
+
+    <!-- Pizza -->
+    <div
+      #heroVisual
+      class="hero-visual"
+      (pointermove)="onPizzaPointerMove($event)"
+      (pointerleave)="onPizzaPointerLeave($event)"
+    >
+      <!-- Particles behind pizza -->
+      <div class="particles-back" aria-hidden="true">
+        <img
+          #crumbsBack
+          class="particle-layer crumbs-back"
+          src="/images/home/splash-crumbs.webp"
+          alt=""
+          draggable="false"
+        />
+
+        <img
+          #herbsBack
+          class="particle-layer herbs-back"
+          src="/images/home/splash-herbs.webp"
+          alt=""
+          draggable="false"
+        />
+      </div>
+
+      <!-- Main pizza -->
+      <div
+        #pizza
+        class="pizza-image"
+        role="img"
+        [attr.aria-label]="'home.pizzaAriaLabel' | transloco"
+      ></div>
+
+      <!-- Particles in front -->
+      <div class="particles-front" aria-hidden="true">
+        <img
+          #tomato
+          class="particle-layer tomato-layer"
+          src="/images/home/splash-tomato.webp"
+          alt=""
+          draggable="false"
+        />
+
+        <img
+          #oil
+          class="particle-layer oil-layer"
+          src="/images/home/splash-oil.webp"
+          alt=""
+          draggable="false"
+        />
+
+        <img
+          #crumbsFront
+          class="particle-layer crumbs-front"
+          src="/images/home/splash-crumbs.webp"
+          alt=""
+          draggable="false"
+        />
+
+        <img
+          #herbsFront
+          class="particle-layer herbs-front"
+          src="/images/home/splash-herbs.webp"
+          alt=""
+          draggable="false"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Scroll hint -->
+  <div class="scroll-hint" aria-hidden="true">
+    <span class="scroll-mouse"></span>
+    <span>{{ 'home.scrollHint' | transloco }}</span>
+    <span class="scroll-arrow">⌄</span>
+  </div>
+</section>
+
+<!-- MENU: one category at a time, over the smoky background of the hero -->
+<section id="menu" class="menu" aria-labelledby="menu-title">
+  <div class="menu-inner">
+    <span id="menu-title" class="section-eyebrow" role="heading" aria-level="2">
+      {{ 'catalogue.title' | transloco }}
+    </span>
+
+    @if (sections().length) {
+      <div
+        class="menu-topics"
+        role="tablist"
+        [attr.aria-label]="'catalogue.topics' | transloco"
+      >
+        @for (section of sections(); track section.id) {
+          <button
+            type="button"
+            role="tab"
+            [id]="sectionAnchor(section) + '-tab'"
+            [attr.aria-selected]="section.id === selected()?.id"
+            [attr.aria-controls]="'menu-panel'"
+            [tabindex]="section.id === selected()?.id ? 0 : -1"
+            (click)="selectSection(section)"
+            (keydown.arrowRight)="moveSelection(1, $event)"
+            (keydown.arrowLeft)="moveSelection(-1, $event)"
+          >
+            {{ section.labelKey ? (section.labelKey | transloco) : section.name }}
+          </button>
+        }
+      </div>
+    }
+
+    @switch (catalogue().status) {
+      @case ('loading') {
+        <app-loading-indicator />
+      }
+      @case ('error') {
+        <p class="menu-message" role="alert">{{ 'catalogue.loadError' | transloco }}</p>
+      }
+      @case ('loaded') {
+        @let current = selected();
+        @if (current) {
+          <div
+            id="menu-panel"
+            class="menu-panel"
+            role="tabpanel"
+            [attr.aria-labelledby]="sectionAnchor(current) + '-tab'"
+          >
+            <app-catalogue-grid [entries]="current.entries" (opened)="detail.set($event)" />
+          </div>
+        } @else {
+          <p class="menu-message" role="status">{{ 'catalogue.empty' | transloco }}</p>
+        }
+      }
+    }
+  </div>
+</section>
+
+<!-- Details of a product of the menu, for information (ordering is in "Order now") -->
+<app-product-detail [entry]="detail()" (closed)="detail.set(null)" />

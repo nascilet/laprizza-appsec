@@ -1,0 +1,8 @@
+node_modules
+test
+coverage
+*.log
+.env
+.env.*
+reset-manager-password.js
+

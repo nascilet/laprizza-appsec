@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+
+set -u
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+WINDOW_MINUTES=15   # same as fail_interval = 900 in /etc/security/faillock.conf (SYS05)
+user="${PAM_USER:-}"
+
+decide() {
+    # $1 = exit code, $2 = reason. Logged to the auth facility as audit evidence.
+    logger -t sys16-mfa -p auth.info "user=${user:-?} mfa=$([[ $1 -eq 0 ]] && echo skipped || echo required) reason=$2" || true
+    exit "$1"
+}
+
+# Only the auth phase decides anything.
+[[ "${PAM_TYPE:-}" == "auth" ]] || decide 1 "unexpected-pam-type"
+
+# The name is used in a pattern below, so accept only normal Linux user names.
+[[ "$user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || decide 1 "invalid-user-name"
+
+# 1. Wrong TOTP codes, recorded by pam_faillock. Valid entries end with "V".
+failures="$(timeout 5 faillock --user "$user" 2>&1)"
+rc=$?
+if [[ $rc -ne 0 ]]; then
+    decide 1 "faillock-unavailable rc=$rc uid=$(id -u) euid=${EUID} msg=\"$(head -n1 <<<"$failures" | tr -cd '[:print:]')\""
+fi
+if grep -Eq '[[:space:]]V$' <<<"$failures"; then
+    decide 1 "recent-faillock-failure"
+fi
+
+# 2. Rejected keys and abandoned logins, recorded only by sshd in the journal.
+#    OpenSSH >= 9.8 logs from "sshd-session" instead of "sshd", so read both.
+if ! sshd_log="$(timeout 5 journalctl --quiet --no-pager -o cat \
+        --since "-${WINDOW_MINUTES}min" -t sshd -t sshd-session 2>/dev/null)"; then
+    decide 1 "journal-unavailable"
+fi
+if grep -Eq "(Failed [a-z/-]+ for|authenticating user|attempts exceeded for) ${user} " <<<"$sshd_log"; then
+    decide 1 "recent-sshd-failure"
+fi
+
+decide 0 "no-recent-failure"

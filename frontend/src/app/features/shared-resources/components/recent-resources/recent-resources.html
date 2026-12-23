@@ -1,0 +1,55 @@
+<section class="recent-resources" aria-labelledby="recent-resources-title">
+  <div class="recent-header">
+    <span class="recent-icon"><app-icon name="folder" /></span>
+
+    <div>
+      <h2 id="recent-resources-title">{{ 'sharedResources.recent.title' | transloco }}</h2>
+      <p>{{ 'sharedResources.recent.subtitle' | transloco }}</p>
+    </div>
+
+    <a class="view-all" [routerLink]="viewAllPath()">
+      {{ 'sharedResources.recent.viewAll' | transloco }}
+    </a>
+  </div>
+
+  @if (loading()) {
+    <app-loading-indicator />
+  } @else if (errorKey()) {
+    <div class="recent-state" role="alert">
+      <p>{{ errorKey() | transloco }}</p>
+      <button type="button" class="retry" (click)="load()">
+        {{ 'feedback.retry' | transloco }}
+      </button>
+    </div>
+  } @else if (resources().length === 0) {
+    <p class="recent-state">{{ 'sharedResources.recent.empty' | transloco }}</p>
+  } @else {
+    <ul class="resource-list">
+      @for (resource of resources(); track resource.resourceId) {
+        <li>
+          <div class="resource-info">
+            <strong>{{ resource.originalName }}</strong>
+            <span>
+              {{ ('sharedResources.categories.' + resource.category) | transloco }}
+              · {{ resource.createdAt | date: 'mediumDate' }}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            class="download"
+            [disabled]="downloadingId() !== null"
+            [attr.aria-label]="'sharedResources.downloadLabel' | transloco: { name: resource.originalName }"
+            (click)="download(resource)"
+          >
+            {{
+              (downloadingId() === resource.resourceId
+                ? 'sharedResources.downloading'
+                : 'sharedResources.download') | transloco
+            }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>

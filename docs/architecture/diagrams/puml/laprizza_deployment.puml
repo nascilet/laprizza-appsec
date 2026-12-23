@@ -1,0 +1,200 @@
+
+@startuml
+
+title LaPrizza - Physical View (Deployment Diagram)
+
+top to bottom direction
+
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+
+skinparam node {
+  BackgroundColor #F5F0E6
+  BorderColor #777777
+  FontColor #222222
+}
+
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #777777
+  FontColor #222222
+}
+
+skinparam cloud {
+  BackgroundColor #F5F0E6
+  BorderColor #777777
+}
+
+' ==========================================
+' 1. GITHUB INFRASTRUCTURE
+' ==========================================
+
+cloud "GitHub Infrastructure" as GITHUB {
+
+  node "GitHub Actions" <<executionEnvironment>> as ACTIONS {
+
+    artifact "CI Workflow\nci.yml" as CI
+
+    artifact "CD Workflow\ncd.yml" as CD
+  }
+
+  node "GitHub Container Registry" <<executionEnvironment>> as GHCR {
+
+    artifact "Versioned Docker Images\nFrontend / Backend / Planning / Infra" as IMAGES
+  }
+}
+
+' ==========================================
+' 2. DEI SELF-HOSTED RUNNER
+' ==========================================
+
+node "DEI Virtual Server\nvs220 (CI/CD Runner)" <<device>> as RUNNER_SERVER {
+
+  node "GitHub Actions Self-Hosted Runner\nLabel: laprizza-deploy" <<executionEnvironment>> as RUNNER {
+
+    artifact "SSH Deployment Identity" as SSH_KEY
+  }
+}
+
+' ==========================================
+' 3. DEI PRODUCTION SERVER
+' ==========================================
+
+node "DEI Virtual Server\nvs713 (Production)" <<device>> as SERVER {
+
+  node "Deployment Management" <<executionEnvironment>> as DEPLOYMENT {
+
+    artifact "Restricted SSH Interface\nlaprizza-ssh-deploy" as SSH_WRAPPER
+
+    artifact "deploy.sh" as SCRIPT
+
+    artifact "docker-compose.yml" as COMPOSE_FILE
+
+    artifact "Deployed Revision\nTracking & Rollback" as REVISION
+  }
+
+  node "Docker Engine / Docker Compose" <<executionEnvironment>> as DOCKER {
+
+    node "Proxy Container\n(only published port, fixed Nginx image, SYS12)" <<executionEnvironment>> as PROXY {
+
+      node "Nginx Entry Proxy" <<executionEnvironment>> as NGINX {
+
+        artifact "proxy.conf + start-proxy.sh\n(release bundle, bind mount)" as PROXY_CONFIG
+
+        artifact "allowed-clients.conf\n(SYS02 / SYS03, bind mount)" as ALLOWLIST
+      }
+    }
+
+    node "Frontend Containers\n2 replicas (SYS12)" <<executionEnvironment>> as FRONTEND {
+
+      node "Nginx Web Server" <<executionEnvironment>> as SPA_NGINX {
+
+        artifact "Angular Distribution\nHTML / CSS / JavaScript" as WEB_ARTIFACT
+
+        artifact "nginx.conf" as NGINX_CONFIG
+      }
+    }
+
+    node "Backend Container" <<executionEnvironment>> as BACKEND {
+
+      node "Node.js Runtime" <<executionEnvironment>> as NODEJS {
+
+        artifact "LaPrizza Backend\nExpress REST API" as BACKEND_ARTIFACT
+      }
+    }
+
+    node "Planning Container\n(internal only, no published port)" <<executionEnvironment>> as PLANNING {
+
+      node "SWI-Prolog Runtime" <<executionEnvironment>> as PROLOG {
+
+        artifact "AI Planning Service\nProlog Rules & Knowledge" as PLANNING_ARTIFACT
+      }
+    }
+
+    node "Database Container" <<executionEnvironment>> as MONGO {
+
+      node "MongoDB 7\nReplica Set rs0" <<executionEnvironment>> as MONGODB {
+
+        artifact "LaPrizza Database" as DB_ARTIFACT
+      }
+    }
+  }
+
+  node "Persistent Storage" <<executionEnvironment>> as STORAGE {
+
+    artifact "mongodb-data\nDocker Volume" as VOLUME
+
+    artifact "Shared Resources Folder\n/srv/laprizza/shared (SYS04)" as SHARED
+  }
+}
+
+' ==========================================
+' 4. CLIENT DEVICE
+' ==========================================
+
+node "Client Device" <<device>> as CLIENT {
+
+  node "Web Browser" <<executionEnvironment>> as BROWSER {
+
+    artifact "Angular SPA\n(Three.js)" as SPA
+  }
+}
+
+' ==========================================
+' CI/CD FLOW
+' ==========================================
+
+CI --> GHCR : Publish validated\nSHA-tagged images
+
+CD --> GHCR : Verify and promote\nrelease images
+
+CD --> RUNNER : Dispatch deployment job\nGitHub Actions / HTTPS
+
+RUNNER --> SSH_WRAPPER : Restricted SSH\ncurrent / deploy SHA
+
+DEPLOYMENT --> GHCR : HTTPS\nPull validated images
+
+DEPLOYMENT --> DOCKER : Docker Compose\nDeploy / Health Checks / Rollback
+
+' ==========================================
+' APPLICATION COMMUNICATION
+' ==========================================
+
+BROWSER --> NGINX : HTTP(S)\nPort 8080
+
+NGINX --> SPA_NGINX : HTTP, port 8080\nSPA balanced over the replicas
+
+NGINX --> NODEJS : HTTP / JSON\n/api - Port 3000
+
+PROLOG <--> NODEJS : HTTP / JSON\nPlanning -> Backend: data (AI06), service token\nBackend -> Planning: calculations (AI05), port 8000
+
+NODEJS --> MONGODB : MongoDB Protocol\nTCP 27017
+
+MONGODB --> VOLUME : Persistent Storage
+
+NODEJS --> SHARED : Bind mount\n/app/shared
+
+' ==========================================
+' LAYOUT CONSTRAINTS
+' ==========================================
+
+GITHUB -[hidden]down- RUNNER_SERVER
+RUNNER_SERVER -[hidden]down- SERVER
+SERVER -[hidden]down- CLIENT
+
+CI -[hidden]right- CD
+
+PROXY_CONFIG -[hidden]down- ALLOWLIST
+WEB_ARTIFACT -[hidden]right- NGINX_CONFIG
+
+SSH_WRAPPER -[hidden]right- SCRIPT
+SCRIPT -[hidden]right- COMPOSE_FILE
+COMPOSE_FILE -[hidden]right- REVISION
+
+PROXY -[hidden]right- FRONTEND
+FRONTEND -[hidden]right- BACKEND
+BACKEND -[hidden]right- PLANNING
+PLANNING -[hidden]right- MONGO
+
+@enduml

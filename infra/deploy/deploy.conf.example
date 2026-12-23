@@ -1,0 +1,5 @@
+# Copy to /opt/laprizza/deploy.conf on vs713 (do not store secrets in Git).
+# Must match the GHCR prefix used by .github/workflows/ci.yml.
+IMAGE_PREFIX=ghcr.io/departamento-de-engenharia-informatica/laprizza-3db02
+# Retained for compatibility/documentation; normal CD deploys immutable SHA tags.
+RELEASE_TAG=release

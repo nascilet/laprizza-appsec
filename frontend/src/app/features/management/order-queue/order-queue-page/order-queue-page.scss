@@ -1,0 +1,196 @@
+// WEB08 (internal): the kitchen's order queue. The shared look comes from
+// the management-page styles; only what is particular to the queue is here.
+
+.queue-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+
+  > div {
+    min-width: 0;
+  }
+
+  @media (max-width: 760px) {
+    flex-direction: column;
+  }
+}
+
+// Marks the page as the real operation (not a simulation or a replay).
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border: 1px solid #cfe5d4;
+  border-radius: 999px;
+  background: #eef7f0;
+  color: #1f5a2e;
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2e8b4a;
+  animation: live-pulse 1.8s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(46, 139, 74, 0.5); }
+  70% { box-shadow: 0 0 0 7px rgba(46, 139, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(46, 139, 74, 0); }
+}
+
+.marker {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--lp-text);
+  color: var(--lp-surface);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.pizza-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // Status, identifier, pizza and the plan link on one line; the plan and
+  // history open below, across the row.
+  li {
+    display: grid;
+    grid-template-columns: 104px auto minmax(120px, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: 13px;
+  }
+}
+
+// Identifiers never break across lines.
+td strong {
+  white-space: nowrap;
+}
+
+// Most of the row goes to the pizzas.
+.pizzas-column {
+  width: 55%;
+}
+
+.pizza-id {
+  color: var(--lp-muted);
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+// Same colours as the client's order page.
+.pizza-state {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lp-surface-raised);
+  color: var(--lp-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+
+  &[data-status='IN_PROGRESS'] {
+    background: #fdf1dc;
+    color: #8a5a12;
+  }
+
+  &[data-status='COMPLETED'] {
+    background: #e7f3ea;
+    color: #1f5a2e;
+  }
+}
+
+.pizza-toggle {
+  padding: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+// The pizza's plan and history, under it.
+.pizza-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 24px;
+  grid-column: 1 / -1;
+  margin: 4px 0 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--lp-border);
+  border-radius: 10px;
+  background: var(--lp-surface-subtle);
+
+  h3 {
+    margin: 0 0 6px;
+    color: var(--lp-text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .hint {
+    margin: 0;
+    color: var(--lp-muted);
+    font-size: 12px;
+  }
+}
+
+.plan-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.plan-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  strong {
+    min-width: 84px;
+    font-weight: 600;
+  }
+}
+
+.release-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+
+  input {
+    width: 200px;
+  }
+
+  button {
+    padding: 8px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}

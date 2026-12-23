@@ -1,0 +1,138 @@
+@startuml
+title LaPrizza - Food Preparation Domain Model
+
+skinparam classAttributeIconSize 10
+skinparam shadowing false
+skinparam packageStyle rectangle
+left to right direction
+
+package "Food Preparation Schedule Aggregate" {
+    class FoodPreparationSchedule <<AggregateRoot>> {
+        - id : String <<identity>>
+        - createdAt : DateTime
+        - kitchenConfigurationRevision : int
+        - timingRulesVersion : String
+    }
+
+    class ScheduledActivity <<ValueObject>> {
+        - startsAt : DateTime
+        - endsAt : DateTime
+    }
+
+    class ResourceAllocation <<ValueObject>> {
+        - reservedCapacity : int
+    }
+
+    class TableReadiness <<ValueObject>> {
+        - firstReadyAt : DateTime
+        - lastReadyAt : DateTime
+        - waitingSeconds : int
+        - readinessGapSeconds : int
+    }
+
+    FoodPreparationSchedule "1" *-- "0..*" ScheduledActivity : sequences work through
+    ScheduledActivity "1" *-- "1" ResourceAllocation : reserves capacity through
+    FoodPreparationSchedule "1" *-- "1..*" TableReadiness : is evaluated per order group by
+}
+
+package "Planning Input Snapshot Aggregate" {
+    class PlanningInputSnapshot <<AggregateRoot>> {
+        - id : String <<identity>>
+        - capturedAt : DateTime
+        - planOrigin : DateTime
+        - kitchenConfigurationRevision : int
+        - timingRulesVersion : String
+        - simulation : boolean
+    }
+
+    class SnapshotOrderGroup <<ValueObject>> {
+        - groupId : String
+        - deliveryMarker : String [0..1]
+        - confirmedAt : DateTime
+        - simulation : boolean
+    }
+
+    class SnapshotPizza <<ValueObject>> {
+        - acceptanceSequence : int
+        - status : PENDING | IN_PROGRESS | COMPLETED
+        - doughUnits : int
+        - componentTypeCodes : String [1..*]
+    }
+
+    class BlockingInterval <<ValueObject>> {
+        - startsAt : DateTime
+        - endsAt : DateTime [0..1]
+        - unavailableSlots : int [0..1]
+    }
+
+    PlanningInputSnapshot "1" *-- "0..*" SnapshotOrderGroup : captures
+    SnapshotOrderGroup "1" *-- "1..*" SnapshotPizza : contains every pizza of the group
+    PlanningInputSnapshot "1" *-- "0..*" BlockingInterval : captures availability as
+}
+
+' Referenced from Orders.
+package "Order Aggregate" {
+    class Order <<AggregateRoot>> {
+        - orderNumber : String <<identity>>
+    }
+}
+
+package "Preparation Activity Aggregate" {
+    class PreparationActivity <<AggregateRoot>> {
+        - id : String <<identity>>
+        - activity : ASSEMBLY | COOKING
+        - requiredResourceType : KitchenResourceType
+        - expectedDurationSeconds : int
+        - status : PreparationStatus
+    }
+
+    enum PreparationStatus {
+        WAITING
+        IN_PROGRESS
+        COMPLETED
+    }
+
+    PreparationActivity ..> PreparationStatus
+}
+
+' Referenced from Orders.
+package "Pizza Work Item Aggregate" {
+    class PizzaWorkItem <<AggregateRoot>> {
+        - id : String <<identity>>
+    }
+}
+
+' Referenced from Kitchen Configuration.
+package "Kitchen Configuration Aggregate" {
+    class KitchenConfiguration <<AggregateRoot>> {
+        - code : String <<identity>>
+        - revision : int
+    }
+
+    class KitchenResource <<Entity>> {
+        - id : String <<identity>>
+    }
+
+    KitchenConfiguration "1" *-- "0..*" KitchenResource
+}
+
+package "Preparation Timing Rules Aggregate" {
+    class PreparationTimingRules <<AggregateRoot>> {
+        - version : String <<identity>>
+    }
+}
+
+ScheduledActivity "0..*" --> "1" PreparationActivity : schedules
+ResourceAllocation "0..*" --> "1" KitchenResource : allocates
+PreparationActivity "0..*" --> "1" PizzaWorkItem : prepares
+PreparationActivity "0..*" --> "0..*" PreparationActivity : depends on
+FoodPreparationSchedule "0..*" --> "1" KitchenConfiguration : planned with revision of
+FoodPreparationSchedule "0..*" --> "1" PreparationTimingRules : planned with
+FoodPreparationSchedule "0..*" --> "1" PlanningInputSnapshot : calculated from
+TableReadiness "0..*" --> "1" Order : measures the group of
+SnapshotOrderGroup "0..*" --> "1" Order : copies the group of
+SnapshotPizza "0..*" --> "1" PizzaWorkItem : copies
+BlockingInterval "0..*" --> "1" KitchenResource : blocks
+PlanningInputSnapshot "0..*" --> "1" KitchenConfiguration : captures revision of
+PlanningInputSnapshot "0..*" --> "1" PreparationTimingRules : captures
+@enduml

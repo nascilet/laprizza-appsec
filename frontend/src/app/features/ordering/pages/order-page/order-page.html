@@ -1,0 +1,104 @@
+<section class="order-page" aria-labelledby="order-title">
+  <h1 id="order-title" class="visually-hidden">{{ 'nav.orderNow' | transloco }}</h1>
+
+  <!-- Categories, like the menu bar of a take-away site (not while searching) -->
+  @if (sections().length && !term()) {
+    <div class="category-bar">
+      <div class="categories" role="tablist" [attr.aria-label]="'catalogue.topics' | transloco">
+        @for (section of sections(); track section.id) {
+          <button type="button" role="tab" [id]="'order-tab-' + section.id"
+                  [attr.aria-selected]="section.id === selected()?.id"
+                  aria-controls="order-panel"
+                  [tabindex]="section.id === selected()?.id ? 0 : -1"
+                  (click)="selectSection(section)"
+                  (keydown.arrowRight)="moveSelection(1, $event)"
+                  (keydown.arrowLeft)="moveSelection(-1, $event)">
+            {{ section.labelKey ? (section.labelKey | transloco) : section.name }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="order-inner">
+    @if (added(); as name) {
+      <p class="added" role="status" data-testid="studio-added">
+        {{ 'ordering.builder.added' | transloco: { name: name } }}
+      </p>
+    }
+
+    <!-- Build your pizza: opens the pizza studio, empty -->
+    <div class="build-banner">
+      <div class="build-copy">
+        <h2>{{ 'ordering.page.buildTitle' | transloco }}</h2>
+        <p>{{ 'ordering.page.buildDescription' | transloco }}</p>
+      </div>
+      <button type="button" class="build-button" data-testid="open-studio" (click)="openStudio(null)">
+        {{ 'ordering.page.buildAction' | transloco }}
+      </button>
+    </div>
+
+
+    <!-- Filter the pizzas by name, as the client types -->
+    <div class="toolbar">
+      @if (term()) {
+        <p class="search-message" role="status">
+          {{ 'catalogue.resultsFor' | transloco: { term: term() } }}
+          <button type="button" class="link" (click)="clearSearch()">{{ 'catalogue.clear' | transloco }}</button>
+        </p>
+      }
+      <label class="search">
+        <span class="visually-hidden">{{ 'ordering.page.search' | transloco }}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="7.2" />
+          <path d="m16.2 16.2 5 5" />
+        </svg>
+        <input type="search" data-testid="pizza-search" [value]="query()"
+               [placeholder]="'ordering.page.searchPlaceholder' | transloco"
+               (input)="query.set($any($event.target).value)" />
+      </label>
+    </div>
+
+    @switch (products().state) {
+      @case ('loading') {
+        <app-loading-indicator />
+      }
+      @case ('error') {
+        <div class="state" role="alert">
+          <p>{{ 'catalogue.loadError' | transloco }}</p>
+          <button type="button" class="link" (click)="load()">{{ 'ordering.retry' | transloco }}</button>
+        </div>
+      }
+      @case ('ready') {
+        @if (term()) {
+          @if (results().length) {
+            <app-catalogue-grid [entries]="results()" [ordering]="true"
+                                (opened)="detail.set($event)" (customize)="openStudio($event)" />
+          } @else {
+            <p class="state" role="status">{{ 'catalogue.noResults' | transloco: { term: term() } }}</p>
+          }
+        } @else if (selected(); as current) {
+          <div id="order-panel" role="tabpanel" [attr.aria-labelledby]="'order-tab-' + current.id">
+            <h2 class="section-title">
+              {{ current.labelKey ? (current.labelKey | transloco) : current.name }}
+            </h2>
+            <app-catalogue-grid [entries]="current.entries" [ordering]="true"
+                                (opened)="detail.set($event)" (customize)="openStudio($event)" />
+          </div>
+        } @else {
+          <p class="state" role="status">{{ 'catalogue.empty' | transloco }}</p>
+        }
+      }
+    }
+  </div>
+
+  <!-- The cards already offer "Customize": the details only order. -->
+  <app-product-detail [entry]="detail()" [ordering]="true" (closed)="detail.set(null)" />
+
+  <!-- The pizza studio, in the middle of the screen over the page -->
+  <dialog #studioDialog class="studio-dialog" aria-labelledby="custom-title" (close)="closeStudio()">
+    @if (studio(); as open) {
+      <app-order-builder [pizza]="open.pizza" (added)="onAdded($event)" (closed)="closeStudio()" />
+    }
+  </dialog>
+</section>

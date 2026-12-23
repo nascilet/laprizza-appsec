@@ -1,0 +1,488 @@
+{
+  "info": {
+    "name": "AA09 - Cross-Service Security and Operational Audit Evidence",
+    "description": "API tests for AA09 (#211, ADR-0037). A failed login and a plan request run with their own X-Correlation-Id. The Administrator then reads the audit trail by that id: the Manager request and the AI service read of the snapshot share it. The collection also checks a failed change, the refused audit reads and the absence of emails, passwords, cookies and tokens in the records.\n\nPrerequisites: the planning service running (it forwards the correlation id), an active kitchen configuration and active timing rules (run BCK13 first). It creates a Proposed plan.\n\nLogins with Google, role and account changes, resource availability changes, retention and the AI service with a wrong token are covered by backend/test/Security/AuditTrail.api.test.js; the forwarding in the AI service by planning-service/test/schedule_http_test.pl.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- managerEmail/managerPassword, staffEmail/staffPassword, adminEmail/adminPassword",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "planId",
+      "value": ""
+    },
+    {
+      "key": "staleVersion",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Anonymous",
+      "item": [
+        {
+          "name": "Every response carries a correlation id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('a new id', () => pm.expect(/^[0-9a-f-]{36}$/.test(pm.response.headers.get('X-Correlation-Id'))).to.eql(true));",
+                  "pm.collectionVariables.set('runId', String(Date.now()));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "A valid correlation id from the caller is kept",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('the correlation id comes back', () => pm.expect(pm.response.headers.get('X-Correlation-Id')).to.eql('pm-aa09-' + pm.collectionVariables.get('runId') + '-kept'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Correlation-Id",
+                "value": "pm-aa09-{{runId}}-kept"
+              }
+            ],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "A failed login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('the correlation id comes back', () => pm.expect(pm.response.headers.get('X-Correlation-Id')).to.eql('pm-aa09-' + pm.collectionVariables.get('runId') + '-login'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "pm-aa09-{{runId}}-login"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"not-the-password-1\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manager",
+      "item": [
+        {
+          "name": "Log in as manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Request a plan in one correlated workflow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('the correlation id comes back', () => pm.expect(pm.response.headers.get('X-Correlation-Id')).to.eql('pm-aa09-' + pm.collectionVariables.get('runId') + '-flow'));",
+                  "pm.collectionVariables.set('planId', pm.response.json().planId);",
+                  "pm.collectionVariables.set('staleVersion', pm.response.json().version + 5);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "pm-aa09-{{runId}}-flow"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/schedules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizonSeconds\": 3600,\n  \"algorithm\": { \"id\": \"BASELINE\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "A change with a stale version fails",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{planId}}/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{staleVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "A Manager cannot read the audit trail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/security-events"
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administrator",
+      "item": [
+        {
+          "name": "Log in as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "The workflow by its correlation id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const actions = pm.response.json().map((e) => e.action);",
+                  "pm.test('the Manager request is recorded', () => pm.expect(actions.includes('PLAN_PROPOSED')).to.eql(true));",
+                  "pm.test('the AI service read is recorded with the same id', () => pm.expect(actions.includes('PLANNING_INPUTS_READ')).to.eql(true));",
+                  "pm.test('times are UTC', () => pm.response.json().forEach((e) => pm.expect(e.timeZone).to.eql('UTC')));",
+                  "pm.test('no email, password, cookie or token', () => pm.expect(/\"password\"|passwordHash|laprizza_session|csrfToken|Bearer |@/.test(JSON.stringify(pm.response.json()))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/security-events?correlationId=pm-aa09-{{runId}}-flow"
+          }
+        },
+        {
+          "name": "The failed login, without the account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const [event] = pm.response.json();",
+                  "pm.test('failure with its code', () => { pm.expect(event.outcome).to.eql('FAILURE'); pm.expect(event.code).to.eql('INVALID_CREDENTIALS'); pm.expect(event.userId).to.eql(null); });",
+                  "pm.test('no email, password, cookie or token', () => pm.expect(/\"password\"|passwordHash|laprizza_session|csrfToken|Bearer |@/.test(JSON.stringify(pm.response.json()))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/security-events?correlationId=pm-aa09-{{runId}}-login"
+          }
+        },
+        {
+          "name": "The failed change, with its target and code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const [event] = pm.response.json();",
+                  "pm.test('failure with the error code', () => { pm.expect(event.outcome).to.eql('FAILURE'); pm.expect(event.code).to.eql('STALE_VERSION'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/security-events?action=PLAN_SAVED&targetId={{planId}}"
+          }
+        },
+        {
+          "name": "The refused read by the Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('VIEW_SECURITY_EVENTS was required', () => pm.expect(pm.response.json().some((e) => e.requiredPermission === 'VIEW_SECURITY_EVENTS')).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/security-events?type=access_denied&limit=5"
+          }
+        },
+        {
+          "name": "An invalid filter is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/security-events?outcome=MAYBE"
+          }
+        },
+        {
+          "name": "Administrator logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Without a session the trail is not readable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/security-events"
+          }
+        }
+      ]
+    }
+  ]
+}

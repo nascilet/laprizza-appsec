@@ -1,0 +1,57 @@
+
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Backend Product & Pizza Catalogue - Component Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam linetype spline
+skinparam nodesep 50
+skinparam ranksep 70
+
+Container_Ext(web, "Web Application", "Angular / Three.js", "Product catalogue and pizza management interfaces")
+
+ContainerDb_Ext(db, "Database", "MongoDB", "Stores products, categories, allergens and pizza configurations")
+
+Container_Boundary(backend, "Backend API - Node.js / Express") {
+
+    Component(productApi, "Product Management API", "Express REST API", "Exposes product, category and allergen endpoints")
+
+    Component(catalogueApi, "Catalogue API", "Express REST API", "Exposes product and pizza catalogue queries")
+
+    Component(pizzaApi, "Pizza Configuration API", "Express REST API", "Exposes pizza sizes, components and predefined pizza endpoints")
+
+    Component(productService, "Product Management Service", "Application Service", "Manages products, categories and allergens")
+
+    Component(catalogueService, "Catalogue Query Service", "Application Service", "Retrieves products and pizza configurations for the catalogue")
+
+    Component(pizzaService, "Pizza Configuration Service", "Application Service", "Manages pizza sizes, component types and predefined pizzas")
+
+    Component(security, "Security & Request Validation", "Express Middleware", "Enforces authentication, authorization, CSRF protection and request validation")
+
+    Component(persistence, "Persistence Adapters", "Mongoose / Repositories", "Provides access to product and pizza configuration data")
+}
+
+Rel(web, productApi, "Requests product management operations", "REST / JSON")
+Rel(web, catalogueApi, "Requests catalogue information", "REST / JSON")
+Rel(web, pizzaApi, "Requests pizza configuration operations", "REST / JSON")
+
+Rel(productApi, productService, "Invokes")
+Rel(catalogueApi, catalogueService, "Invokes")
+Rel(pizzaApi, pizzaService, "Invokes")
+
+Rel(catalogueService, productService, "Obtains product information")
+Rel(catalogueService, pizzaService, "Obtains pizza definitions")
+Rel(pizzaService, productService, "Uses product definitions")
+
+Rel(productApi, security, "Applies security policies")
+Rel(catalogueApi, security, "Applies request validation")
+Rel(pizzaApi, security, "Applies security policies")
+
+Rel(productService, persistence, "Uses repositories")
+Rel(pizzaService, persistence, "Uses repositories")
+
+Rel(persistence, db, "Reads and writes", "MongoDB")
+
+@enduml

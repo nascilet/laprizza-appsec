@@ -1,0 +1,125 @@
+<div class="settings">
+  <!-- ACCOUNT (left out where the page already shows the person's details) -->
+  @if (showAccount()) {
+  <section class="settings-card" aria-labelledby="settings-account">
+    <div class="settings-card__header">
+      <span class="settings-card__icon"><app-icon name="user" /></span>
+
+      <div>
+        <h3 id="settings-account">{{ 'settings.account.title' | transloco }}</h3>
+        <p>{{ 'settings.account.description' | transloco }}</p>
+      </div>
+    </div>
+
+    <dl class="details">
+      <div>
+        <dt>{{ 'settings.account.name' | transloco }}</dt>
+        <dd>{{ user()?.name || '—' }}</dd>
+      </div>
+
+      <div>
+        <dt>{{ 'settings.account.email' | transloco }}</dt>
+        <dd>{{ user()?.email }}</dd>
+      </div>
+
+      <div>
+        <dt>{{ 'settings.account.roles' | transloco }}</dt>
+        <dd class="roles">
+          @for (role of roleKeys(); track role) {
+            <span class="role-badge">{{ role | transloco }}</span>
+          }
+        </dd>
+      </div>
+    </dl>
+
+    <p class="settings-note">{{ 'settings.account.rolesNote' | transloco }}</p>
+  </section>
+  }
+
+  <!-- SIGN-IN AND SECURITY -->
+  <section class="settings-card" aria-labelledby="settings-security">
+    <div class="settings-card__header">
+      <span class="settings-card__icon"><app-icon name="shield" /></span>
+
+      <div>
+        <h3 id="settings-security">{{ 'settings.security.title' | transloco }}</h3>
+        <p>{{ 'settings.security.description' | transloco }}</p>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-row__text">
+        <h4>{{ 'settings.security.passwordTitle' | transloco }}</h4>
+        <p>{{ 'settings.security.passwordDescription' | transloco }}</p>
+      </div>
+
+      <button
+        type="button"
+        class="button-secondary"
+        [disabled]="sendingPasswordLink()"
+        (click)="sendPasswordLink()"
+      >
+        {{ (sendingPasswordLink() ? 'settings.security.sending' : 'settings.security.passwordAction') | transloco }}
+      </button>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-row__text">
+        <h4>{{ 'settings.security.googleTitle' | transloco }}</h4>
+
+        @if (loadingStatus()) {
+          <app-loading-indicator labelKey="settings.security.loading" />
+        } @else if (statusErrorKey()) {
+          <p class="settings-error" role="alert">{{ statusErrorKey() | transloco }}</p>
+        } @else if (linked()) {
+          <p class="linked">
+            <app-icon name="check-circle" />
+            {{ 'settings.security.linkedDescription' | transloco }}
+          </p>
+        } @else {
+          <p>{{ 'settings.security.googleDescription' | transloco }}</p>
+        }
+      </div>
+
+      @if (statusErrorKey()) {
+        <button type="button" class="button-secondary" (click)="loadGoogleStatus()">
+          {{ 'feedback.retry' | transloco }}
+        </button>
+      } @else if (!loadingStatus() && !linked()) {
+        <button
+          type="button"
+          class="google-link-button"
+          [disabled]="linking()"
+          (click)="linkGoogle()"
+        >
+          <!-- Google's own multi-colour logo: kept as is (brand asset). -->
+          <svg
+            class="google-icon"
+            viewBox="0 0 48 48"
+            aria-hidden="true"
+          >
+            <path
+              fill="#EA4335"
+              d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+            />
+            <path
+              fill="#4285F4"
+              d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.28 5.48-4.83 7.18l7.73 6C44.35 38.03 46.98 31.88 46.98 24.55z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M10.53 28.59A14.41 14.41 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"
+            />
+            <path
+              fill="#34A853"
+              d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+            />
+          </svg>
+
+          <span>{{ (linking() ? 'settings.security.linkingButton' : 'settings.security.linkButton') | transloco }}</span>
+        </button>
+      }
+    </div>
+
+  </section>
+</div>

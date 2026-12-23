@@ -1,0 +1,157 @@
+@use '../../styles/account-inner-page';
+@use '../../_account-theme' as theme;
+
+// Inputs, buttons and errors come from the shared inner-page styles.
+
+.restrictions-panel {
+  @include theme.panel;
+
+  margin-top: 24px;
+  padding: 24px;
+
+  h3 {
+    margin: 0 0 6px;
+    color: theme.$text;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .section-description {
+    margin: 0 0 18px;
+    color: theme.$text;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+.add-restriction-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 22px;
+
+  .form-group {
+    flex: 1;
+  }
+}
+
+.restrictions-list {
+  margin-bottom: 18px;
+
+  h4 {
+    margin: 0 0 10px;
+    color: theme.$text;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid theme.$border;
+    border-radius: 0;
+    background: var(--lp-surface-subtle);
+    color: theme.$text;
+    font-size: 13px;
+  }
+}
+
+.empty-message {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--lp-border-strong);
+  border-radius: 0;
+  color: theme.$text;
+  font-size: 13px;
+  text-align: center;
+}
+
+.remove-button {
+  padding: 6px 12px;
+  border: 1px solid var(--lp-danger-border);
+  border-radius: 0;
+  background: var(--lp-surface);
+  color: var(--lp-danger);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--lp-danger-soft);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.restrictions-panel > .error-message {
+  margin: 0 0 14px;
+}
+
+.placeholder button {
+  margin-top: 16px;
+}
+
+@media (max-width: 600px) {
+  .restrictions-panel {
+    padding: 18px;
+  }
+
+  .add-restriction-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .restrictions-list li {
+    align-items: flex-start;
+  }
+}
+
+.dietary-consent {
+  margin-bottom: 18px;
+
+  .consent-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: theme.$text;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--lp-accent);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--lp-accent);
+      outline-offset: 3px;
+    }
+  }
+
+  p {
+    margin: 8px 0 0 28px;
+    color: theme.$text;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}

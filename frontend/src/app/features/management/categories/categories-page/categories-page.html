@@ -1,0 +1,198 @@
+<section class="management-page">
+  <span class="eyebrow">{{ 'management.products.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.categories' | transloco }}</h1>
+
+  <p class="intro">{{ 'management.categories.description' | transloco }}</p>
+
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="tag" /></span>
+      <h2>{{ 'management.categories.newTitle' | transloco }}</h2>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="category-name">{{ 'management.common.name' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+        <input
+          #nameInput
+          id="category-name"
+          type="text"
+          formControlName="name"
+          maxlength="100"
+          [placeholder]="'management.categories.namePlaceholder' | transloco"
+          [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched"
+          aria-describedby="category-name-error"
+        />
+        <app-field-error [control]="form.controls.name" errorId="category-name-error" />
+      </div>
+
+      <div>
+        <label for="category-description">{{ 'management.products.descriptionLabel' | transloco }}</label>
+        <input
+          id="category-description"
+          type="text"
+          formControlName="description"
+          maxlength="500"
+          [placeholder]="'management.categories.descriptionPlaceholder' | transloco"
+          aria-describedby="category-description-error"
+        />
+        <app-field-error [control]="form.controls.description" errorId="category-description-error" />
+      </div>
+    </div>
+
+    <label class="checkbox spaced">
+      <input type="checkbox" formControlName="forPredefinedPizzas" aria-describedby="category-pizzas-hint" />
+      {{ 'management.categories.forPredefinedPizzas' | transloco }}
+    </label>
+    <p class="hint" id="category-pizzas-hint">{{ 'management.categories.forPredefinedPizzasHint' | transloco }}</p>
+
+    @if (saveErrorKey()) {
+      <p class="form-error" role="alert">{{ saveErrorKey() | transloco }}</p>
+    }
+
+    <div class="form-footer">
+      <button type="button" class="secondary" [disabled]="saving()" (click)="clearForm()">
+        {{ 'management.common.clear' | transloco }}
+      </button>
+
+      <button type="submit" class="primary" [disabled]="saving()">
+        {{ (saving() ? 'management.common.saving' : 'management.categories.create') | transloco }}
+      </button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="list" /></span>
+      <h2>{{ 'management.navigation.categories' | transloco }}</h2>
+
+      <form class="toolbar" [formGroup]="searchForm" (ngSubmit)="load()" role="search" novalidate>
+        <div class="search-field">
+          <label for="category-search" class="visually-hidden">{{ 'management.products.searchName' | transloco }}</label>
+          <app-icon name="search" />
+          <input
+            id="category-search"
+            type="search"
+            formControlName="name"
+            [placeholder]="'management.common.searchPlaceholder' | transloco"
+          />
+        </div>
+
+        <button type="submit" class="visually-hidden">{{ 'management.products.searchAction' | transloco }}</button>
+
+        @if (searchedTerm()) {
+          <button type="button" class="link" (click)="clearSearch()">
+            {{ 'management.products.clearFilters' | transloco }}
+          </button>
+        }
+      </form>
+    </div>
+
+    @if (loading()) {
+      <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+      <div class="state" role="alert">
+        <p>{{ loadErrorKey() | transloco }}</p>
+        <button type="button" class="secondary" (click)="load()">{{ 'feedback.retry' | transloco }}</button>
+      </div>
+    } @else if (categories().length === 0) {
+      <div class="empty-state">
+        <span class="card-icon"><app-icon name="tag" /></span>
+
+        @if (searchedTerm()) {
+          <strong>{{ 'management.common.noResults' | transloco: { term: searchedTerm() } }}</strong>
+          <button type="button" class="secondary" (click)="clearSearch()">{{ 'management.products.clearFilters' | transloco }}</button>
+        } @else {
+          <strong>{{ 'management.categories.emptyTitle' | transloco }}</strong>
+          <p>{{ 'management.categories.empty' | transloco }}</p>
+          <button type="button" class="primary" (click)="focusForm()">{{ 'management.categories.create' | transloco }}</button>
+        }
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <caption class="visually-hidden">{{ 'management.navigation.categories' | transloco }}</caption>
+
+          <thead>
+          <tr>
+            <th scope="col">{{ 'management.common.name' | transloco }}</th>
+            <th scope="col">{{ 'management.products.descriptionLabel' | transloco }}</th>
+            <th scope="col" class="actions-column">{{ 'management.products.actions' | transloco }}</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (category of categories(); track category.code) {
+              @if (editing()?.code === category.code) {
+                <!-- Edited in its own row: Enter saves, Escape cancels -->
+                <tr class="selected editing-row" (keydown.escape)="cancelEdit()">
+                  <td>
+                    <label class="visually-hidden" [for]="'edit-name-' + category.code">{{ 'management.common.name' | transloco }}</label>
+                    <input
+                      #editInput
+                      [id]="'edit-name-' + category.code"
+                      type="text"
+                      maxlength="100"
+                      [formControl]="editForm.controls.name"
+                      [attr.aria-invalid]="editForm.controls.name.invalid && editForm.controls.name.touched"
+                      [attr.aria-describedby]="'edit-name-error-' + category.code"
+                      (keydown.enter)="saveEdit()"
+                    />
+                    <app-field-error [control]="editForm.controls.name" [errorId]="'edit-name-error-' + category.code" />
+
+                    <label class="checkbox">
+                      <input type="checkbox" [formControl]="editForm.controls.forPredefinedPizzas" />
+                      {{ 'management.categories.forPredefinedPizzas' | transloco }}
+                    </label>
+
+                    @if (editErrorKey()) {
+                      <span class="form-error" role="alert">{{ editErrorKey() | transloco }}</span>
+                    }
+                  </td>
+                  <td>
+                    <label class="visually-hidden" [for]="'edit-description-' + category.code">{{ 'management.products.descriptionLabel' | transloco }}</label>
+                    <input
+                      [id]="'edit-description-' + category.code"
+                      type="text"
+                      maxlength="500"
+                      [formControl]="editForm.controls.description"
+                      (keydown.enter)="saveEdit()"
+                    />
+                  </td>
+                  <td class="actions-column">
+                    <button type="button" class="secondary" [disabled]="updating()" (click)="cancelEdit()">
+                      {{ 'feedback.cancel' | transloco }}
+                    </button>
+                    <button type="button" class="primary" [disabled]="updating()" (click)="saveEdit()">
+                      {{ (updating() ? 'management.common.saving' : 'management.common.save') | transloco }}
+                    </button>
+                  </td>
+                </tr>
+              } @else {
+                <tr>
+                  <td>
+                    <strong>{{ category.name }}</strong>
+                    @if (category.forPredefinedPizzas) {
+                      <span class="badge success">{{ 'management.categories.pizzaBadge' | transloco }}</span>
+                    }
+                  </td>
+                  <td>{{ category.description || '—' }}</td>
+                  <td class="actions-column">
+                    <button type="button" class="link" [disabled]="updating() || deletingId() !== null" (click)="startEdit(category)">
+                      {{ 'management.products.edit' | transloco }}
+                    </button>
+
+                    <button type="button" class="link danger" [disabled]="deletingId() !== null" (click)="delete(category)">
+                      {{ (deletingId() === category.code ? 'management.common.deleting' : 'management.common.delete') | transloco }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>

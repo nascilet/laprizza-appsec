@@ -1,0 +1,141 @@
+@use '../ordering-page';
+
+.cart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: end;
+  padding: 14px 16px;
+  border: 1px solid var(--lp-border);
+  border-radius: 14px;
+  background: var(--lp-surface);
+
+  h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .size {
+    color: var(--lp-muted);
+    font-weight: 400;
+  }
+
+  .components {
+    margin: 4px 0 0;
+    color: var(--lp-text-secondary);
+    font-size: 13px;
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr auto;
+
+    .line-info {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.add-more {
+  color: var(--lp-accent);
+  font-weight: 600;
+}
+
+.summary {
+  position: sticky;
+  top: 88px;
+  padding: 18px;
+  border: 1px solid var(--lp-border);
+  border-radius: 16px;
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+}
+
+.fulfilment {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .option {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    color: var(--lp-text);
+  }
+
+  .marker {
+    padding-left: 24px;
+
+    input {
+      width: 110px;
+    }
+  }
+}
+
+.field-error {
+  color: var(--lp-danger);
+}
+
+.quote-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--lp-border);
+}
+
+.allergens {
+  margin: 6px 0 0;
+  color: var(--lp-muted);
+  font-size: 12px;
+}
+
+.confirmation-note {
+  margin: 0;
+  color: var(--lp-text-secondary);
+  font-size: 13px;
+}
+
+.submit {
+  width: 100%;
+}

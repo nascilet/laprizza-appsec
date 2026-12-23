@@ -1,0 +1,129 @@
+<section class="page">
+  <h2>{{ 'account.personal.addresses.title' | transloco }}</h2>
+  <p>{{ 'account.personal.addresses.description' | transloco: { max: maxAddresses } }}</p>
+
+  @if (isLoading()) {
+    <app-loading-indicator labelKey="account.personal.loading" />
+  } @else if (loadErrorKey() && !profile()) {
+    <div class="placeholder" role="alert">
+      <p>{{ loadErrorKey() | transloco }}</p>
+
+      <button type="button" class="button-secondary" (click)="loadProfile()">
+        {{ 'account.personal.retry' | transloco }}
+      </button>
+    </div>
+  } @else if (profile(); as customer) {
+    <!-- One square card per address, like the saved addresses of take-away sites -->
+    @if (customer.addresses.length === 0) {
+      <p class="empty-message">{{ 'account.personal.addresses.empty' | transloco }}</p>
+    } @else {
+      <ul class="address-cards">
+        @for (address of customer.addresses; track address.street + address.postalCode + address.city) {
+          <li class="address-card" data-testid="address-card">
+            <div class="card-head">
+              <span class="card-title">{{ address.street }}</span>
+              <button
+                type="button"
+                class="remove"
+                [disabled]="savingAddresses()"
+                [attr.aria-label]="'account.personal.addresses.removeLabel' | transloco: { address: address.street }"
+                (click)="removeAddress(address)"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+
+            <div class="card-body">
+              <strong class="card-address">{{ address.street }}<br />{{ address.postalCode }} {{ address.city }}</strong>
+              <dl>
+                <dt>{{ 'account.personal.addresses.postalCode' | transloco }}:</dt>
+                <dd>{{ address.postalCode }}</dd>
+                <dt>{{ 'account.personal.addresses.city' | transloco }}:</dt>
+                <dd>{{ address.city }}</dd>
+              </dl>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (customer.addresses.length >= maxAddresses) {
+      <p class="field-hint">{{ 'account.personal.addresses.limit' | transloco: { max: maxAddresses } }}</p>
+    } @else if (adding()) {
+    <form class="address-form" [formGroup]="addressForm" (ngSubmit)="addAddress()" novalidate>
+      <div class="form-group">
+        <label for="address-street">
+          {{ 'account.personal.addresses.street' | transloco }}<span class="required" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="address-street"
+          type="text"
+          formControlName="street"
+          autocomplete="street-address"
+          [attr.maxlength]="addressLimits.street"
+          [placeholder]="'account.personal.addresses.streetPlaceholder' | transloco"
+          [attr.aria-invalid]="addressForm.controls.street.invalid && addressForm.controls.street.touched"
+          aria-describedby="address-street-error"
+        />
+        <app-field-error [control]="addressForm.controls.street" errorId="address-street-error" />
+      </div>
+
+      <div class="address-row">
+        <div class="form-group">
+          <label for="address-postal-code">
+            {{ 'account.personal.addresses.postalCode' | transloco }}<span class="required" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="address-postal-code"
+            type="text"
+            formControlName="postalCode"
+            autocomplete="postal-code"
+            [attr.maxlength]="addressLimits.postalCode"
+            placeholder="4200-072"
+            [attr.aria-invalid]="addressForm.controls.postalCode.invalid && addressForm.controls.postalCode.touched"
+            aria-describedby="address-postal-code-error address-postal-code-hint"
+          />
+          <span id="address-postal-code-hint" class="field-hint">
+            {{ 'account.personal.addresses.postalCodeHint' | transloco }}
+          </span>
+          <app-field-error [control]="addressForm.controls.postalCode" errorId="address-postal-code-error" />
+        </div>
+
+        <div class="form-group">
+          <label for="address-city">
+            {{ 'account.personal.addresses.city' | transloco }}<span class="required" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="address-city"
+            type="text"
+            formControlName="city"
+            autocomplete="address-level2"
+            [attr.maxlength]="addressLimits.city"
+            [placeholder]="'account.personal.addresses.cityPlaceholder' | transloco"
+            [attr.aria-invalid]="addressForm.controls.city.invalid && addressForm.controls.city.touched"
+            aria-describedby="address-city-error"
+          />
+          <app-field-error [control]="addressForm.controls.city" errorId="address-city-error" />
+        </div>
+      </div>
+
+      @if (addressErrorKey()) {
+        <p class="error-message" role="alert">{{ addressErrorKey() | transloco: { max: maxAddresses } }}</p>
+      }
+
+      <div class="form-actions">
+        <button type="submit" class="save" data-testid="save-address" [disabled]="savingAddresses()">
+          {{ (savingAddresses() ? 'account.personal.addresses.saving' : 'account.personal.addresses.add') | transloco }}
+        </button>
+        <button type="button" class="cancel" [disabled]="savingAddresses()" (click)="cancelAdding()">
+          {{ 'account.personal.cancel' | transloco }}
+        </button>
+      </div>
+    </form>
+    } @else {
+      <button type="button" class="new-address" data-testid="new-address" (click)="adding.set(true)">
+        {{ 'account.personal.addresses.newTitle' | transloco }}
+      </button>
+    }
+  }
+</section>

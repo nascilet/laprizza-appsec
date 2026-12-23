@@ -1,0 +1,128 @@
+<section class="ordering-page">
+  <header class="page-header">
+    <span class="eyebrow">{{ 'ordering.eyebrow' | transloco }}</span>
+    <h1>{{ 'ordering.cart.title' | transloco }}</h1>
+    <p>{{ 'ordering.cart.description' | transloco }}</p>
+  </header>
+
+  @if (draft.isEmpty()) {
+    <div class="state empty">
+      <p>{{ 'ordering.cart.empty' | transloco }}</p>
+      <a class="btn-primary" routerLink="/order">{{ 'ordering.cart.startOrder' | transloco }}</a>
+    </div>
+  } @else {
+    <div class="cart-layout">
+      <section class="block" aria-labelledby="lines-title">
+        <h2 id="lines-title">{{ 'ordering.cart.pizzas' | transloco: { count: draft.pizzaCount() } }}</h2>
+
+        <ul class="lines">
+          @for (line of draft.lines(); track line.id) {
+            <li class="line" [attr.data-line]="line.id">
+              <div class="line-info">
+                <h3>{{ line.label.name }} <span class="size">{{ line.label.sizeName }}</span></h3>
+                @if (line.label.components.length) {
+                  <p class="components">{{ line.label.components.join(', ') }}</p>
+                }
+              </div>
+
+              <label>
+                <span>{{ 'ordering.quantity' | transloco }}</span>
+                <input type="number" min="1" [max]="maxQuantity" [value]="line.quantity"
+                       (change)="changeQuantity(line.id, $any($event.target).value)" />
+              </label>
+
+              <button type="button" class="btn-secondary" (click)="remove(line.id)">
+                {{ 'ordering.cart.remove' | transloco }}
+              </button>
+            </li>
+          }
+        </ul>
+
+        <a class="add-more" routerLink="/order">{{ 'ordering.cart.addMore' | transloco }}</a>
+      </section>
+
+      <aside class="block summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">{{ 'ordering.cart.summary' | transloco }}</h2>
+
+        <fieldset class="fulfilment">
+          <legend>{{ 'ordering.cart.delivery' | transloco }}</legend>
+
+          <label class="option">
+            <input type="radio" name="fulfilment" value="TABLE"
+                   [checked]="fulfilmentType() === 'TABLE'" (change)="chooseFulfilment('TABLE')" />
+            {{ 'ordering.cart.atTable' | transloco }}
+          </label>
+
+          @if (fulfilmentType() === 'TABLE') {
+            <label class="marker">
+              <span>{{ 'ordering.cart.marker' | transloco }}</span>
+              <input type="text" id="delivery-marker" [formControl]="marker" autocomplete="off" maxlength="20"
+                     placeholder="M07"
+                     [attr.aria-invalid]="(marker.touched && marker.invalid) || !!markerError()"
+                     aria-describedby="marker-help marker-error" />
+              <small id="marker-help">{{ 'ordering.cart.markerHelp' | transloco }}</small>
+              @if (markerError(); as key) {
+                <small id="marker-error" class="field-error" role="alert">{{ key | transloco }}</small>
+              } @else if (marker.touched && marker.hasError('required')) {
+                <small id="marker-error" class="field-error" role="alert">{{ 'ordering.cart.markerRequired' | transloco }}</small>
+              } @else if (marker.touched && marker.hasError('deliveryMarker')) {
+                <small id="marker-error" class="field-error" role="alert">{{ 'ordering.errors.MARKER_INVALID' | transloco }}</small>
+              }
+            </label>
+          }
+
+          <label class="option">
+            <input type="radio" name="fulfilment" value="NON_TABLE"
+                   [checked]="fulfilmentType() === 'NON_TABLE'" (change)="chooseFulfilment('NON_TABLE')" />
+            {{ 'ordering.cart.notAtTable' | transloco }}
+          </label>
+        </fieldset>
+
+        <div class="quote" aria-live="polite">
+          @switch (quote().state) {
+            @case ('loading') {
+              <app-loading-indicator labelKey="ordering.cart.quoting" />
+            }
+            @case ('error') {
+              <p class="state error" role="alert">{{ $any(quote()).messageKey | transloco }}</p>
+            }
+            @case ('ready') {
+              @let result = $any(quote()).quote;
+              <ul class="quote-lines">
+                @for (line of result.items; track line.lineNo) {
+                  <li>
+                    <span>{{ line.quantity }} × {{ line.pizza.name }} ({{ line.pizza.sizeName }})</span>
+                    <span>{{ line.lineTotal.toFixed(2) }} €</span>
+                  </li>
+                }
+              </ul>
+              <p class="total">
+                <span>{{ 'ordering.total' | transloco }}</span>
+                <strong data-testid="quote-total">{{ result.totalPrice.toFixed(2) }} €</strong>
+              </p>
+              @if (result.allergenCodes.length) {
+                <p class="allergens">
+                  {{ 'catalogue.allergens' | transloco }}:
+                  @for (code of result.allergenCodes; track code; let last = $last) {
+                    {{ allergen(code) | allergenName }}{{ last ? '' : ', ' }}
+                  }
+                </p>
+              }
+            }
+          }
+        </div>
+
+        <p class="confirmation-note">{{ 'ordering.cart.confirmationNote' | transloco }}</p>
+
+        @if (submitError(); as key) {
+          <p class="state error" role="alert">{{ key | transloco }}</p>
+        }
+
+        <button type="button" class="btn-primary submit" data-testid="submit-order"
+                [disabled]="draft.isEmpty() || submitting()" (click)="submit()">
+          {{ (submitting() ? 'ordering.cart.submitting' : 'ordering.cart.submit') | transloco }}
+        </button>
+      </aside>
+    </div>
+  }
+</section>

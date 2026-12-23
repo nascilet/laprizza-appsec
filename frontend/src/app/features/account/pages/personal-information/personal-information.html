@@ -1,0 +1,98 @@
+<section class="page">
+  <h2>{{ 'account.personal.title' | transloco }}</h2>
+  <p>{{ 'account.personal.description' | transloco }}</p>
+
+  @if (isLoading()) {
+    <app-loading-indicator labelKey="account.personal.loading" />
+  } @else if (errorMessage() && !profile()) {
+    <div class="placeholder" role="alert">
+      <p>{{ errorMessage() | transloco }}</p>
+
+      <button type="button" class="button-secondary" (click)="loadProfile()">
+        {{ 'account.personal.retry' | transloco }}
+      </button>
+    </div>
+  } @else if (profile(); as customer) {
+    <!-- Like "Os meus dados" on take-away sites: one form, one "Update details" -->
+    <form class="details" (ngSubmit)="save()" novalidate>
+      <div class="field-row">
+        <div class="field">
+          <label for="name">
+            {{ 'account.personal.name' | transloco }}<span class="required" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            required
+            [(ngModel)]="nameValue"
+            [disabled]="isSaving()"
+          />
+        </div>
+
+        <div class="field">
+          <label for="email">{{ 'account.personal.email' | transloco }}</label>
+          <input id="email" type="email" [value]="customer.user.email" readonly />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="phoneNumber">
+          {{ 'account.personal.phoneNumber' | transloco }}<span class="required" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="phoneNumber"
+          name="phoneNumber"
+          type="tel"
+          autocomplete="tel"
+          required
+          [(ngModel)]="phoneNumberValue"
+          [disabled]="isSaving()"
+          [attr.aria-invalid]="errorMessage() ? true : null"
+          [attr.aria-describedby]="errorMessage() ? 'details-error' : null"
+        />
+      </div>
+
+      <!-- GDP01: the optional marketing consent, never granted by default (AA07) -->
+      <fieldset class="choice" data-testid="marketing-consent">
+        <legend>{{ 'account.privacy.consentLabel' | transloco }}</legend>
+
+        <div class="options">
+          <label>
+            <input type="radio" name="marketing" [value]="true" [checked]="marketing()"
+                   [disabled]="isSaving()" (change)="marketing.set(true)" />
+            {{ 'account.personal.yes' | transloco }}
+          </label>
+          <label>
+            <input type="radio" name="marketing" [value]="false" [checked]="!marketing()"
+                   [disabled]="isSaving()" (change)="marketing.set(false)" />
+            {{ 'account.personal.no' | transloco }}
+          </label>
+        </div>
+
+        @if (customer.marketingConsent?.updatedAt; as updatedAt) {
+          <p class="hint">{{ 'account.personal.consentUpdated' | transloco: { date: updatedAt.slice(0, 10) } }}</p>
+        }
+      </fieldset>
+
+      <p class="policy">
+        {{ 'account.personal.policyIntro' | transloco }}
+        <a routerLink="/privacy">{{ 'account.personal.privacyNotice' | transloco }}</a>.
+        {{ 'account.personal.dataRequests' | transloco }}
+        <a href="mailto:privacidade@laprizza.pt">privacidade&#64;laprizza.pt</a>.
+      </p>
+
+      @if (errorMessage()) {
+        <p id="details-error" class="error-message" role="alert">{{ errorMessage() | transloco }}</p>
+      }
+
+      <button type="submit" class="update" data-testid="update-details" [disabled]="isSaving() || !hasChanges()">
+        {{ (isSaving() ? 'account.personal.saving' : 'account.personal.update') | transloco }}
+      </button>
+    </form>
+
+    <!-- Sign-in and security: reset the password, link Google -->
+    <app-account-settings class="security" [showAccount]="false" [plain]="true" />
+  }
+</section>

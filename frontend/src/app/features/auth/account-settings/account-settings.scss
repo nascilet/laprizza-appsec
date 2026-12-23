@@ -1,0 +1,255 @@
+// Light cards built only from the shared colour tokens, so the panel looks
+// the same in the account area and in the management portal.
+
+:host {
+  display: block;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-card {
+  padding: 22px 24px;
+  border: 1px solid var(--lp-border);
+  border-radius: 16px;
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+  color: var(--lp-text);
+}
+
+.settings-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: var(--lp-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+.settings-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--lp-accent-soft);
+  color: var(--lp-accent);
+  font-size: 20px;
+}
+
+/* ACCOUNT DETAILS */
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0;
+
+  dt {
+    margin-bottom: 4px;
+    color: var(--lp-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.role-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--lp-surface-raised);
+  color: var(--lp-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-note {
+  margin: 16px 0 0;
+  color: var(--lp-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* SECURITY ROWS */
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--lp-border);
+
+  h4 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: var(--lp-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+.settings-row__text {
+  min-width: 0;
+}
+
+.linked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #2e6b3c !important;
+
+  app-icon {
+    font-size: 16px;
+  }
+}
+
+.settings-error {
+  color: var(--lp-danger) !important;
+}
+
+/* BUTTONS */
+
+.button-secondary,
+.google-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: none;
+  padding: 9px 16px;
+  border: 1px solid var(--lp-border-strong);
+  border-radius: 8px;
+  background: var(--lp-surface);
+  color: var(--lp-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: var(--lp-surface-hover);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lp-accent);
+    outline-offset: 2px;
+  }
+}
+
+.google-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .settings-card {
+    padding: 18px;
+  }
+
+  .settings-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .button-secondary,
+  .google-link-button {
+    width: 100%;
+    white-space: normal;
+  }
+}
+
+// The customer area: the rows straight on the page, square buttons, no card.
+:host(.plain) {
+  .settings-card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  // No heading of its own: the rows follow the form of the page.
+  .settings-card__header {
+    display: none;
+  }
+
+  .settings-card__header + .settings-row {
+    border-top: 0;
+  }
+
+  // The same text as the rest of the page (the consent above, for one).
+  .settings-row {
+    padding: 14px 0;
+
+    h4 {
+      margin: 0 0 4px;
+      color: var(--lp-text);
+      font-family: var(--lp-font-body);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: normal;
+    }
+
+    p {
+      color: var(--lp-text);
+      font-family: var(--lp-font-body);
+      font-size: 12px;
+      line-height: 1.5;
+      letter-spacing: normal;
+    }
+  }
+
+  .settings-note {
+    color: var(--lp-text);
+    font-family: var(--lp-font-body);
+    font-size: 12px;
+    letter-spacing: normal;
+  }
+
+  .button-secondary,
+  .google-link-button {
+    border-radius: 0;
+  }
+}

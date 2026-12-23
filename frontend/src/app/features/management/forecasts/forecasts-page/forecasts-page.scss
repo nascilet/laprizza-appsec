@@ -1,0 +1,68 @@
+.forecast-editor {
+  margin-top: 16px;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--lp-surface-raised);
+}
+
+.forecast-entries {
+  display: grid;
+  gap: 1.5rem;
+
+  > .form-grid {
+    margin-block: 0;
+  }
+
+  > button {
+    justify-self: start;
+  }
+}
+
+.entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  grid-column: 1 / -1;
+}
+
+.add-entry {
+  border: 1px solid transparent;
+  background: #2e6b3c;
+  color: #fff;
+
+  &:hover {
+    background: #245630;
+  }
+}
+
+.execution-toolbar {
+  margin-inline-start: auto;
+}
+
+.execution-overview {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.execution-entries {
+  color: var(--lp-text);
+  font-size: 13px;
+
+  summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .hint {
+    margin-inline-start: 0.5em;
+    font-weight: 400;
+  }
+}
+
+.history-toolbar {
+  align-items: center;
+
+  .hint {
+    margin: 0;
+  }
+}

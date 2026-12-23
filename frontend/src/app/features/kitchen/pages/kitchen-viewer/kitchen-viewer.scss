@@ -1,0 +1,352 @@
+.kitchen-page {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  color: var(--lp-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+h1 {
+  margin: 14px 0 30px;
+  color: #271713;
+  font-family: var(--lp-font-heading);
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 500;
+}
+
+// The 3D view, with the lighting controls in a column beside it (below it
+// on narrow screens), so they never cover the kitchen.
+.viewer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 16px;
+  align-items: start;
+
+  // Until the scene puts its controls in, the view takes the whole width.
+  &:has(.lighting-dock:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lighting-dock {
+  max-height: clamp(360px, 65vh, 720px);
+  overflow-y: auto;
+  border-radius: 10px;
+
+  &:empty {
+    display: none;
+  }
+
+  @media (max-width: 960px) {
+    max-height: none;
+  }
+}
+
+.viewer {
+  position: relative;
+  height: clamp(360px, 65vh, 720px);
+  overflow: hidden;
+  border: 1px solid #eee5dd;
+  border-radius: 14px;
+  background: #f7f1ea;
+}
+
+.viewer-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.viewer-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 24px;
+  color: #8b756a;
+  font-size: 14px;
+  text-align: center;
+
+  strong {
+    color: #271713;
+    font-size: 18px;
+  }
+
+  p {
+    max-width: 440px;
+    margin: 0;
+  }
+
+  &--error {
+    color: var(--lp-accent);
+  }
+}
+
+.viewer-action {
+  margin-top: 6px;
+  padding: 10px 18px;
+  border: 1px solid var(--lp-accent);
+  border-radius: 8px;
+  background: none;
+  color: var(--lp-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--lp-accent);
+    color: #fff;
+  }
+}
+
+// ------------------------------------------------------------ VIS08 playback
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+button {
+  font: inherit;
+}
+
+.playback-bar,
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.playback-bar {
+  margin-bottom: 12px;
+}
+
+.transport {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--lp-border);
+  border-radius: 12px;
+  background: var(--lp-surface);
+
+  > button {
+    padding: 8px 14px;
+    border: 1px solid var(--lp-border-strong);
+    border-radius: 8px;
+    background: var(--lp-surface);
+    color: var(--lp-text);
+    font-weight: 600;
+    cursor: pointer;
+
+    &.primary {
+      border-color: var(--lp-accent);
+      background: var(--lp-accent);
+      color: var(--lp-on-accent);
+    }
+  }
+}
+
+.ghost {
+  padding: 8px 14px;
+  border: 1px solid var(--lp-border-strong);
+  border-radius: 8px;
+  background: none;
+  color: var(--lp-text-secondary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode-switch,
+.speed {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--lp-border-strong);
+  border-radius: 8px;
+
+  button {
+    padding: 8px 12px;
+    border: 0;
+    border-right: 1px solid var(--lp-border);
+    background: var(--lp-surface);
+    color: var(--lp-text-secondary);
+    font-weight: 600;
+    cursor: pointer;
+
+    &.active {
+      background: var(--lp-banner);
+      color: var(--lp-on-banner);
+    }
+  }
+
+  input {
+    width: 72px;
+    height: 100%;
+    padding: 0 8px;
+    border: 0;
+    font: inherit;
+  }
+}
+
+.plan-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lp-muted);
+  font-size: 13px;
+
+  select {
+    max-width: 320px;
+    padding: 7px 10px;
+    border: 1px solid var(--lp-border-strong);
+    border-radius: 8px;
+    background: var(--lp-surface);
+    font: inherit;
+  }
+}
+
+.mode-badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e6effc;
+  color: #1f4f96;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+
+  &--local {
+    background: #fff1c2;
+    color: #6b4b00;
+  }
+}
+
+.viewer--local {
+  border: 3px solid #e2b007;
+}
+
+.local-stripe {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: 6px 12px;
+  background: repeating-linear-gradient(-45deg, #f6c445 0 14px, #f2b81f 14px 28px);
+  color: #3d2a00;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.viewer-panel {
+  position: absolute;
+  top: 44px;
+  left: 16px;
+  max-width: min(460px, calc(100% - 32px));
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--lp-shadow);
+  color: var(--lp-text-secondary);
+  font-size: 13px;
+
+  strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--lp-text);
+  }
+
+  p {
+    margin: 0 0 6px;
+  }
+
+  ul {
+    max-height: 180px;
+    margin: 0;
+    padding-left: 18px;
+    overflow: auto;
+  }
+
+  code {
+    margin-left: 4px;
+    font-size: 11px;
+  }
+
+  &--blocked {
+    border-left: 4px solid var(--lp-danger);
+  }
+
+  &--done {
+    border-left: 4px solid #27ae60;
+  }
+}
+
+.notices {
+  position: absolute;
+  top: 44px;
+  right: 16px;
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #1f7a45;
+  box-shadow: var(--lp-shadow);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 0 0 0 auto;
+
+  div {
+    display: grid;
+  }
+
+  dt {
+    color: var(--lp-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--lp-text);
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    color: var(--lp-muted);
+    font-weight: 500;
+  }
+}

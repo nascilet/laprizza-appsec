@@ -1,0 +1,160 @@
+@use '../../styles/account-inner-page';
+@use '../../_account-theme' as theme;
+
+// "My details" like the customer area of take-away sites: plain bordered
+// fields, the consent as Yes / No, a wide "Update details" button.
+
+.details {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+
+  label {
+    color: theme.$text;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  input {
+    height: 46px;
+    padding: 0 16px;
+    border: 1px solid #cfc4bb;
+    border-radius: 0;
+    background: theme.$surface;
+    color: theme.$text;
+    font: inherit;
+    font-size: 14px;
+
+    // Read-only: the one place the text is grey, as it cannot be changed.
+    &[readonly] {
+      background: theme.$surface-raised;
+      color: theme.$muted;
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-color: #3c8d3a;
+      box-shadow: 0 0 0 1px #3c8d3a;
+    }
+  }
+}
+
+.required {
+  margin-left: 2px;
+  color: var(--lp-danger);
+}
+
+.choice {
+  margin: 10px auto 0;
+  max-width: 420px;
+  padding: 0;
+  border: 0;
+  text-align: center;
+
+  legend {
+    padding: 0;
+    color: theme.$text;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .options {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-top: 12px;
+    font-size: 14px;
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    input {
+      width: 22px;
+      height: 22px;
+      accent-color: theme.$accent;
+    }
+  }
+
+  .hint {
+    margin: 8px 0 0;
+    color: theme.$text;
+    font-size: 12px;
+  }
+}
+
+.policy {
+  margin: 4px auto 0;
+  max-width: 460px;
+  color: theme.$text;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+
+  a {
+    color: inherit;
+  }
+}
+
+.error-message {
+  margin: 0;
+  text-align: center;
+}
+
+.update {
+  justify-self: center;
+  min-width: 210px;
+  height: 44px;
+  padding: 0 28px;
+  border: 0;
+  background: theme.$accent;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: theme.$accent-hover;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 3px solid theme.$text;
+    outline-offset: 2px;
+  }
+}
+
+// Sign-in and security below the form, straight on the page.
+.security {
+  display: block;
+  margin-top: 32px;
+  padding-top: 8px;
+  border-top: 1px solid theme.$border;
+}
+
+.placeholder button {
+  margin-top: 16px;
+}

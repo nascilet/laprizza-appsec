@@ -1,0 +1,169 @@
+<section class="management-page">
+  <span class="eyebrow">{{ 'management.products.eyebrow' | transloco }}</span>
+
+  <h1>{{ 'management.navigation.allergens' | transloco }}</h1>
+
+  <p class="intro">{{ 'management.allergens.description' | transloco }}</p>
+
+  <form class="card" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="info" /></span>
+      <h2>{{ 'management.allergens.newTitle' | transloco }}</h2>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label for="allergen-name">{{ 'management.common.name' | transloco }}<span class="required" aria-hidden="true">*</span></label>
+        <input
+          #nameInput
+          id="allergen-name"
+          type="text"
+          formControlName="name"
+          [attr.maxlength]="maxLength"
+          [placeholder]="'management.allergens.namePlaceholder' | transloco"
+          [attr.aria-invalid]="createForm.controls.name.invalid && createForm.controls.name.touched"
+          aria-describedby="allergen-name-error"
+          (input)="createErrorKey.set('')"
+        />
+        <app-field-error [control]="createForm.controls.name" errorId="allergen-name-error" />
+
+        @if (createErrorKey()) {
+          <span class="form-error" role="alert">{{ createErrorKey() | transloco }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <button type="button" class="secondary" [disabled]="creating()" (click)="clearForm()">
+        {{ 'management.common.clear' | transloco }}
+      </button>
+
+      <button type="submit" class="primary" [disabled]="creating()">
+        {{ (creating() ? 'management.common.saving' : 'management.allergens.create') | transloco }}
+      </button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="list" /></span>
+      <h2>{{ 'management.navigation.allergens' | transloco }}</h2>
+
+      <form class="toolbar" [formGroup]="searchForm" (ngSubmit)="load()" role="search" novalidate>
+        <div class="search-field">
+          <label for="allergen-search" class="visually-hidden">{{ 'management.products.searchName' | transloco }}</label>
+          <app-icon name="search" />
+          <input
+            id="allergen-search"
+            type="search"
+            formControlName="name"
+            [placeholder]="'management.common.searchPlaceholder' | transloco"
+          />
+        </div>
+
+        <button type="submit" class="visually-hidden">{{ 'management.products.searchAction' | transloco }}</button>
+
+        @if (searchedTerm()) {
+          <button type="button" class="link" (click)="clearSearch()">
+            {{ 'management.products.clearFilters' | transloco }}
+          </button>
+        }
+      </form>
+    </div>
+
+    @if (loading()) {
+      <app-loading-indicator />
+    } @else if (loadErrorKey()) {
+      <div class="state" role="alert">
+        <p>{{ loadErrorKey() | transloco }}</p>
+
+        <button type="button" class="secondary" (click)="load()">
+          {{ 'feedback.retry' | transloco }}
+        </button>
+      </div>
+    } @else if (allergens().length === 0) {
+      <div class="empty-state">
+        <span class="card-icon"><app-icon name="info" /></span>
+
+        @if (searchedTerm()) {
+          <strong>{{ 'management.common.noResults' | transloco: { term: searchedTerm() } }}</strong>
+
+          <button type="button" class="secondary" (click)="clearSearch()">
+            {{ 'management.products.clearFilters' | transloco }}
+          </button>
+        } @else {
+          <strong>{{ 'management.allergens.emptyTitle' | transloco }}</strong>
+          <p>{{ 'management.allergens.empty' | transloco }}</p>
+
+          <button type="button" class="primary" (click)="focusForm()">
+            {{ 'management.allergens.create' | transloco }}
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <caption class="visually-hidden">{{ 'management.navigation.allergens' | transloco }}</caption>
+
+          <thead>
+          <tr>
+            <th scope="col">{{ 'management.common.name' | transloco }}</th>
+            <th scope="col" class="actions-column">{{ 'management.products.actions' | transloco }}</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (allergen of allergens(); track allergen.code) {
+              <tr>
+                @if (editingId() === allergen.code) {
+                  <td colspan="2">
+                    <form class="field-row" [formGroup]="renameForm" (ngSubmit)="rename(allergen)" novalidate>
+                      <div class="field">
+                        <label class="visually-hidden" [for]="'rename-' + allergen.code">{{ 'management.common.name' | transloco }}</label>
+                        <input
+                          #renameInput
+                          [id]="'rename-' + allergen.code"
+                          type="text"
+                          formControlName="name"
+                          [attr.maxlength]="maxLength"
+                          [attr.aria-invalid]="renameForm.controls.name.invalid && renameForm.controls.name.touched"
+                          [attr.aria-describedby]="'rename-error-' + allergen.code"
+                          (input)="renameErrorKey.set('')"
+                        />
+                        <app-field-error [control]="renameForm.controls.name" [errorId]="'rename-error-' + allergen.code" />
+
+                        @if (renameErrorKey()) {
+                          <span class="form-error" role="alert">{{ renameErrorKey() | transloco }}</span>
+                        }
+                      </div>
+
+                      <button type="button" class="secondary" [disabled]="renaming()" (click)="cancelRename()">
+                        {{ 'feedback.cancel' | transloco }}
+                      </button>
+
+                      <button type="submit" class="primary" [disabled]="renaming()">
+                        {{ (renaming() ? 'management.common.saving' : 'management.common.save') | transloco }}
+                      </button>
+                    </form>
+                  </td>
+                } @else {
+                  <td><strong>{{ allergen | allergenName }}</strong></td>
+
+                  <td class="actions-column">
+                    <button type="button" class="link" [disabled]="deletingId() !== null" (click)="startRename(allergen)">
+                      {{ 'management.common.rename' | transloco }}
+                    </button>
+
+                    <button type="button" class="link danger" [disabled]="deletingId() !== null" (click)="delete(allergen)">
+                      {{ (deletingId() === allergen.code ? 'management.common.deleting' : 'management.common.delete') | transloco }}
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,71 @@
+@startuml
+!include <C4/C4_Component>
+
+title LaPrizza - Backend Authentication & Customer Management - Component Diagram
+
+LAYOUT_LEFT_RIGHT()
+
+skinparam nodesep 40
+skinparam ranksep 60
+
+Container_Ext(web, "Web Application", "Angular SPA", "Login, registration, activation, account and user administration pages")
+
+Container_Boundary(backend, "Backend API - Node.js / Express") {
+
+  Component(authControllers, "Authentication Controllers", "Express", "Local login and logout, password recovery, Google sign-in, linking and activation")
+
+  Component(userControllers, "User, Customer & Invitation Controllers", "Express", "User administration, customer profiles and activation invitations")
+
+  Component(httpSecurity, "Session & Access Middleware", "Express Middleware", "HttpOnly JWT session, CSRF, authentication, role authorization, correlation identifiers and security event recording (AA05, AA09)")
+
+  Component(audit, "Audit Trail", "Express / Application Services", "Records logins, refusals and changes with actor, target, outcome and correlation id; Administrator read API (AA09)")
+
+  Component(authServices, "Authentication Services", "Application Services", "Local login, password recovery, external identity login, registration and linking, account activation")
+
+  Component(userServices, "User, Customer & Invitation Services", "Application Services", "Accounts, roles, customer profiles and invitations")
+
+  Component(domain, "User & Customer Domain Model", "JavaScript / DDD", "User, customer, invitation and password policies")
+
+  Component(securityAdapters, "Security Adapters", "bcrypt / openid-client", "Password hashing and Google OpenID Connect provider")
+
+  Component(emailAdapters, "Email Adapters", "Nodemailer", "Invitation and password recovery emails")
+
+  Component(repositories, "User & Customer Repositories", "MongoDB Adapters", "Users, customers, identities, invitations, tokens, revoked sessions and security events")
+}
+
+System_Ext(google, "Google Identity Provider", "OpenID Connect")
+
+System_Ext(smtp, "Email Server", "SMTP")
+
+ContainerDb_Ext(database, "Database", "MongoDB", "Account, customer and security data")
+
+Rel(web, authControllers, "Authenticates", "REST / JSON")
+Rel(web, userControllers, "Manages accounts and profiles", "REST / JSON")
+
+Rel_D(authControllers, httpSecurity, "Issues and revokes sessions")
+Rel_D(userControllers, httpSecurity, "Protected by")
+
+Rel(authControllers, authServices, "Invokes")
+Rel(userControllers, userServices, "Invokes")
+Rel(httpSecurity, authServices, "Resolves the session user and revocations")
+Rel(httpSecurity, audit, "Records refusals, logins and changes")
+Rel(audit, repositories, "Stores and reads security events")
+Rel(web, audit, "Administrator reads audit records", "REST / JSON")
+
+Rel(authServices, userServices, "Creates accounts and invitations")
+
+Rel(authServices, domain, "Applies rules")
+Rel(userServices, domain, "Applies rules")
+
+Rel(authServices, securityAdapters, "Hashes passwords and verifies Google identities")
+Rel(authServices, emailAdapters, "Sends recovery links")
+Rel(userServices, emailAdapters, "Sends invitations")
+
+Rel(authServices, repositories, "Uses")
+Rel(userServices, repositories, "Uses")
+
+Rel(securityAdapters, google, "Authorization code flow with PKCE", "OIDC / OAuth 2.0")
+Rel(emailAdapters, smtp, "Sends emails", "SMTP")
+Rel(repositories, database, "Reads and writes", "MongoDB")
+
+@enduml

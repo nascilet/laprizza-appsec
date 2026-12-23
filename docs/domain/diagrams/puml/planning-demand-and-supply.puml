@@ -1,0 +1,84 @@
+@startuml
+title LaPrizza - Planning Management Domain Model: Demand and Supply
+
+skinparam classAttributeIconSize 10
+skinparam shadowing false
+skinparam packageStyle rectangle
+left to right direction
+
+package "Consumption Forecast Aggregate" {
+    class ConsumptionForecast <<AggregateRoot>> {
+        - id : String <<identity>>
+        - name : String
+        - startDate : LocalDate
+        - endDate : LocalDate
+        - version : int
+    }
+
+    class ForecastEntry <<ValueObject>> {
+        - date : LocalDate
+        - quantity : int
+    }
+
+    ConsumptionForecast "1" *-- "0..*" ForecastEntry : specifies daily demand through
+}
+
+package "Supplier Scenario Aggregate" {
+    class SupplierScenario <<AggregateRoot>> {
+        - id : String <<identity>>
+        - name : String
+        - version : int
+        - source : SupplierScenarioSource
+        - confirmedAt : DateTime [0..1]
+        - confirmedBy : String [0..1]
+        / simulated : boolean
+        / confirmed : boolean
+    }
+
+    enum SupplierScenarioSource {
+        MANUAL
+        LLM_ASSISTED
+        SUPPLIER_QUOTE
+    }
+
+    class ScenarioProduct <<ValueObject>>
+
+    class SupplierOffer <<ValueObject>> {
+        - priceEur : BigDecimal
+        - stockUnits : int
+        - leadTimeDays : Decimal
+        - supplyLimit : Integer [0..1]
+        / pricePerStockUnit : BigDecimal
+    }
+
+    SupplierScenario ..> SupplierScenarioSource
+    SupplierScenario "1" *-- "1..*" ScenarioProduct : lists
+    ScenarioProduct "1" *-- "0..*" SupplierOffer : may be supplied through
+}
+
+package "Supplier Aggregate" {
+    class Supplier <<AggregateRoot>> {
+        - id : String <<identity>>
+        - name : String [0..1]
+    }
+}
+
+' Referenced from Product Catalogue and Stock.
+package "Product Aggregate" {
+    class Product <<AggregateRoot>> {
+        - id : String <<identity>>
+    }
+}
+
+package "Pizza Size Aggregate" {
+    class PizzaSize <<AggregateRoot>> {
+        - code : String <<identity>>
+    }
+}
+
+ForecastEntry "0..*" --> "1" Product : forecasts consumption of
+ForecastEntry "0..*" --> "0..1" PizzaSize : applies to size
+ScenarioProduct "0..*" --> "1" Product : covers
+SupplierScenario "0..*" --> "0..*" Supplier : includes
+SupplierOffer "0..*" --> "1" Supplier : offered by
+@enduml

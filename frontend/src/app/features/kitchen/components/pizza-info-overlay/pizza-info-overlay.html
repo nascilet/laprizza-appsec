@@ -1,0 +1,30 @@
+@let info = hover().info;
+<div class="pizza-card" #card role="status" data-testid="pizza-info-overlay">
+  <div class="pizza-card__head">
+    <span class="kind" [class.kind--special]="info.kind === 'SPECIAL'">
+      {{ (info.kind === 'SPECIAL' ? 'management.kitchen.hover.special' : 'management.kitchen.hover.regular') | transloco }}
+    </span>
+    @if (info.name) {
+      <strong>{{ info.name }}</strong>
+    }
+  </div>
+
+  <dl>
+    @if (info.orderNumber) {
+      <div>
+        <dt>{{ 'management.kitchen.hover.order' | transloco }}</dt>
+        <dd data-testid="hover-order">{{ info.orderNumber }}</dd>
+      </div>
+    }
+    @if (info.sizeName) {
+      <div>
+        <dt>{{ 'management.kitchen.hover.size' | transloco }}</dt>
+        <dd>{{ info.sizeName }}</dd>
+      </div>
+    }
+    <div>
+      <dt>{{ 'management.kitchen.hover.ingredients' | transloco }}</dt>
+      <dd data-testid="hover-ingredients">{{ info.ingredients.join(', ') }}</dd>
+    </div>
+  </dl>
+</div>

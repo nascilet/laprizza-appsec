@@ -1,0 +1,142 @@
+<section class="management-page">
+  <header>
+    <div>
+      <span class="eyebrow">
+        {{ 'management.roles.eyebrow' | transloco }}
+      </span>
+
+      <h1>{{ 'management.roles.title' | transloco }}</h1>
+
+      <p class="intro">
+        {{ 'management.roles.description' | transloco }}
+      </p>
+    </div>
+  </header>
+
+  <div class="alert info" role="note">
+    <app-icon name="info" />
+    <p>{{ 'management.roles.fixedPermissionsNotice' | transloco }}</p>
+  </div>
+
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="users" /></span>
+
+      <div>
+        <h2>{{ 'management.roles.availableRoles' | transloco }}</h2>
+        <p class="card-subtitle">{{ 'management.roles.availableRolesDescription' | transloco }}</p>
+      </div>
+    </div>
+
+    <div class="role-cards">
+      @for (role of roles; track role.key) {
+      <article class="role-card" [class]="'role-card role-' + role.key">
+        <div class="role-card-header">
+          <h3>{{ role.name }}</h3>
+
+          @if (role.key === 'guest') {
+          <span class="role-type">
+                {{ 'management.roles.nonAssignable' | transloco }}
+              </span>
+          } @else {
+          <span class="role-type">
+                {{ 'management.roles.systemRole' | transloco }}
+              </span>
+          }
+        </div>
+
+        <p>{{ role.description | transloco }}</p>
+
+        <div class="role-scope">
+          <span>{{ 'management.roles.accessScope' | transloco }}</span>
+          <strong>{{ role.scope | transloco }}</strong>
+        </div>
+      </article>
+      }
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="layers" /></span>
+
+      <div>
+        <h2>{{ 'management.roles.permissionsMatrix' | transloco }}</h2>
+        <p class="card-subtitle">{{ 'management.roles.permissionsMatrixDescription' | transloco }}</p>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span>
+        <span class="legend-indicator allowed">✓</span>
+        {{ 'management.roles.accessAllowed' | transloco }}
+      </span>
+
+      <span>
+        <span class="legend-indicator denied">—</span>
+        {{ 'management.roles.accessNotAllowed' | transloco }}
+      </span>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="permissions-table">
+        <caption class="visually-hidden">{{ 'management.roles.permissionsMatrix' | transloco }}</caption>
+
+        <thead>
+        <tr>
+          <th scope="col">
+            {{ 'management.roles.functionality' | transloco }}
+          </th>
+
+          @for (role of managementRoles; track role) {
+          <th scope="col">{{ role }}</th>
+          }
+        </tr>
+        </thead>
+
+        @for (group of permissionGroups; track group.titleKey) {
+        <tbody>
+        <tr class="group-row">
+          <th colspan="4" scope="colgroup">
+            {{ group.titleKey | transloco }}
+          </th>
+        </tr>
+
+        @for (permission of group.pages; track permission.page) {
+        <tr>
+          <th scope="row">
+            {{ permission.labelKey | transloco }}
+          </th>
+
+          @for (role of managementRoles; track role) {
+          <td>
+            @if (hasPermission(permission, role)) {
+            <span class="permission-indicator allowed"
+                  [attr.aria-label]="'management.roles.accessAllowed' | transloco">
+                        ✓
+                      </span>
+            } @else {
+            <span class="permission-indicator denied"
+                  [attr.aria-label]="'management.roles.accessNotAllowed' | transloco">
+                        —
+                      </span>
+            }
+          </td>
+          }
+        </tr>
+        }
+        </tbody>
+        }
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <span class="card-icon"><app-icon name="edit" /></span>
+      <h2>{{ 'management.roles.assignmentTitle' | transloco }}</h2>
+    </div>
+
+    <p class="hint">{{ 'management.roles.assignmentDescription' | transloco }}</p>
+  </section>
+</section>

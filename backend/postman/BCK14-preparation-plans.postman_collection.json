@@ -1,0 +1,792 @@
+{
+  "info": {
+    "name": "BCK14 - Generate and Save Preparation Plans",
+    "description": "API tests for BCK14 (#208, ADR-0034). Requests two schedules, which are stored as Proposed plans, saves them, activates the first and then replaces it with the second, and checks the refusals of the lifecycle and the access of Restaurant Staff. It changes the Active preparation plan of the environment.\n\nPrerequisites: the planning service running, an active kitchen configuration with resources and active timing rules (run BCK13 first). Pending pizzas are optional; when a pizza starts between the requests, activation answers 409 PLAN_STALE.\n\nThe cases that Postman cannot reproduce (expired proposals, stale kitchen revisions, a replacement that drops a pending pizza, simultaneous activations) are covered by backend/test/Planning/api/PreparationPlans.api.test.js.\n\nRequired variables (set them in a Postman environment, never in this file):\n- baseUrl, e.g. http://localhost:3000/api\n- managerEmail/managerPassword, staffEmail/staffPassword",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Manager",
+      "item": [
+        {
+          "name": "Log in as manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Request a schedule: stored as Proposed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('stored as a Proposed plan', () => { pm.expect(body.planId).to.match(/^PLN-/); pm.expect(body.status).to.eql('PROPOSED'); pm.expect(body.version).to.eql(0); pm.expect(body.expiresAt).to.be.a('string'); });",
+                  "pm.collectionVariables.set('firstPlanId', body.planId);",
+                  "pm.collectionVariables.set('firstVersion', body.version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/schedules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizonSeconds\": 3600,\n  \"algorithm\": {\n    \"id\": \"BASELINE\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Read the Proposed plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('Proposed, with its result', () => { const plan = pm.response.json(); pm.expect(plan.status).to.eql('PROPOSED'); pm.expect(plan.result.activities).to.be.an('array'); pm.expect(plan.kitchenConfiguration.revision).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{firstPlanId}}"
+          }
+        },
+        {
+          "name": "Saving with an outdated version is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 STALE_VERSION', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('STALE_VERSION'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{firstPlanId}}/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 99\n}"
+            }
+          }
+        },
+        {
+          "name": "A Proposed plan cannot be activated",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 INVALID_TRANSITION', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('INVALID_TRANSITION'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{firstPlanId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{firstVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Save the plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json();",
+                  "pm.test('Saved with author and time, no expiry', () => { pm.expect(plan.status).to.eql('SAVED'); pm.expect(plan.savedBy).to.be.a('string'); pm.expect(plan.savedAt).to.be.a('string'); pm.expect(plan.expiresAt).to.eql(null); pm.expect(plan.snapshotId).to.match(/^PIS-/); pm.expect(plan.algorithm.id).to.eql('BASELINE'); });",
+                  "pm.collectionVariables.set('firstVersion', plan.version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{firstPlanId}}/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{firstVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "A Saved plan is not saved again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 INVALID_TRANSITION', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('INVALID_TRANSITION'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{firstPlanId}}/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{firstVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Preview which Active plans it supersedes (BCK15)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('supersedesJson', JSON.stringify(pm.response.json().supersedes.map((plan) => plan.planId)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{firstPlanId}}/impact"
+          }
+        },
+        {
+          "name": "Activate the plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('Active, with who activated it', () => { const plan = pm.response.json(); pm.expect(plan.status).to.eql('ACTIVE'); pm.expect(plan.activatedBy).to.be.a('string'); pm.expect(plan.activatedAt).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{firstPlanId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{firstVersion}},\n  \"supersedes\": {{supersedesJson}},\n  \"reason\": \"Postman BCK14\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Request another schedule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('stored as a Proposed plan', () => { pm.expect(body.planId).to.match(/^PLN-/); pm.expect(body.status).to.eql('PROPOSED'); pm.expect(body.version).to.eql(0); pm.expect(body.expiresAt).to.be.a('string'); });",
+                  "pm.collectionVariables.set('secondPlanId', body.planId);",
+                  "pm.collectionVariables.set('secondVersion', body.version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/planning/schedules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizonSeconds\": 3600,\n  \"algorithm\": {\n    \"id\": \"BASELINE\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Save the replacement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('secondVersion', pm.response.json().version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{secondPlanId}}/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{secondVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Preview: the replacement supersedes the first plan (BCK15)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('names the first plan', () => pm.expect(pm.response.json().supersedes.map((plan) => plan.planId)).to.include(pm.collectionVariables.get('firstPlanId')));",
+                  "pm.collectionVariables.set('supersedesJson', JSON.stringify(pm.response.json().supersedes.map((plan) => plan.planId)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{secondPlanId}}/impact"
+          }
+        },
+        {
+          "name": "Activate the replacement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('replaces the first plan', () => { const plan = pm.response.json(); pm.expect(plan.status).to.eql('ACTIVE'); pm.expect(plan.supersedes).to.include(pm.collectionVariables.get('firstPlanId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{secondPlanId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{secondVersion}},\n  \"supersedes\": {{supersedesJson}},\n  \"reason\": \"Postman BCK14\"\n}"
+            }
+          }
+        },
+        {
+          "name": "The replaced plan is kept as Superseded",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('Superseded by the replacement', () => { const plan = pm.response.json(); pm.expect(plan.status).to.eql('SUPERSEDED'); pm.expect(plan.supersededBy).to.eql(pm.collectionVariables.get('secondPlanId')); pm.collectionVariables.set('firstVersion', plan.version); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/{{firstPlanId}}"
+          }
+        },
+        {
+          "name": "A Superseded plan is never activated again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 INVALID_TRANSITION', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('INVALID_TRANSITION'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{firstPlanId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{firstVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "List the Active plans of the history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('only Active summaries, without the result', () => { const plans = pm.response.json(); pm.expect(plans.map((plan) => plan.id)).to.include(pm.collectionVariables.get('secondPlanId')); plans.forEach((plan) => { pm.expect(plan.status).to.eql('ACTIVE'); pm.expect(plan).to.not.have.property('result'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans?status=ACTIVE&limit=10"
+          }
+        },
+        {
+          "name": "A malformed plan identifier is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/plan-1"
+          }
+        },
+        {
+          "name": "An unknown plan is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/PLN-00000000-0000-4000-8000-000000000000"
+          }
+        },
+        {
+          "name": "Manager logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "item": [
+        {
+          "name": "Log in as staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the CSRF token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf"
+          }
+        },
+        {
+          "name": "Staff read the Active plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('the replacement, with its kitchen revision and activities', () => { const active = pm.response.json().find((plan) => plan.id === pm.collectionVariables.get('secondPlanId')); pm.expect(active).to.be.an('object'); pm.expect(active.kitchenConfiguration.revision).to.be.a('number'); pm.expect(active.result.activities).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/active"
+          }
+        },
+        {
+          "name": "Staff cannot list plans",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans"
+          }
+        },
+        {
+          "name": "Staff cannot save plans",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{secondPlanId}}/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{secondVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff cannot activate plans",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/preparation-plans/{{secondPlanId}}/activation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{secondVersion}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged out', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Without a session the Active plan is not readable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preparation-plans/active"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "firstPlanId",
+      "value": ""
+    },
+    {
+      "key": "firstVersion",
+      "value": ""
+    },
+    {
+      "key": "secondPlanId",
+      "value": ""
+    },
+    {
+      "key": "secondVersion",
+      "value": ""
+    },
+    {
+      "key": "supersedesJson",
+      "value": ""
+    }
+  ]
+}
