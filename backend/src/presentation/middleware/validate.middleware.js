@@ -1,6 +1,16 @@
 
 'use strict';
 
+// SEC-13: Joi's pattern messages repeat the rejected value ("with value <script>..."),
+// so an API error would reflect the attacker's input back. The field and the rule
+// are enough for the client; the value is never echoed.
+const MESSAGES_WITHOUT_VALUES = Object.freeze({
+    'string.pattern.base': '{{#label}} has an invalid format',
+    'string.pattern.name': '{{#label}} has an invalid format',
+    'string.pattern.invert.base': '{{#label}} has an invalid format',
+    'string.pattern.invert.name': '{{#label}} has an invalid format'
+});
+
 function validate(schemas) {
     const allowedSegments = ['body', 'params', 'query'];
 
@@ -25,7 +35,8 @@ function validate(schemas) {
             const { error, value } = schema.validate(
                 req[segment] ?? {},
                 {
-                    abortEarly: false
+                    abortEarly: false,
+                    messages: MESSAGES_WITHOUT_VALUES
                 }
             );
 

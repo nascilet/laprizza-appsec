@@ -11,6 +11,7 @@ const healthRoutes = require('../presentation/routes/health.routes');
 const errorHandler = require('../presentation/middleware/error.middleware');
 const correlation = require('../presentation/middleware/correlation.middleware');
 const securityHeaders = require('../presentation/middleware/securityHeaders.middleware');
+const rejectNullBytes = require('../presentation/middleware/nullBytes.middleware');
 const registerRoutes = require('../presentation/http/routes');
 
 const OPENAPI_PATH = path.join(__dirname, '..', '..', 'openapi.yaml');
@@ -51,6 +52,9 @@ function createApp(container) {
 
     // SEC-01: hardening headers on every API response, errors included.
     app.use('/api', securityHeaders);
+
+    // SEC-12: NUL characters are refused before any controller or query.
+    app.use('/api', rejectNullBytes);
 
     // AA09: correlation identifier of every API request (ADR-0037). After the
     // body parser, whose stream callbacks would otherwise leave the context.

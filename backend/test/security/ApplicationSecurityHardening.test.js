@@ -89,6 +89,42 @@ describe('SEC-01 - HTTP security headers on the API', () => {
         assert.doesNotMatch(response.text, /no-such-route|script/);
     });
 
+    test('SEC-12: a NUL character in a search, a path or a body is refused with 400', async () => {
+        const search = await request(app).get('/api/catalogue/products?name=a%00b');
+        const path = await request(app).get('/api/catalogue/products/a%00b');
+        const body = await request(app)
+            .post('/api/auth/login')
+            .set('Content-Type', 'application/json')
+            .send('{"email":"a\\u0000@b.pt","password":"x"}');
+
+        for (const response of [search, path, body]) {
+            assert.equal(response.status, 400);
+            assert.match(response.headers['content-type'], /application\/json/);
+        }
+    });
+
+    test('SEC-13: a validation error names the field but does not echo the value', async () => {
+        const response = await request(app)
+            .post('/api/auth/login')
+            .set('Content-Type', 'application/json')
+            .send({ email: '<script>alert(1)</script>', password: 'x' });
+
+        assert.equal(response.status, 400);
+        assert.doesNotMatch(response.text, /script/i);
+    });
+
+    test('SEC-13: a pattern rule does not echo the rejected value', () => {
+        const Joi = require('joi');
+        const validate = require('../../src/presentation/middleware/validate.middleware');
+        const middleware = validate({ body: Joi.object({ id: Joi.string().pattern(/^[a-z]+$/) }) });
+        let sent = null;
+        const res = { status: () => ({ json: body => { sent = body; } }) };
+
+        middleware({ body: { id: '<scrIpt>alert(1);</scRipt>' } }, res, () => {});
+
+        assert.deepEqual(sent.details, ['"id" has an invalid format']);
+    });
+
     test('the framework is not announced', async () => {
         const response = await request(app).get('/api/health');
 
