@@ -84,7 +84,7 @@ jobs:
           docker run -d \
             --name laprizza-mongodb \
             -p 127.0.0.1:27017:27017 \
-            mongo:7 \
+            mongo:7.0.50 \
             --replSet rs0 --bind_ip_all
 
           for i in {1..30}; do
@@ -274,19 +274,19 @@ jobs:
       - name: Check shell script syntax
         shell: bash
         run: |
-          for script in infra/deploy/*.sh infra/network/*.sh infra/proxy/*.sh infra/ssh/*.sh infra/share/*.sh; do
+          for script in infra/self-hosted/deploy/*.sh infra/self-hosted/network/*.sh infra/proxy/*.sh infra/self-hosted/ssh/*.sh infra/self-hosted/share/*.sh; do
             bash -n "$script"
           done
-          bash -n infra/deploy/laprizza-ssh-deploy
-          bash -n infra/ssh/sys16-mfa-skip
+          bash -n infra/self-hosted/deploy/laprizza-ssh-deploy
+          bash -n infra/self-hosted/ssh/sys16-mfa-skip
           sh -n infra/proxy/nginx/start-proxy.sh
 
       - name: Run allowlist validator tests (SYS03)
-        working-directory: infra/network
+        working-directory: infra/self-hosted/network
         run: python3 -m unittest discover -p 'test_*.py' -v
 
       - name: Run network access integration tests (SYS02, SYS03)
-        run: infra/network/test_network_access.sh
+        run: infra/self-hosted/network/test_network_access.sh
 
       - name: Run replicated SPA failover tests (SYS12)
         run: infra/proxy/test_spa_failover.sh

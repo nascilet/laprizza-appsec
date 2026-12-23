@@ -159,7 +159,7 @@ log "smbd running with the SYS17 configuration"
 
 cat <<EOF
 
-SYS17 applied. Share: \\\\vs713.dei.isep.ipp.pt\\laprizza  (path $SHARE_ROOT)
+SYS17 applied. Share: \\\\app.example.internal\\laprizza  (path $SHARE_ROOT)
 
 For each person (once):
     sudo smbpasswd -a <user>                     # SMB password, separate from SSH
@@ -168,7 +168,7 @@ For each person (once):
     sudo useradd -M -s /usr/sbin/nologin -G $READ_GROUP <user>
 
 Test from your computer:
-    infra/share/test_share_access.sh
+    infra/self-hosted/share/test_share_access.sh
 To undo:
     sudo $SRC/apply-sys17.sh --rollback $backup
 EOF

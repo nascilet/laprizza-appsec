@@ -49,7 +49,7 @@ cloud "GitHub Infrastructure" as GITHUB {
 ' 2. DEI SELF-HOSTED RUNNER
 ' ==========================================
 
-node "DEI Virtual Server\nvs220 (CI/CD Runner)" <<device>> as RUNNER_SERVER {
+node "DEI Virtual Server\ndeploy-runner (CI/CD Runner)" <<device>> as RUNNER_SERVER {
 
   node "GitHub Actions Self-Hosted Runner\nLabel: laprizza-deploy" <<executionEnvironment>> as RUNNER {
 
@@ -61,7 +61,7 @@ node "DEI Virtual Server\nvs220 (CI/CD Runner)" <<device>> as RUNNER_SERVER {
 ' 3. DEI PRODUCTION SERVER
 ' ==========================================
 
-node "DEI Virtual Server\nvs713 (Production)" <<device>> as SERVER {
+node "DEI Virtual Server\napp-server (Production)" <<device>> as SERVER {
 
   node "Deployment Management" <<executionEnvironment>> as DEPLOYMENT {
 

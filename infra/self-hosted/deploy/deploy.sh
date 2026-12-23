@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SYS01 - LaPrizza production deployment (vs713), invoked through restricted SSH.
+# SYS01 - LaPrizza production deployment (app-server), invoked through restricted SSH.
 # Usage: deploy.sh <40-character-commit-sha>
 set -Eeuo pipefail
 umask 077

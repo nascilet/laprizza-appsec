@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# SYS16 - Installs key-only SSH on vs713, with pre-flight checks, backup and rollback.
+# SYS16 - Installs key-only SSH on app-server, with pre-flight checks, backup and rollback.
 #
-#   sudo infra/ssh/apply-sys16.sh                     check, back up, install, reload
-#   sudo infra/ssh/apply-sys16.sh --check             pre-flight checks only, change nothing
-#   sudo infra/ssh/apply-sys16.sh --rollback <dir>    restore a backup made by this script
+#   sudo infra/self-hosted/ssh/apply-sys16.sh                     check, back up, install, reload
+#   sudo infra/self-hosted/ssh/apply-sys16.sh --check             pre-flight checks only, change nothing
+#   sudo infra/self-hosted/ssh/apply-sys16.sh --rollback <dir>    restore a backup made by this script
 #
 # Order matters. PAM files take effect at the next login, sshd config only after a
 # reload. The new PAM stack has no password check, so it must never be live while
@@ -76,7 +76,11 @@ verify_sshd() {
     grep -qx 'passwordauthentication no' <<<"$all" &&
     grep -qx 'permitrootlogin no' <<<"$all" &&
     grep -qx 'authenticationmethods publickey,keyboard-interactive:pam' <<<"$all" &&
-    grep -qx 'authenticationmethods publickey' <<<"$deploy"
+    grep -qx 'allowtcpforwarding no' <<<"$all" &&
+    grep -qx 'x11forwarding no' <<<"$all" &&
+    grep -qx 'authenticationmethods publickey' <<<"$deploy" &&
+    grep -qx 'forcecommand /usr/local/sbin/laprizza-ssh-deploy' <<<"$deploy" &&
+    grep -qx 'permittty no' <<<"$deploy"
 }
 
 reload_sshd() { sshd -t && systemctl reload-or-restart ssh; }
@@ -149,7 +153,7 @@ cat <<EOF
 
 SYS16 applied. KEEP THIS SESSION OPEN.
 From another terminal on your computer, run:
-    infra/ssh/test_ssh_access.sh
+    infra/self-hosted/ssh/test_ssh_access.sh
 Only close this session when every test passes. To undo:
     sudo $SRC/apply-sys16.sh --rollback $backup
 EOF

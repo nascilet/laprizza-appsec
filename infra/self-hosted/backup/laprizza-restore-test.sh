@@ -19,10 +19,10 @@ CHECKS=${CHECKS_FILE:-/usr/local/share/laprizza/restore-checks.js}
 APPLY_ERASURES=${APPLY_ERASURES_CMD:-/usr/local/sbin/laprizza-apply-erasures}
 ALERT=${ALERT_CMD:-/usr/local/sbin/laprizza-alert}
 ADMIN_GROUP=${ADMIN_GROUP:-laprizza-admin}
-IMAGE=${MONGO_IMAGE:-mongo:7}
+IMAGE=${MONGO_IMAGE:-mongo:7.0.50}   # same version as the live database (infra/docker-compose.yml)
 MAX_AGE_DAYS=2
 KEEP_EVIDENCE=30
-ACCOUNT=laprizzabackup3db02
+ACCOUNT=${AZURE_STORAGE_ACCOUNT:-laprizzabackups}   # storage account of the backups (set in cron)
 DEST=az:laprizza-backups
 TEST_DB_CONTAINER=laprizza-restore-test
 
@@ -38,11 +38,11 @@ evidence() {
   chgrp "$ADMIN_GROUP" "$EVIDENCE_DIR" 2>/dev/null || true
   chmod 750 "$EVIDENCE_DIR"
   local out="$EVIDENCE_DIR/restore-$RUN.json"
-  jq -n --arg run "$RUN" --arg result "$1" --arg reason "$2" --arg file "$FILE" --arg sha256 "$SUM" \
+  jq -n --arg account "$ACCOUNT" --arg run "$RUN" --arg result "$1" --arg reason "$2" --arg file "$FILE" --arg sha256 "$SUM" \
     --arg date "$BACKUP_DATE" --arg mongo "$MONGO_VERSION" --argjson erasures "$ERASURES" \
     --argjson duration "$(( $(date +%s) - STARTED ))" --argjson db "$RESULTS" \
     '{run: $run, result: $result, reason: $reason,
-      backup: {file: $file, sha256: $sha256, date: $date, source: "azure://laprizzabackup3db02/laprizza-backups"},
+      backup: {file: $file, sha256: $sha256, date: $date, source: ("azure://" + $account + "/laprizza-backups")},
       restoredWith: $mongo, erasuresReapplied: $erasures, durationSeconds: $duration} + $db' > "$out"
   chgrp "$ADMIN_GROUP" "$out" 2>/dev/null || true
   chmod 640 "$out"
@@ -96,7 +96,7 @@ SUM=$(sha256sum < "$WORK/$FILE" | cut -d' ' -f1)
 log info "DOWNLOADED $FILE sha256=$SUM"
 
 # 2. Decrypt it and check that the dump is a complete gzip file
-openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$PASSPHRASE" -in "$WORK/$FILE" -out "$WORK/$DB.gz" 2>/dev/null \
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:"$PASSPHRASE" -in "$WORK/$FILE" -out "$WORK/$DB.gz" 2>/dev/null \
   && gzip -t "$WORK/$DB.gz" \
   || fail "the copy cannot be decrypted and read"
 rm -f "$WORK/$FILE"

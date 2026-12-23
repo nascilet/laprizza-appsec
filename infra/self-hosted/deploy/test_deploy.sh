@@ -2,7 +2,7 @@
 # SYS01 / SYS12 - End-to-end test of deploy.sh with the real Compose file and real images.
 #
 # Builds the images of the working tree, publishes them to a local registry under made-up
-# commit ids, and runs deploy.sh as vs713 does (its own directory, deploy.conf and .env):
+# commit ids, and runs deploy.sh as app-server does (its own directory, deploy.conf and .env):
 #
 #   1. first install of OLD_COMMIT, the version without the entry proxy (optional)
 #   2. transition to the working tree (entry proxy and two replicas)
@@ -12,10 +12,10 @@
 # Back end and planning images are the same in every version; the frontend image and the
 # deployment bundle (Compose file and proxy configuration) change. Everything uses its own
 # project name (lpz-deploy-test), port and directory and is removed at the end.
-# Requires Docker, jq and git. Usage: [OLD_COMMIT=<commit>] infra/deploy/test_deploy.sh
+# Requires Docker, jq and git. Usage: [OLD_COMMIT=<commit>] infra/self-hosted/deploy/test_deploy.sh
 set -Eeuo pipefail
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 REPO=$(pwd)
 P=lpz-deploy-test
 REGISTRY=127.0.0.1:5555
@@ -91,7 +91,7 @@ publish "$SHA_C" "$P-frontend" infra
 publish "$SHA_BAD" "$P-frontend-bad" infra
 mkdir -p "$DEPLOY_DIR/bin" "$DEPLOY_DIR/network" "$DEPLOY_DIR/shared" "$WORK/backend"
 : >"$WORK/backend/.env"   # optional back-end env file next to the deployment, as in the repository
-install -m 755 infra/deploy/deploy.sh "$DEPLOY_DIR/bin/deploy.sh"
+install -m 755 infra/self-hosted/deploy/deploy.sh "$DEPLOY_DIR/bin/deploy.sh"
 echo "IMAGE_PREFIX=$PREFIX" >"$DEPLOY_DIR/deploy.conf"
 # The variables of infra/.env.example (example values only), with secrets generated for the test
 grep -Ev '^(JWT_SECRET|BACKEND_SERVICE_TOKEN|PLANNING_SERVICE_TOKEN|FRONTEND_BIND|SYS02_NETWORK_DIR|SHARED_RESOURCES_PATH)=' \

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SYS02 - Host firewall layer, in front of the Nginx allowlist.
 #
-#   SSH (22)       only from the DEI LAN/VPN and from the CI/CD runner (vs220)
+#   SSH (22)       only from the DEI LAN/VPN and from the CI/CD runner (deploy-runner)
 #   SMB (445)      only from the DEI LAN/VPN (SYS04)
 #   Application    the port published by Docker only from the DEI LAN/VPN.
 #                  ufw rules do not apply to ports published by Docker (they are
@@ -12,7 +12,7 @@
 # second layer for the application: it answers 403 and logs the request.
 #
 # Dropped connections are logged through NFLOG and ulogd2 to /var/log/ulog/laprizza-fw.log.
-# vs713 is an LXC container, and the kernel does not deliver the messages of the LOG target
+# app-server is an LXC container, and the kernel does not deliver the messages of the LOG target
 # (nor those of ufw logging) to a container, so LOG would count packets without writing them.
 #
 # Usage (as root):
@@ -24,7 +24,7 @@
 set -euo pipefail
 
 DEI_NET="${DEI_NET:-10.8.0.0/16}"
-DEPLOY_RUNNER="${DEPLOY_RUNNER:-10.9.20.220}"
+DEPLOY_RUNNER="${DEPLOY_RUNNER:-10.0.20.10}"
 EXT_IF="${EXT_IF:-eth0}"
 APP_PORT="${APP_PORT:-80}"
 AFTER_RULES="${AFTER_RULES:-/etc/ufw/after.rules}"
@@ -103,7 +103,7 @@ apply)
 	ufw default allow outgoing >/dev/null
 	ufw default deny routed >/dev/null
 	ufw allow proto tcp from "$DEI_NET" to any port 22 comment 'SSH from DEI LAN/VPN' >/dev/null
-	ufw allow proto tcp from "$DEPLOY_RUNNER" to any port 22 comment 'SSH from the CI/CD runner (vs220)' >/dev/null
+	ufw allow proto tcp from "$DEPLOY_RUNNER" to any port 22 comment 'SSH from the CI/CD runner (deploy-runner)' >/dev/null
 	ufw allow proto tcp from "$DEI_NET" to any port 445 comment 'SMB (SYS04) from DEI LAN/VPN' >/dev/null
 	ufw logging off >/dev/null
 	if ufw status | grep -q "^Status: active"; then ufw reload >/dev/null; else ufw --force enable >/dev/null; fi

@@ -10,7 +10,7 @@ umask 077
 DB=laprizza
 DIR=${BACKUP_DIR:-/var/backups/laprizza-cloud}
 PASSPHRASE=${PASSPHRASE_FILE:-/root/.laprizza-backup/passphrase}
-ACCOUNT=laprizzabackup3db02
+ACCOUNT=${AZURE_STORAGE_ACCOUNT:-laprizzabackups}   # storage account of the backups (set in cron)
 CONTAINER=laprizza-backups
 SAS_FILE=${AZURE_SAS_FILE:-/root/.laprizza-backup/azure-sas}
 DEST="az:$CONTAINER"
@@ -29,7 +29,7 @@ fail() {
 
 mkdir -p "$DIR"
 chmod 700 "$DIR"
-# The copy is kept in Azure; vs713 keeps its own local copies (SYS08), so no file is left here
+# The copy is kept in Azure; app-server keeps its own local copies (SYS08), so no file is left here
 trap 'rm -f "$DIR/$DB.gz" "$DIR/check.gz" "$DIR/$FILE"' EXIT
 trap 'fail "unexpected error at line $LINENO"' ERR
 
@@ -62,11 +62,11 @@ docker exec laprizza-mongodb-1 mongodump --quiet --db $DB --archive --gzip > "$D
   || fail "mongodump error"
 
 # 2. Encrypt it (symmetric AES-256, same passphrase as SYS08): Azure never receives readable data
-openssl enc -aes-256-cbc -pbkdf2 -pass file:"$PASSPHRASE" -in "$DIR/$DB.gz" -out "$DIR/$FILE" \
+openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -pass file:"$PASSPHRASE" -in "$DIR/$DB.gz" -out "$DIR/$FILE" \
   || fail "encryption error"
 
 # 3. Validate the encrypted copy: it decrypts and the dump inside is a complete gzip file
-openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$PASSPHRASE" -in "$DIR/$FILE" -out "$DIR/check.gz" \
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:"$PASSPHRASE" -in "$DIR/$FILE" -out "$DIR/check.gz" \
   && gzip -t "$DIR/check.gz" \
   || fail "the encrypted copy cannot be decrypted and read"
 SUM=$(sha256sum < "$DIR/$FILE" | cut -d' ' -f1)

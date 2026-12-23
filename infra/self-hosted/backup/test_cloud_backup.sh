@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# SYS13 - Tests laprizza-cloud-backup.sh with controlled inputs, without vs713 or Azure.
+# SYS13 - Tests laprizza-cloud-backup.sh with controlled inputs, without app-server or Azure.
 # rclone, docker and logger are replaced by stubs; the Azure container is a local folder.
 #
-#   infra/backup/test_cloud_backup.sh
+#   infra/self-hosted/backup/test_cloud_backup.sh
 
 set -uo pipefail
 

@@ -10,7 +10,7 @@ The LaPrizza project requires an automated Continuous Integration and Continuous
 
 The system consists of an Angular SPA, a Node.js/Express backend, a SWI-Prolog planning service, and MongoDB persistence.
 
-The target deployment environment is the DEI virtual server `vs713`, operating within a restricted institutional network.
+The target deployment environment is the DEI virtual server the application server, operating within a restricted institutional network.
 
 The selected solution must support automated testing, reproducible builds, versioned deployment artifacts, deployment validation, execution logs, configurable scheduling, and rollback.
 
@@ -58,7 +58,7 @@ Use Azure Pipelines with Microsoft-hosted CI agents and a self-hosted deployment
 - Supports automated CI/CD workflows.
 - Provides versioned artifacts and execution logs.
 - A Microsoft-hosted test pipeline was successfully executed.
-- Connectivity tests confirmed outbound HTTPS access from `vs500` to Azure DevOps services.
+- Connectivity tests confirmed outbound HTTPS access from the CI runner host to Azure DevOps services.
 
 **Disadvantages:**
 - Introduces an additional platform alongside GitHub.
@@ -115,7 +115,7 @@ The same validated images will be used during deployment without rebuilding appl
 
 ### Continuous Deployment
 
-Deployment will target the DEI virtual server `vs713`.
+Deployment will target the DEI virtual server the application server.
 
 GitHub Actions will coordinate deployment using an authorized mechanism capable of operating within the restricted institutional network.
 
@@ -192,7 +192,7 @@ The High-Level Deployment View must identify:
 - GitHub-hosted runners executing CI jobs.
 - GitHub Container Registry storing versioned Docker images.
 - The authorized deployment mechanism within the DEI infrastructure.
-- Docker Compose managing the deployed services on `vs713`.
+- Docker Compose managing the deployed services on the application server.
 - Nginx providing the client-facing application entry point.
 - Express providing the backend REST API.
 - SWI-Prolog providing planning functionality.
@@ -219,4 +219,4 @@ The implementation must demonstrate that:
 - Sensitive credentials are not exposed.
 - Institutional network restrictions remain enforced.
 
-**Current validation status:** Validated (November 2026). Validation jobs run on Pull Requests, on `main`, and on `release`; images are published to GHCR with commit-based tags only for versions promoted to `release` and only after validation succeeds; the validated release is deployed automatically to `vs713` by the mechanism of ADR-0021, and failed deployments were reported as failed and the previous version restored. All validation jobs (backend, frontend, planning service, and infrastructure) are blocking. Evidence: [SYS01](../../user-stories/SYS/SYS01/README.md).
+**Current validation status:** Validated (November 2026). Validation jobs run on Pull Requests, on `main`, and on `release`; images are published to GHCR with commit-based tags only for versions promoted to `release` and only after validation succeeds; the validated release is deployed automatically to the application server by the mechanism of ADR-0021, and failed deployments were reported as failed and the previous version restored. All validation jobs (backend, frontend, planning service, and infrastructure) are blocking. Evidence: [SYS01](../../user-stories/SYS/SYS01/README.md).

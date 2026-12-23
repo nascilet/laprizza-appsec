@@ -6,7 +6,7 @@
 
 ## 1. Context and Problem
 
-ADR-0018 adopts GitHub Actions to validate the application and publish versioned Docker images, and ADR-0020 adopts Docker Compose to run the application on the DEI server `vs713`.
+ADR-0018 adopts GitHub Actions to validate the application and publish versioned Docker images, and ADR-0020 adopts Docker Compose to run the application on the DEI server the application server.
 
 The deployment step must run inside the restricted DEI network. ADR-0018 preferred SSH-based deployment from GitHub-hosted runners or, if the server was not reachable, a self-hosted runner on the server.
 
@@ -35,7 +35,7 @@ The team must define how validated versions reach the server while preserving au
 
 ### Alternative A — Self-Hosted GitHub Actions Runner on the Server
 
-A runner installed on `vs713` executes a deployment job after the images are published.
+A runner installed on the application server executes a deployment job after the images are published.
 
 **Advantages:**
 - Deployment results appear in the same GitHub workflow run.
@@ -73,7 +73,7 @@ The server periodically checks the registry for the latest validated version and
 
 ## 4. Decision
 
-The team adopts a **pull-based deployment** executed on `vs713`.
+The team adopts a **pull-based deployment** executed on the application server.
 
 ### Release Branch
 
@@ -89,7 +89,7 @@ The **deployment bundle** image (`laprizza-3db02-infra:<commit>`) contains the D
 
 ### Deployment Script
 
-`infra/deploy/deploy.sh` runs as the unprivileged `deploy` user and:
+`infra/self-hosted/deploy/deploy.sh` runs as the unprivileged `deploy` user and:
 
 1. Reads the commit of the latest release from the label `org.opencontainers.image.revision` of the image tagged `release` (configurable with `RELEASE_TAG` in `deploy.conf`).
 2. If it differs from the running version, retrieves the deployment bundle and the application images of that commit.
@@ -146,7 +146,7 @@ The same model is used by established tools such as Watchtower or GitOps agents.
 
 ## 7. Architectural Impact
 
-The **High-Level Deployment View** must show that `vs713` retrieves images from GHCR through outbound HTTPS, and that no inbound connection from GitHub to the server exists.
+The **High-Level Deployment View** must show that the application server retrieves images from GHCR through outbound HTTPS, and that no inbound connection from GitHub to the server exists.
 
 The **CI/CD Architecture** of ADR-0018 is completed by the `release` job, which marks validated releases, and by the deployment bundle image.
 
@@ -164,4 +164,4 @@ The implementation should demonstrate that:
 - The deployed version and its configuration can be identified.
 - Secrets are not stored in the repository, images, or deployment logs.
 
-**Current validation status:** Validated on `vs713` (November 2026). The script was tested locally against a local registry (success, unchanged version, failed version with automatic restoration, skipped failed version, manual rollback, invalid version) and in production, where two versions that could not start were reported as `FAILED` and the previous version was restored automatically. The release branch was introduced after these incidents, which were deployed directly from `main`. Evidence: [SYS01](../../user-stories/SYS/SYS01/README.md).
+**Current validation status:** Validated on the application server (November 2026). The script was tested locally against a local registry (success, unchanged version, failed version with automatic restoration, skipped failed version, manual rollback, invalid version) and in production, where two versions that could not start were reported as `FAILED` and the previous version was restored automatically. The release branch was introduced after these incidents, which were deployed directly from `main`. Evidence: [SYS01](../../user-stories/SYS/SYS01/README.md).

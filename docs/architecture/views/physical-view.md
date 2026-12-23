@@ -28,13 +28,13 @@ It focuses on the deployment topology and infrastructure responsibilities rather
 
 ### 3.1 Deployment Nodes and Execution Environments
 
-The LaPrizza deployment architecture is organized into four main environments: the Client Device, the production server `vs713`, the CI/CD runner server `vs220`, and GitHub Infrastructure.
+The LaPrizza deployment architecture is organized into four main environments: the Client Device, the production server the application server, the CI/CD runner server the deployment runner host, and GitHub Infrastructure.
 
 | Node / Environment | Type / Technology | Responsibility |
 |---|---|---|
 | **Client Device** | UML Device | Represents the user's device used to access LaPrizza. |
 | **Web Browser** | Execution Environment | Executes the Angular Single-Page Application. |
-| **DEI Virtual Server — vs713** | Virtual Server | Hosts the LaPrizza application infrastructure and deployment management mechanisms. |
+| **DEI Virtual Server — app-server** | Virtual Server | Hosts the LaPrizza application infrastructure and deployment management mechanisms. |
 | **Docker Engine / Docker Compose** | Container Runtime / Orchestration | Executes and coordinates the application containers. |
 | **Proxy Container** | Docker Container | Only published container (port 8080). Runs a fixed Nginx image with the entry-proxy configuration of the release, so a deployment reloads it instead of recreating it (SYS12, ADR-0031). |
 | **Nginx Entry Proxy** | Nginx | Applies the network allowlist, forwards API requests to the backend and balances the SPA over the frontend replicas, with passive health checks. |
@@ -48,7 +48,7 @@ The LaPrizza deployment architecture is organized into four main environments: t
 | **MongoDB 7 — Replica Set rs0** | MongoDB | Provides persistent application data storage. |
 | **Persistent Storage** | Docker Volume and host folder | Preserves MongoDB data and the shared resources folder independently of the container lifecycle. |
 | **Deployment Management** | Restricted SSH interface and scripts | Executes deployments requested by the runner, tracks the deployed revision, and rolls back failed deployments. |
-| **DEI Virtual Server — vs220** | Virtual Server | Hosts the GitHub Actions self-hosted runner, separate from production (ADR-0022). |
+| **DEI Virtual Server — deploy-runner** | Virtual Server | Hosts the GitHub Actions self-hosted runner, separate from production (ADR-0022). |
 | **GitHub Actions Self-Hosted Runner** | Execution Environment, label `laprizza-deploy` | Runs the CD deployment job and holds the SSH deployment identity. |
 | **GitHub Infrastructure** | External Cloud Infrastructure | Hosts CI workflows and the container image registry. |
 | **GitHub Actions** | CI Environment | Builds and validates application artifacts and container images. |
@@ -83,7 +83,7 @@ The deployment diagram identifies the main software artifacts associated with ea
 | **docker-compose.yml** | Deployment Management | Defines the container-based deployment configuration. |
 | **CI Workflow — ci.yml** | GitHub Actions | Validates every component and publishes the release images. |
 | **CD Workflow — cd.yml** | GitHub Actions | Promotes validated release images and dispatches the deployment job. |
-| **SSH Deployment Identity** | Self-Hosted Runner | Authenticates the runner to the restricted SSH interface on `vs713`. |
+| **SSH Deployment Identity** | Self-Hosted Runner | Authenticates the runner to the restricted SSH interface on the application server. |
 | **Versioned Docker Images — Frontend / Backend / Planning / Infra** | GitHub Container Registry | Provides versioned container images for deployment. |
 
 These artifacts represent deployable software, configuration files, and deployment automation resources.
@@ -130,7 +130,7 @@ The deployment diagram also identifies the interactions supporting continuous in
 
 The CI/CD process separates image creation and publication from deployment execution.
 
-GitHub Actions builds, validates, and publishes the container images. The deployment job runs on a self-hosted runner on `vs220`, outside production, and can only ask `vs713` for its deployed revision or to deploy a given commit, through a restricted SSH command (ADR-0022). The production server pulls the images and applies the deployment itself.
+GitHub Actions builds, validates, and publishes the container images. The deployment job runs on a self-hosted runner on the deployment runner host, outside production, and can only ask the application server for its deployed revision or to deploy a given commit, through a restricted SSH command (ADR-0022). The production server pulls the images and applies the deployment itself.
 
 ### 3.5 Deployment Interfaces
 
@@ -146,7 +146,7 @@ The following table summarizes the principal interfaces between deployment eleme
 | **MongoDB** | Database persistence interface | Persistent storage |
 | **Docker Engine / Docker Compose** | Container execution and lifecycle management | Container images and deployment configuration |
 | **Deployment Management** | Restricted SSH deployment commands | GHCR access; Docker Compose |
-| **Self-Hosted Runner** | Deployment job execution | GitHub Actions; restricted SSH access to `vs713` |
+| **Self-Hosted Runner** | Deployment job execution | GitHub Actions; restricted SSH access to the application server |
 | **GitHub Actions** | Build and validation workflows | Source code and container registry publishing access |
 | **GitHub Container Registry** | Versioned container image distribution | Published Docker images |
 
@@ -240,11 +240,11 @@ This separation keeps build and validation responsibilities within the CI enviro
 
 ### 4.7 Automated Deployment through a Self-Hosted Runner
 
-The CD workflow runs every Sunday at 22:00 UTC or on manual dispatch (ADR-0022). Its deployment job runs on the self-hosted runner on `vs220`.
+The CD workflow runs every Sunday at 22:00 UTC or on manual dispatch (ADR-0022). Its deployment job runs on the self-hosted runner on the deployment runner host.
 
-The runner checks the revision deployed on `vs713` and, only when a newer validated release exists, requests its deployment through a restricted SSH interface that accepts no other commands.
+The runner checks the revision deployed on the application server and, only when a newer validated release exists, requests its deployment through a restricted SSH interface that accepts no other commands.
 
-On `vs713`, `deploy.sh` pulls the images from GHCR, applies `docker-compose.yml`, runs health checks and smoke tests, records the deployed revision, and restores the previous version when the deployment fails. A failed deployment is reported as a failed GitHub Actions job.
+On the application server, `deploy.sh` pulls the images from GHCR, applies `docker-compose.yml`, runs health checks and smoke tests, records the deployed revision, and restores the previous version when the deployment fails. A failed deployment is reported as a failed GitHub Actions job.
 
 The production server never executes GitHub Actions workflow code, and runtime secrets stay on it. The former systemd polling timer (ADR-0021) is disabled.
 
@@ -253,8 +253,8 @@ The production server never executes GitHub Actions workflow code, and runtime s
 The deployment architecture distinguishes four principal execution boundaries:
 
 - **Client Device:** executes the browser-based Angular application.
-- **DEI Virtual Server `vs713`:** hosts the application containers, persistent storage, and deployment management mechanisms.
-- **DEI Virtual Server `vs220`:** hosts the self-hosted deployment runner.
+- **DEI Virtual Server the application server:** hosts the application containers, persistent storage, and deployment management mechanisms.
+- **DEI Virtual Server the deployment runner host:** hosts the self-hosted deployment runner.
 - **GitHub Infrastructure:** provides CI workflows and container image distribution.
 
 Application communication occurs through HTTP(S), HTTP / JSON, and the MongoDB protocol.

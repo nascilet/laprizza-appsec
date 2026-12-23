@@ -25,7 +25,7 @@ EXAMPLE = ROOT / "infra" / ".env.example"
 COMPOSE = ROOT / "infra" / "docker-compose.yml"
 BACKEND_SRC = ROOT / "backend" / "src"
 
-# Set by infra/deploy/deploy.sh (deploy.conf and the promoted commit), not by .env.
+# Set by infra/self-hosted/deploy/deploy.sh (deploy.conf and the promoted commit), not by .env.
 DEPLOY_SET = {"IMAGE_PREFIX", "IMAGE_TAG"}
 
 NAME = r"[A-Z][A-Z0-9_]*"

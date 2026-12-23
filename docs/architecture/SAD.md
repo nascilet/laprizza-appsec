@@ -210,7 +210,7 @@ The communication approach is documented in [ADR-0004 — API Communication](adr
 
 LaPrizza uses containerized deployment to provide a consistent runtime environment for its principal application services.
 
-The system is deployed on the DEI virtual server `vs713` using Docker Compose. The deployment includes:
+The system is deployed on the DEI virtual server the application server using Docker Compose. The deployment includes:
 
 - **Proxy container:** the only published service; Nginx applies the network allowlist, forwards backend API requests and balances the SPA over the frontend replicas ([ADR-0031](adr/0031-replicated-spa-behind-entry-proxy.md)).
 - **Frontend containers (two replicas):** Nginx serves the compiled Angular application.

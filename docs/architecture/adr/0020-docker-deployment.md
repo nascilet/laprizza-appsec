@@ -10,7 +10,7 @@ The LaPrizza system consists of an Angular Single-Page Application, a Node.js/Ex
 
 These components use different technologies and have distinct runtime dependencies, configuration requirements, and execution lifecycles.
 
-The team plans to deploy the integrated application on the DEI virtual server `vs713`, within a restricted institutional network.
+The team plans to deploy the integrated application on the DEI virtual server the application server, within a restricted institutional network.
 
 The deployment solution must support reproducible execution, isolation of component dependencies, controlled service communication, persistent data storage, and integration with the automated CI/CD strategy defined in ADR-0018.
 
@@ -110,9 +110,9 @@ Kubernetes would manage service execution, networking, configuration, and applic
 
 The team adopts **Docker containers managed by Docker Compose** as the deployment and runtime orchestration strategy for the LaPrizza application.
 
-The initial deployment will target the DEI virtual server `vs713`.
+The initial deployment will target the DEI virtual server the application server.
 
-`vs713` is an unprivileged LXC container in which DEI configured Docker with the `fuse-overlayfs` storage driver, and its CPU exposes the AVX instructions required by MongoDB 5.0 or later. An earlier candidate, `vs500`, was discarded because Docker could not mount overlay filesystems in it (unprivileged container without nesting) and its CPU does not expose AVX.
+the application server is an unprivileged LXC container in which DEI configured Docker with the `fuse-overlayfs` storage driver, and its CPU exposes the AVX instructions required by MongoDB 5.0 or later. An earlier candidate, the CI runner host, was discarded because Docker could not mount overlay filesystems in it (unprivileged container without nesting) and its CPU does not expose AVX.
 
 Each main application component will execute in an isolated container, while Docker Compose will define the integrated runtime environment.
 
@@ -224,7 +224,7 @@ The main reason for this decision is that **Docker Compose provides reproducible
 
 The application combines several technologies with different runtime requirements.
 
-Direct host deployment would require installing and maintaining these runtimes and their dependencies on `vs713`, increasing the risk of configuration differences and deployment failures.
+Direct host deployment would require installing and maintaining these runtimes and their dependencies on the application server, increasing the risk of configuration differences and deployment failures.
 
 Containerization allows each component to maintain its required runtime environment without depending on globally installed application libraries.
 
@@ -238,7 +238,7 @@ Docker Compose therefore offers a suitable balance between **reproducibility, co
 
 The decision also preserves the architectural boundaries established in the existing ADRs without requiring the application to be distributed across multiple physical servers.
 
-The production database runs in a container on `vs713` rather than in MongoDB Atlas. This avoids depending on outbound database connectivity from the restricted DEI network, keeps personal data within the institutional infrastructure, and allows the team to control and validate backup and recovery procedures directly.
+The production database runs in a container on the application server rather than in MongoDB Atlas. This avoids depending on outbound database connectivity from the restricted DEI network, keeps personal data within the institutional infrastructure, and allows the team to control and validate backup and recovery procedures directly.
 
 ## 6. Consequences
 
@@ -258,7 +258,7 @@ The production database runs in a container on `vs713` rather than in MongoDB At
 
 ### Negative and Risks
 
-- Docker and Docker Compose must be installed and maintained on `vs713`.
+- Docker and Docker Compose must be installed and maintained on the application server.
 - Container images require building, publication, and maintenance.
 - Registry availability and authentication may affect deployment.
 - Incorrect network or volume configuration may cause application failures.
@@ -271,7 +271,7 @@ The production database runs in a container on `vs713` rather than in MongoDB At
 
 ## 7. Architectural Impact
 
-The **High-Level Deployment View** must represent the DEI virtual server `vs713` as the initial deployment environment.
+The **High-Level Deployment View** must represent the DEI virtual server the application server as the initial deployment environment.
 
 The **Deployment Diagram** must distinguish:
 
@@ -292,7 +292,7 @@ The intended deployment structure is:
                     HTTPS
                       |
                       v
-              DEI VM: vs713
+              DEI VM: app-server
     +-----------------------------------+
     |          Docker Compose           |
     |                                   |
@@ -332,7 +332,7 @@ The web hosting and request-routing responsibilities remain governed by ADR-0017
 
 The implementation should demonstrate that:
 
-- Docker and Docker Compose can operate on the DEI virtual server `vs713`.
+- Docker and Docker Compose can operate on the DEI virtual server the application server.
 - Each application component can be built into an appropriate Docker image.
 - Application images are associated with identifiable versions.
 - GitHub Actions can build and publish validated images to GHCR.
@@ -352,4 +352,4 @@ The implementation should demonstrate that:
 - Database backup and restoration procedures are documented and tested separately.
 - The deployment respects DEI network and infrastructure restrictions.
 
-**Current validation status:** Validated on `vs713` (November 2026): the frontend, backend, and MongoDB 7 containers run with Docker Compose; only the Nginx entry point publishes a port; MongoDB data persists across container replacements; images are retrieved from GHCR by commit-based version; and failed deployments are rolled back automatically. The planning service container will be added when the service is implemented. Database backup and restoration are addressed by SYS08. Evidence: [SYS01](../../user-stories/SYS/SYS01/README.md).
+**Current validation status:** Validated on the application server (November 2026): the frontend, backend, and MongoDB 7 containers run with Docker Compose; only the Nginx entry point publishes a port; MongoDB data persists across container replacements; images are retrieved from GHCR by commit-based version; and failed deployments are rolled back automatically. The planning service container will be added when the service is implemented. Database backup and restoration are addressed by SYS08. Evidence: [SYS01](../../user-stories/SYS/SYS01/README.md).

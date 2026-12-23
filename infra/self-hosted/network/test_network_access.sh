@@ -21,12 +21,12 @@
 # Do not run as root.
 set -Eeuo pipefail
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 REPO="$(pwd)"
 
 BASE_IMAGE="${NETWORK_TEST_BASE_IMAGE:-nginxinc/nginx-unprivileged:1.31.7-alpine}"
 # The entry proxy image is read from the Compose file, so the test always uses the deployed one
-PROXY_IMAGE="$(awk '/^  proxy:/ {p=1} p && /image:/ {print $2; exit}' "$(dirname "$0")/../docker-compose.yml")"
+PROXY_IMAGE="$(awk '/^  proxy:/ {p=1} p && /image:/ {print $2; exit}' "$(dirname "$0")/../../docker-compose.yml")"
 PREFIX="lpz-net-test"
 NET="$PREFIX-net"
 SUBNET="172.31.250.0/24"
@@ -38,7 +38,7 @@ IMAGE="$PREFIX-proxy-image"
 ALLOWED_IP="172.31.250.10"
 DENIED_IP="172.31.250.20"
 WORK="$(mktemp -d "/tmp/$PREFIX.XXXXXX")"
-APPLY="infra/network/apply_allowlist.sh"
+APPLY="infra/self-hosted/network/apply_allowlist.sh"
 
 PASSED=0
 FAILED=0
@@ -179,7 +179,7 @@ check "T10 repository Nginx configuration is valid with the repository allowlist
         -v "$REPO/frontend/network/allowed-clients.conf:/etc/nginx/network/allowed-clients.conf:ro,z" \
         "$PROXY_IMAGE" -t -q -c /etc/nginx/laprizza/proxy.conf
 check "T10 repository allowlist passes the SYS03 validator" \
-    python3 infra/network/validate_allowlist.py frontend/network/allowed-clients.conf
+    python3 infra/self-hosted/network/validate_allowlist.py frontend/network/allowed-clients.conf
 check "T10 the published proxy server includes the allowlist before serving any location" \
     awk '/listen 8080;/ {srv=NR} srv && /include \/etc\/nginx\/network\/allowed-clients.conf;/ && !inc {inc=NR} srv && /location / && !loc {loc=NR} END {exit !(srv && inc && inc < loc)}' infra/proxy/nginx/proxy.conf
 

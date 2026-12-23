@@ -73,13 +73,13 @@ The proxy keeps everything that was already validated at the entry point (allowl
 
 - The proxy is now the single point of failure of the interface; it restarts itself if it stops answering.
 - The backend is not replicated: `/api` is unavailable for a few seconds in every deployment while it is recreated.
-- Everything runs on `vs713`: a failure of the server, of Docker, of the backend, of MongoDB, of the planning service or of the identity provider is not covered by SPA replication.
+- Everything runs on the application server: a failure of the server, of Docker, of the backend, of MongoDB, of the planning service or of the identity provider is not covered by SPA replication.
 - The proxy image is pinned; upgrading it is a deliberate change of the Compose file.
 
 ## 7. Architectural Impact
 
-`infra/docker-compose.yml`, `infra/proxy/nginx`, `infra/Dockerfile` (deployment bundle), `infra/deploy/deploy.sh`, `frontend/Dockerfile`, `frontend/nginx.conf`, the container and configuration used by `infra/network/apply_allowlist.sh` (SYS03), and the Physical View.
+`infra/docker-compose.yml`, `infra/proxy/nginx`, `infra/Dockerfile` (deployment bundle), `infra/self-hosted/deploy/deploy.sh`, `frontend/Dockerfile`, `frontend/nginx.conf`, the container and configuration used by `infra/self-hosted/network/apply_allowlist.sh` (SYS03), and the Physical View.
 
 ## 8. Validation
 
-`infra/proxy/test_spa_failover.sh` (run in CI): distribution, SPA routes, `/api` and the authentication callback through the proxy, stopped, hung, killed and recreated replicas, self-healing, both replicas down, and the replacement of the replicas under load. `infra/deploy/test_deploy.sh`: `deploy.sh` with the real Compose file and images, from the version without the proxy to a release under load and a failed release with its rollback. `infra/network/test_network_access.sh` validates the allowlist and the SYS03 script on the proxy.
+`infra/proxy/test_spa_failover.sh` (run in CI): distribution, SPA routes, `/api` and the authentication callback through the proxy, stopped, hung, killed and recreated replicas, self-healing, both replicas down, and the replacement of the replicas under load. `infra/self-hosted/deploy/test_deploy.sh`: `deploy.sh` with the real Compose file and images, from the version without the proxy to a release under load and a failed release with its rollback. `infra/self-hosted/network/test_network_access.sh` validates the allowlist and the SYS03 script on the proxy.

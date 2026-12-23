@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SYS15 - Tests the backup logging and the administrator alerts with controlled inputs,
-# without vs713: docker, rsync, ssh and logger are stubs, and every path is a temporary folder.
+# without app-server: docker, rsync, ssh and logger are stubs, and every path is a temporary folder.
 #
-#   infra/backup/test_backup_alerts.sh
+#   infra/self-hosted/backup/test_backup_alerts.sh
 
 set -uo pipefail
 

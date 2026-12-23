@@ -11,12 +11,18 @@ Accepted format:
 Comments (#) and blank lines are permitted.
 
 The last active directive must be 'deny all;'.
+
+A rule broader than /8 (IPv4) or /32 (IPv6), such as 0.0.0.0/0, is refused: it would
+open the application to the whole Internet while the file still looks like an allowlist.
 """
 
 import argparse
 import ipaddress
 import pathlib
 import sys
+
+# Widest network one rule may allow, per IP version
+MIN_PREFIX = {4: 8, 6: 32}
 
 
 def validate_allowlist(path: pathlib.Path) -> list[str]:
@@ -54,6 +60,13 @@ def validate_allowlist(path: pathlib.Path) -> list[str]:
         except ValueError:
             errors.append(
                 f"Line {number}: invalid IP address or CIDR: {address!r}"
+            )
+            continue
+
+        if network.prefixlen < MIN_PREFIX[network.version]:
+            errors.append(
+                f"Line {number}: network too broad for an allowlist: {network} "
+                f"(at most /{MIN_PREFIX[network.version]})"
             )
             continue
 

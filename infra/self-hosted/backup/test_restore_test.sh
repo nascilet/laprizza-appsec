@@ -56,7 +56,7 @@ BROKEN='{"counts":{"users":7},"checks":[{"name":"every customer belongs to an ex
 # An encrypted backup of the given date in "Azure", with or without its validation marker
 backup() { # <yyyymmdd> [nomarker|badmarker]
   local f="$T/az/laprizza_$1.gz.enc"
-  echo "dump of $1" | gzip | openssl enc -aes-256-cbc -pbkdf2 -pass file:"$T/passphrase" -out "$f"
+  echo "dump of $1" | gzip | openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -pass file:"$T/passphrase" -out "$f"
   case ${2:-} in
     nomarker) ;;
     badmarker) echo 0000 > "$f.sha256" ;;

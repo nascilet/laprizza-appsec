@@ -1,7 +1,7 @@
 #!/bin/bash
 # SYS18 - Tests of laprizza-restore-checks.js on a real MongoDB 7 container with controlled data:
 # a consistent data set must pass every check, and each broken rule must be reported by its check.
-# Needs Docker and the mongo:7 image. Usage: ./test_restore_checks.sh
+# Needs Docker and the mongo:7.0.50 image. Usage: ./test_restore_checks.sh
 set -uo pipefail
 cd "$(dirname "$0")"
 C=laprizza-checks-test-$$
@@ -10,7 +10,7 @@ ok()  { echo "PASS  $1"; PASS=$((PASS + 1)); }
 bad() { echo "FAIL  $1"; FAIL=$((FAIL + 1)); }
 trap 'docker rm -f "$C" >/dev/null 2>&1' EXIT
 
-docker run -d --rm --name "$C" --network none mongo:7 --bind_ip 127.0.0.1 >/dev/null
+docker run -d --rm --name "$C" --network none mongo:7.0.50 --bind_ip 127.0.0.1 >/dev/null
 for _ in $(seq 1 30); do docker exec "$C" mongosh --quiet --eval 'db.runCommand({ping:1}).ok' 2>/dev/null | grep -qx 1 && break; sleep 1; done
 docker cp laprizza-restore-checks.js "$C:/tmp/checks.js" >/dev/null
 

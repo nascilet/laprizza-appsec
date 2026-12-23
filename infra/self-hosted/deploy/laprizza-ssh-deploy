@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Forced SSH command installed as /usr/local/sbin/laprizza-ssh-deploy on vs713.
+# Forced SSH command installed as /usr/local/sbin/laprizza-ssh-deploy on app-server.
 set -euo pipefail
 request="${SSH_ORIGINAL_COMMAND:-}"
 case "$request" in

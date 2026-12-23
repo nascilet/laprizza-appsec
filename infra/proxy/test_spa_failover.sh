@@ -104,9 +104,9 @@ check "20 requests are spread over both replicas" bash -c "grep -q '$IP1:8080' <
 check "SPA root answered with index.html"            bash -c "[ \"\$(docker run --rm --network $NET --entrypoint curl $BASE_IMAGE -s http://$PROXY:8080/)\" = '$(cat "$WORK/image/html/index.html")' ]"
 check "SPA deep link /order/create answered (200)"   test "$(status /order/create)" = 200
 check "SPA deep link /account answered (200)"        test "$(status /account)" = 200
-API=$(curl_proxy -H 'Host: vs713.dei.isep.ipp.pt' "http://$PROXY:8080/api/health")
+API=$(curl_proxy -H 'Host: app.example.internal' "http://$PROXY:8080/api/health")
 check "/api goes to the back end, not to a replica"  grep -q '"uri":"/api/health"' <<<"$API"
-check "/api keeps the Host and forwarding headers"   bash -c "grep -q '\"host\":\"vs713.dei.isep.ipp.pt\"' <<<'$API' && grep -q '\"proto\":\"http\"' <<<'$API'"
+check "/api keeps the Host and forwarding headers"   bash -c "grep -q '\"host\":\"app.example.internal\"' <<<'$API' && grep -q '\"proto\":\"http\"' <<<'$API'"
 CB=$(curl_proxy "http://$PROXY:8080/api/auth/google/callback?state=s123&code=c456")
 check "authentication callback reaches the back end with its query" grep -q '"uri":"/api/auth/google/callback?state=s123&code=c456"' <<<"$CB"
 check "GDP01: the callback query is not written to the proxy log" bash -c "! docker logs $PROXY 2>&1 | grep -q 'code=c456'"

@@ -11,7 +11,7 @@ During development, Angular runs on its development server and uses a proxy to f
 
 In the deployed environment, the compiled Angular application must be served to web browsers, and API requests must be routed to the backend.
 
-The team plans to deploy the application on the DEI virtual server `vs713`.
+The team plans to deploy the application on the DEI virtual server the application server.
 
 A hosting and request-routing solution is required to support Angular client-side navigation, frontend-to-backend communication, and controlled access to the application.
 
@@ -95,7 +95,7 @@ Caddy would serve the compiled Angular application and forward `/api` requests t
 
 The team adopts **Nginx as the web server and reverse proxy for the LaPrizza Angular SPA and Express Backend REST API**.
 
-The initial deployment will use the DEI virtual server `vs713`.
+The initial deployment will use the DEI virtual server the application server.
 
 The architecture establishes the following responsibilities:
 
@@ -121,7 +121,7 @@ Frontend API services will use relative URLs, such as `/api/health`, without har
 
 Responsible for exposing the REST API and enforcing application business rules and authorization.
 
-Express will run in its own container on `vs713`, as defined in ADR-0020.
+Express will run in its own container on the application server, as defined in ADR-0020.
 
 Nginx will forward API requests to the backend service through the internal Docker network, using its service name (for example, `http://backend:3000`).
 
@@ -131,7 +131,7 @@ The Express port will not be published to the host or directly exposed to extern
 
 During local development, the Angular development proxy will forward `/api` requests to `http://localhost:3000`.
 
-In the deployed environment, Nginx will forward `/api` requests to the backend service on the internal Docker network of `vs713`.
+In the deployed environment, Nginx will forward `/api` requests to the backend service on the internal Docker network of the application server.
 
 The Angular application will use the same relative API paths in both environments.
 
@@ -151,7 +151,7 @@ Caddy offers convenient configuration and integrated certificate management, but
 
 Nginx was selected as a mature, widely documented solution with explicit configuration for static asset delivery, reverse proxying, request logging, and access restrictions.
 
-The selected approach does not require distributing the application across multiple servers and remains compatible with the planned deployment on `vs713`.
+The selected approach does not require distributing the application across multiple servers and remains compatible with the planned deployment on the application server.
 
 The team therefore prioritizes **clear operational responsibilities, consistent API routing, and manageable infrastructure complexity**.
 
@@ -180,7 +180,7 @@ The team therefore prioritizes **clear operational responsibilities, consistent 
 
 ## **7. Architectural Impact**
 
-The **High-Level Deployment View** should identify Nginx as the client-facing web server on the DEI server `vs713`.
+The **High-Level Deployment View** should identify Nginx as the client-facing web server on the DEI server the application server.
 
 The **Deployment Diagram** should distinguish:
 
@@ -211,4 +211,4 @@ The implementation should demonstrate that:
 - External clients cannot directly access the Express backend port.
 - Nginx access logging and applicable network restrictions work as configured.
 - HTTPS operates correctly when configured for the deployment environment.
-- The selected configuration can be reproduced on `vs713`.
+- The selected configuration can be reproduced on the application server.

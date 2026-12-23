@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SYS16 - Checks permitted and denied SSH access from a client (your computer).
 #
-#   infra/ssh/test_ssh_access.sh <host> <user> [private-key]
+#   infra/self-hosted/ssh/test_ssh_access.sh <host> <user> [private-key]
 #
 # Optional, set in the environment:
 #   REVOKED_KEY=<path>  a private key whose public key is listed in /etc/ssh/revoked_keys
-#   DEPLOY_KEY=<path>   the CD runner key, to confirm deployment still works (run on vs220)
+#   DEPLOY_KEY=<path>   the CD runner key, to confirm deployment still works (run on deploy-runner)
 #
 # Run it with no recent failed logins for <user>: test 1 needs the key alone to be
 # enough. The script then makes a failed attempt on purpose, which requires the TOTP
@@ -98,7 +98,7 @@ if [[ -n "${DEPLOY_KEY:-}" ]]; then
         -i "$DEPLOY_KEY" "deploy@$host" ping 2>&1 | tail -n1)"
     check "7. deploy forced command still answers" laprizza-deploy-ready "$reply"
 else
-    echo "SKIP  7. deploy forced command (set DEPLOY_KEY, run on vs220)"
+    echo "SKIP  7. deploy forced command (set DEPLOY_KEY, run on deploy-runner)"
 fi
 
 echo

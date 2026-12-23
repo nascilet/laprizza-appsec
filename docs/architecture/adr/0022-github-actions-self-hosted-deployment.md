@@ -6,7 +6,7 @@
 
 ## 1. Context and Problem
 
-ADR-0021 adopted pull-based deployment on the DEI server `vs713` because GitHub-hosted runners could not access the private DEI network and self-hosted runners were disabled by the organization.
+ADR-0021 adopted pull-based deployment on the DEI server the application server because GitHub-hosted runners could not access the private DEI network and self-hosted runners were disabled by the organization.
 
 The deployment mechanism uses a systemd timer to execute `deploy.sh`, which retrieves validated Docker images from GHCR, deploys them using Docker Compose, performs health checks and smoke tests, and supports automatic rollback.
 
@@ -42,7 +42,7 @@ Continue using the systemd timer and deployment script defined in ADR-0021.
 
 ### Alternative B — Self-Hosted GitHub Actions Runner on Production
 
-Install a self-hosted runner on `vs713` to execute the existing deployment script through GitHub Actions.
+Install a self-hosted runner on the application server to execute the existing deployment script through GitHub Actions.
 
 **Advantages:**
 - Deployment execution and results are visible in GitHub Actions.
@@ -56,7 +56,7 @@ Install a self-hosted runner on `vs713` to execute the existing deployment scrip
 
 ### Alternative C — Dedicated Self-Hosted Runner with Restricted SSH
 
-Install a self-hosted runner on the separate DEI server `vs220`, which executes deployments on `vs713` through restricted SSH commands.
+Install a self-hosted runner on the separate DEI server the deployment runner host, which executes deployments on the application server through restricted SSH commands.
 
 **Advantages:**
 - Deployment execution and results are visible in GitHub Actions.
@@ -66,13 +66,13 @@ Install a self-hosted runner on the separate DEI server `vs220`, which executes 
 - Requires no inbound connection from GitHub to the DEI network.
 
 **Disadvantages:**
-- Requires installation and maintenance of a runner on `vs220`.
-- Introduces a dependency on SSH connectivity between `vs220` and `vs713`.
+- Requires installation and maintenance of a runner on the deployment runner host.
+- Introduces a dependency on SSH connectivity between the deployment runner host and the application server.
 - Requires secure management of deployment credentials.
 
 ## 4. Decision
 
-The team adopts a **dedicated self-hosted GitHub Actions runner on `vs220`, using restricted SSH to execute deployments on `vs713`**.
+The team adopts a **dedicated self-hosted GitHub Actions runner on the deployment runner host, using restricted SSH to execute deployments on the application server**.
 
 ### Deployment Workflow
 
@@ -82,7 +82,7 @@ After the required validation succeeds, the CI workflow publishes versioned Dock
 
 The deployment workflow verifies that the current `release` commit has a successful CI execution associated with a push to `release`. It then verifies the published images and promotes them to the `release` tags.
 
-A deployment job executes on the self-hosted runner on `vs220`. The runner retrieves the currently deployed revision from `vs713` and invokes the deployment operation through restricted SSH only when a new validated release is available.
+A deployment job executes on the self-hosted runner on the deployment runner host. The runner retrieves the currently deployed revision from the application server and invokes the deployment operation through restricted SSH only when a new validated release is available.
 
 The production server executes the existing `deploy.sh` mechanism, which retrieves the published images, deploys them through Docker Compose, validates the application, records the deployed version, and attempts rollback if deployment fails.
 
@@ -92,9 +92,9 @@ Deployment failures must be reported as failed GitHub Actions jobs, including wh
 
 ### Runner Security
 
-The self-hosted runner operates on `vs220` under a dedicated non-root account, separately from the production server.
+The self-hosted runner operates on the deployment runner host under a dedicated non-root account, separately from the production server.
 
-Deployment access to `vs713` uses a dedicated SSH account with a restricted command interface that permits only connectivity checks, retrieval of the currently deployed revision, and deployment of a specified commit SHA.
+Deployment access to the application server uses a dedicated SSH account with a restricted command interface that permits only connectivity checks, retrieval of the currently deployed revision, and deployment of a specified commit SHA.
 
 Deployment execution is restricted to authorized workflows and trusted release code. Pull Request validation jobs must not execute on the deployment runner.
 
@@ -118,7 +118,7 @@ The previous systemd polling timer is no longer required and must remain disable
 
 The self-hosted runner is now permitted by the organization and provides direct integration between GitHub Actions and deployment on the DEI infrastructure.
 
-Using a dedicated runner on `vs220`, rather than installing it on `vs713`, separates workflow execution from the production environment and reduces the risks associated with executing CI/CD jobs on a production server.
+Using a dedicated runner on the deployment runner host, rather than installing it on the application server, separates workflow execution from the production environment and reduces the risks associated with executing CI/CD jobs on a production server.
 
 Restricted SSH access ensures that the runner can invoke only predefined deployment operations, without granting general-purpose shell access to production.
 
@@ -146,8 +146,8 @@ This approach addresses the main limitation of ADR-0021 while preserving the exi
 
 ### Negative and Risks
 
-- The runner on `vs220` must remain available and be maintained.
-- Deployment depends on SSH connectivity between `vs220` and `vs713`.
+- The runner on the deployment runner host must remain available and be maintained.
+- Deployment depends on SSH connectivity between the deployment runner host and the application server.
 - Compromised deployment credentials or authorized workflows could affect the production environment.
 - Deployment must remain within the configured job execution timeout.
 - Scheduled GitHub Actions workflows may experience execution delays.
@@ -159,7 +159,7 @@ This decision supersedes the deployment triggering mechanism defined in ADR-0021
 
 ADR-0018 remains the basis for GitHub Actions CI/CD, and ADR-0020 continues to define Docker Compose as the application deployment technology.
 
-The deployment architecture must show GitHub Actions dispatching deployment jobs to the self-hosted runner on `vs220`, which communicates with `vs713` through restricted SSH.
+The deployment architecture must show GitHub Actions dispatching deployment jobs to the self-hosted runner on the deployment runner host, which communicates with the application server through restricted SSH.
 
 The production server retrieves versioned images from GHCR and executes the existing deployment script.
 
@@ -173,7 +173,7 @@ The implementation must demonstrate that:
 - Only authorized release workflows can execute deployments.
 - The deployment workflow verifies successful CI validation for the exact release commit.
 - Validated Docker images are published to GHCR and promoted for deployment.
-- The runner can invoke deployment operations on `vs713` through restricted SSH.
+- The runner can invoke deployment operations on the application server through restricted SSH.
 - A validated release can be deployed through the GitHub Actions workflow.
 - The deployment job executes health checks and smoke tests.
 - Deployment logs and validation results are retained.

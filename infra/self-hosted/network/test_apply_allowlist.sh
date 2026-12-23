@@ -3,13 +3,13 @@
 # SYS03 - Exercise the real administrative script in isolation.
 set -Eeuo pipefail
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 
 TEST_DIR="/tmp/sys03-integration"
 NETWORK_DIR="$TEST_DIR/network"
 ACTIVE="$NETWORK_DIR/allowed-clients.conf"
 AUDIT="$TEST_DIR/audit.log"
-SCRIPT="infra/network/apply_allowlist.sh"
+SCRIPT="infra/self-hosted/network/apply_allowlist.sh"
 CONTAINER="sys03-test"
 URL="http://127.0.0.1:8082/"
 

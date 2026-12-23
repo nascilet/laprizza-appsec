@@ -10,7 +10,7 @@ import unittest
 from validate_allowlist import validate_allowlist
 
 HERE = pathlib.Path(__file__).resolve().parent
-REPO = HERE.parent.parent
+REPO = HERE.parents[2]
 REPOSITORY_POLICY = REPO / "frontend" / "network" / "allowed-clients.conf"
 NGINX_CONF = REPO / "infra" / "proxy" / "nginx" / "proxy.conf"
 
@@ -34,7 +34,7 @@ class AllowlistEdgeCases(unittest.TestCase):
         self.assertTrue(self.validate("allow 127.0.0.1\ndeny all;\n"))
 
     def test_hostnames_are_rejected(self):
-        self.assertTrue(self.validate("allow vs713.dei.isep.ipp.pt;\ndeny all;\n"))
+        self.assertTrue(self.validate("allow app.example.internal;\ndeny all;\n"))
 
     def test_invalid_prefix_length_is_rejected(self):
         self.assertTrue(self.validate("allow 10.8.0.0/33;\ndeny all;\n"))

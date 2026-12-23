@@ -15,7 +15,7 @@ PORT="${E2E_MONGO_PORT:-27018}"
 up() {
   if ! docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then
     docker run -d --name "$NAME" -p "127.0.0.1:${PORT}:27017" \
-      mongo:7 --replSet rs0 --bind_ip_all >/dev/null
+      mongo:7.0.50 --replSet rs0 --bind_ip_all >/dev/null
   elif ! docker ps --format '{{.Names}}' | grep -qx "$NAME"; then
     docker start "$NAME" >/dev/null
   fi

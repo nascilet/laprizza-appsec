@@ -14,7 +14,7 @@ PASSPHRASE_FILE=${PASSPHRASE_FILE:-/root/.laprizza-backup/passphrase}
 ALERT=${ALERT_CMD:-/usr/local/sbin/laprizza-alert}
 RETENTION_DAYS=7
 LOG_FILE="$BACKUP_DIR/backups.log"
-REMOTE=laprizza-backup@10.9.10.9
+REMOTE=${OFFSITE_REMOTE:-laprizza-backup@backup.example.internal}   # off-site host, restricted account
 REMOTE_DIR=backups
 SSH_CMD="ssh -i /root/.ssh/laprizza-backup -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20"
 REASON="${1:-manual}"

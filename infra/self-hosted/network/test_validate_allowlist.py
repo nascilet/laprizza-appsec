@@ -69,6 +69,16 @@ class TestAllowlistValidation(unittest.TestCase):
         )
         self.assertTrue(errors)
 
+    def test_allow_everyone_is_refused(self):
+        for rule in ("0.0.0.0/0", "0.0.0.0/1", "128.0.0.0/7", "::/0", "2000::/3"):
+            with self.subTest(rule=rule):
+                errors = self.validate(f"allow 127.0.0.1;\nallow {rule};\ndeny all;\n")
+                self.assertTrue(any("too broad" in error for error in errors))
+
+    def test_widest_accepted_networks(self):
+        errors = self.validate("allow 10.0.0.0/8;\nallow 2001:db8::/32;\ndeny all;\n")
+        self.assertEqual(errors, [])
+
     def test_empty_configuration(self):
         self.assertTrue(self.validate(""))
 
