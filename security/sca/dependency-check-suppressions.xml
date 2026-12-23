@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check suppressions. Each entry names the finding, why it does not
+  apply and when it was reviewed; the register is security/reports/risk-acceptance.md.
+  Suppress a false positive (wrong CPE match) or an accepted risk, never a real,
+  fixable vulnerability.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+</suppressions>

@@ -1,0 +1,10 @@
+name: LaPrizza CodeQL configuration
+# Application code only: build output, third-party code and generated 3D assets are
+# not analysed. Tests stay in, so a vulnerable helper used by tests is still seen.
+paths-ignore:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/.angular/**"
+  - frontend/public/**
+  - frontend/scripts/blender/**
+  - docs/**

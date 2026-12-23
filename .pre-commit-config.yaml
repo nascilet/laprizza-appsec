@@ -1,0 +1,24 @@
+# Shift-left checks on the developer's machine, before a commit exists:
+#   pip install pre-commit && pre-commit install
+repos:
+  # Secrets never reach Git history (the CI scans the history again).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=6000"]
+      - id: check-merge-conflict
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+
+  # Dockerfile best practices, same rules as the pipeline (.hadolint.yaml).
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.17.0
+    hooks:
+      - id: hadolint-docker

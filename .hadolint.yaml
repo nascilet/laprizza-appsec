@@ -1,0 +1,10 @@
+# hadolint: Dockerfile best practices. Warnings and errors fail the build.
+failure-threshold: warning
+ignored:
+  # Alpine/Debian package versions are not pinned: the base image tag fixes the
+  # release and Trivy reports outdated packages with a fix.
+  - DL3018
+  - DL3008
+trustedRegistries:
+  - docker.io
+  - ghcr.io

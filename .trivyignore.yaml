@@ -1,0 +1,12 @@
+# Trivy findings reviewed and accepted. Each entry is limited to the paths it is about
+# and carries its reason; it is removed when the reason no longer holds.
+# Register: security/reports/risk-acceptance.md
+misconfigurations:
+  - id: DS-0002
+    paths: ["infra/Dockerfile"]
+    statement: >-
+      RA-02 - FROM scratch file bundle that is never run (deploy.sh only extracts its
+      files): there is no process, so no user to drop privileges to.
+  - id: DS-0026
+    paths: ["infra/Dockerfile"]
+    statement: RA-02 - never run, so there is nothing to health-check.

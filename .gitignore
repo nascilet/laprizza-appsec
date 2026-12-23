@@ -50,3 +50,10 @@ planning-service/.env
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Raw scanner output (security/reports keeps the readable HTML/Markdown evidence;
+# the pipeline publishes the raw reports as artifacts and to DefectDojo)
+security/reports/zap/*.json
+security/reports/zap/*.xml
+security/reports/zap/*.log
+security-reports/

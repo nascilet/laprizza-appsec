@@ -1,0 +1,13 @@
+# Build output, dependencies and binary assets.
+node_modules/
+dist/
+.angular/
+frontend/public/
+frontend/scripts/blender/
+frontend/playwright-report/
+frontend/test-results/
+security/reports/
+# Test suites invent tokens, passwords and payloads on purpose.
+backend/test/
+frontend/e2e/
+*.spec.ts

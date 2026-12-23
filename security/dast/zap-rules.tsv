@@ -1,0 +1,30 @@
+# OWASP ZAP rule policy of the pipeline (zap-baseline.py / zap-api-scan.py -c).
+# Format: <rule id><TAB><IGNORE|INFO|WARN|FAIL><TAB><reason>. Rules not listed: WARN.
+# FAIL: a regression of a fixed finding or an injection class; it breaks the build.
+# Headers (SEC-01, SEC-02)
+10038	FAIL	Content Security Policy header not set
+10020	FAIL	Anti-clickjacking header missing
+10021	FAIL	X-Content-Type-Options header missing
+10036	FAIL	Server leaks version information via the Server header
+10037	FAIL	Server leaks information via X-Powered-By
+10063	WARN	Permissions Policy header not set
+90004	FAIL	Cross-Origin-Embedder-Policy header missing (SPA sets require-corp)
+10055	INFO	CSP style-src 'unsafe-inline': accepted, RA-03 (Angular injects component styles at run time)
+10049	INFO	Storable and cacheable content: public static files of the SPA, by design
+10109	IGNORE	Modern Web Application: informational, tells ZAP the target is a SPA
+10035	IGNORE	HSTS: the scanned stack is plain HTTP on 127.0.0.1; HSTS is sent over HTTPS (tested in ApplicationSecurityHardening.test.js)
+# Injection classes (OWASP A03 / A05:2025)
+40012	FAIL	Cross Site Scripting (Reflected)
+40014	FAIL	Cross Site Scripting (Persistent)
+40018	FAIL	SQL Injection
+40033	FAIL	NoSQL Injection - MongoDB
+90019	FAIL	Server Side Code Injection
+90020	FAIL	Remote OS Command Injection
+40003	FAIL	CRLF Injection
+6	FAIL	Path Traversal
+7	FAIL	Remote File Inclusion
+90023	FAIL	XML External Entity Attack
+40046	FAIL	Server Side Request Forgery
+# Information disclosure
+10023	FAIL	Information Disclosure - Debug Error Messages
+90022	FAIL	Application Error Disclosure

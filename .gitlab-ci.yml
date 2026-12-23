@@ -1,0 +1,77 @@
+# GitLab equivalent of .github/workflows/security.yml. GitLab ships its own
+# security analyzers as templates; their reports appear in the merge request
+# security widget and the vulnerability report. The project's own scanners
+# (Trivy gates, ZAP API scan, pentest) run as regular jobs on top of them.
+include:
+  - template: Jobs/SAST.gitlab-ci.yml                 # Semgrep-based SAST
+  - template: Jobs/Secret-Detection.gitlab-ci.yml     # gitleaks-based
+  - template: Jobs/Dependency-Scanning.gitlab-ci.yml  # SCA of the npm lock files
+  - template: Jobs/Container-Scanning.gitlab-ci.yml   # Trivy-based
+  - template: Jobs/SAST-IaC.gitlab-ci.yml             # KICS on Dockerfiles and Compose
+
+stages: [build, test, dast, report]
+
+variables:
+  SECURE_LOG_LEVEL: info
+  SAST_EXCLUDED_PATHS: "node_modules, dist, frontend/public, backend/test, frontend/e2e"
+  CS_IMAGE: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA
+
+build-backend-image:
+  stage: build
+  image: docker:28
+  services: [docker:28-dind]
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build --tag "$CS_IMAGE" backend
+    - docker push "$CS_IMAGE"
+
+npm-audit:
+  stage: test
+  image: node:24-alpine
+  parallel:
+    matrix:
+      - COMPONENT: [backend, frontend]
+  script:
+    - cd "$COMPONENT"
+    - npm audit --json > "../npm-audit-$COMPONENT.json" || true
+    - npm audit --audit-level=high
+  artifacts:
+    when: always
+    paths: ["npm-audit-*.json"]
+
+zap-and-pentest:
+  stage: dast
+  image: docker:28
+  services: [docker:28-dind]
+  variables:
+    # The job reaches the stack through the dind service; the ZAP container runs on
+    # the dind host network, where the proxy is published on 127.0.0.1.
+    TARGET: http://docker:8080
+    ZAP_TARGET: http://127.0.0.1:8080
+    # Published on every interface of the dind host so the job can reach it.
+    FRONTEND_BIND: 0.0.0.0:8080
+  before_script:
+    - apk add --no-cache bash curl nodejs npm openssl python3
+    - (cd backend && npm ci --ignore-scripts --no-audit --no-fund)
+  script:
+    - security/dast/stack.sh up
+    - security/dast/zap-baseline.sh
+    - security/dast/zap-api-scan.sh
+    - node security/pentest/pentest.mjs
+  after_script:
+    - security/dast/stack.sh down || true
+  artifacts:
+    when: always
+    paths: [security/reports/]
+
+defectdojo:
+  stage: report
+  image: python:3.13-alpine
+  when: always
+  rules:
+    - if: $DEFECTDOJO_TOKEN && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - >-
+      python3 security/defectdojo/upload_reports.py --reports .
+      --product LaPrizza --engagement "GitLab $CI_COMMIT_REF_NAME"
+      --commit "$CI_COMMIT_SHA" --branch "$CI_COMMIT_REF_NAME" --build "$CI_PIPELINE_ID"

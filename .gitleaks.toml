@@ -1,0 +1,22 @@
+# gitleaks configuration (SYS11, risk S4): the default rules plus reviewed false positives.
+# Allow only what is certainly not a secret. A real secret is rotated (secret-rotation.md),
+# never allowed here. Single findings are accepted by fingerprint in .gitleaksignore.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test code and the documented placeholder of the .env.example files"
+# Tests invent their own keys and passwords (JWT_SECRET, NEW_PASSWORD, idempotency keys).
+paths = [
+  '''^backend/test/''',
+  '''^planning-service/test/''',
+  '''^frontend/e2e/''',
+  '''\.spec\.ts$''',
+]
+# The placeholder used for every BOOTSTRAP_*_PASSWORD in infra/.env.example and
+# backend/.env.example. Only this exact value is allowed: any other password written in
+# an example file is still reported.
+regexes = [
+  '''^replace-with-at-least-12-characters$''',
+]
