@@ -12,6 +12,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TARGET="${TARGET:-http://127.0.0.1:8080}"
+# Address of the stack as seen by the ZAP container (host network); differs from
+# TARGET only when the stack runs in Docker-in-Docker (GitLab).
+ZAP_TARGET="${ZAP_TARGET:-$TARGET}"
 OUT="$ROOT/security/reports/zap"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -37,17 +40,20 @@ node -e '
 	doc.servers = [{ url: process.argv[3] + "/api" }];
 	delete doc.paths["/auth/logout"];
 	fs.writeFileSync(process.argv[4], JSON.stringify(doc));
-' "$ROOT/backend/node_modules/yaml" "$ROOT/backend/openapi.yaml" "$TARGET" "$WORK/openapi.json"
+' "$ROOT/backend/node_modules/yaml" "$ROOT/backend/openapi.yaml" "$ZAP_TARGET" "$WORK/openapi.json"
 cp "$ROOT/security/dast/zap-rules.tsv" "$WORK/zap-rules.tsv"
 
-# 3. Active scan with the session in every request.
+# 3. Active scan with the session in every request. Two threads and a 100 ms delay keep
+#    the scanner under the proxy's rate limit (20 r/s per client): throttled answers
+#    would hide the application's real responses and produce false positives.
 set +e
 docker run --rm --network host \
 	-v "$WORK":/zap/wrk:rw,Z \
 	ghcr.io/zaproxy/zaproxy:2.17.1 zap-api-scan.py \
 	-t /zap/wrk/openapi.json -f openapi \
-	-c zap-rules.tsv -J api-scan.json -x api-scan.xml -r api-scan.html -I -T 30 \
-	-z "-config replacer.full_list(0).description=session \
+	-c zap-rules.tsv -J api-scan.json -x api-scan.xml -r api-scan.html -I -T 60 \
+	-z "-config scanner.threadPerHost=2 -config scanner.delayInMs=100 \
+		-config replacer.full_list(0).description=session \
 		-config replacer.full_list(0).enabled=true \
 		-config replacer.full_list(0).matchtype=REQ_HEADER \
 		-config replacer.full_list(0).matchstr=Cookie \

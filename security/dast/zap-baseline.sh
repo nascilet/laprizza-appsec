@@ -6,6 +6,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TARGET="${TARGET:-http://127.0.0.1:8080}"
+# Address of the stack as seen by the ZAP container (host network); differs from
+# TARGET only when the stack runs in Docker-in-Docker (GitLab).
+ZAP_TARGET="${ZAP_TARGET:-$TARGET}"
 OUT="$ROOT/security/reports/zap"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -17,7 +20,7 @@ cp "$ROOT/security/dast/zap-rules.tsv" "$WORK/zap-rules.tsv"
 set +e
 docker run --rm --network host -v "$WORK":/zap/wrk:rw,Z \
 	ghcr.io/zaproxy/zaproxy:2.17.1 zap-baseline.py \
-	-t "$TARGET" -c zap-rules.tsv -m 3 -I -J baseline.json -x baseline.xml -r baseline.html
+	-t "$ZAP_TARGET" -c zap-rules.tsv -m 3 -I -J baseline.json -x baseline.xml -r baseline.html
 status=$?
 set -e
 

@@ -71,6 +71,12 @@ function createApp(container) {
 
     registerRoutes(app, container.cradle);
 
+    // SEC-11: an unknown API route answers JSON like every other API error,
+    // instead of Express's HTML page (which also echoes the requested path).
+    app.use('/api', (req, res) => {
+        res.status(404).json({ message: 'Recurso não encontrado.' });
+    });
+
     if (apiDocsEnabled()) {
         app.use(
             '/api-docs',

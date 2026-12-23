@@ -12,6 +12,8 @@
 10055	INFO	CSP style-src 'unsafe-inline': accepted, RA-03 (Angular injects component styles at run time)
 10049	INFO	Storable and cacheable content: public static files of the SPA, by design
 10109	IGNORE	Modern Web Application: informational, tells ZAP the target is a SPA
+40045	IGNORE	Spring4Shell: Java/Spring only; the back end is Node.js (no class loader to reach)
+100001	WARN	Unexpected Content-Type: API answers are JSON (SEC-11); images are served as image/*
 10035	IGNORE	HSTS: the scanned stack is plain HTTP on 127.0.0.1; HSTS is sent over HTTPS (tested in ApplicationSecurityHardening.test.js)
 # Injection classes (OWASP A03 / A05:2025)
 40012	FAIL	Cross Site Scripting (Reflected)

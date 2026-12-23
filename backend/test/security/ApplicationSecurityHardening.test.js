@@ -80,6 +80,15 @@ describe('SEC-01 - HTTP security headers on the API', () => {
         assert.match(response.headers['content-security-policy'], /default-src 'none'/);
     });
 
+    test('SEC-11: an unknown API route answers JSON, without echoing the path', async () => {
+        const response = await request(app).delete('/api/no-such-route/<script>');
+
+        assert.equal(response.status, 404);
+        assert.match(response.headers['content-type'], /application\/json/);
+        assert.deepEqual(response.body, { message: 'Recurso não encontrado.' });
+        assert.doesNotMatch(response.text, /no-such-route|script/);
+    });
+
     test('the framework is not announced', async () => {
         const response = await request(app).get('/api/health');
 
