@@ -21,8 +21,8 @@ each story were run again after the changes (results at the end).
 | INF-04 | SYS13/SYS18 | Cloud backups derived their key with OpenSSL's default 10,000 PBKDF2 iterations; the hourly backups (SYS08) already used 100,000 | Low | A04 Cryptographic Failures | Fixed |
 | INF-05 | SYS08/SYS13 | Backups are encrypted with AES-256-CBC (`openssl enc`), which is not authenticated: a modified archive is noticed only through the gzip CRC and the SHA-256 marker stored next to it | Low | A04 Cryptographic Failures | Recommendation; the Azure job keeps the format: RA-04 |
 | INF-06 | SYS01 | Images are pulled by tag (`<image>:<commit>`), not by digest, and are not signed, so a registry that serves a different image under the same tag is not detected | Low | A08 Software or Data Integrity Failures | Fixed on Azure (digests); recommendation for self-hosted |
-| INF-08 | SYS12 | The self-hosted entry proxy runs the official `nginx-unprivileged` image unchanged (configuration mounted, so a release reloads it instead of recreating it), and that image carries OS-package CVEs | Low | A03 Software Supply Chain Failures | Fixed on Azure (rebuilt with `apk upgrade` every release, 0 fixable); recommendation for self-hosted |
 | INF-07 | all | Host names and addresses of the institution's internal network (servers, CI runner, off-site backup host), the storage account and the registry organisation were in scripts and documents | Info | A02 Security Misconfiguration | Removed from the portfolio |
+| INF-08 | SYS12 | The self-hosted entry proxy runs the official `nginx-unprivileged` image unchanged (configuration mounted, so a release reloads it instead of recreating it), and that image carries OS-package CVEs | Low | A03 Software Supply Chain Failures | Fixed on Azure (rebuilt with `apk upgrade` every release, 0 fixable); recommendation for self-hosted |
 
 ### INF-01 - Allowlist accepted "everyone" (Medium)
 

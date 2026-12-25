@@ -79,7 +79,7 @@ The [backend dataset builder](../../../backend/src/application/planningExecution
 
 ### 4.3 Pizza Scheduling
 
-Scheduling follows the same flow with a single immutable planning input snapshot captured by the backend ([ADR-0025](../adr/0025-preparation-planning-contract.md)). The request, the snapshot and the result follow the shared contract `laprizza.preparation-planning/v1` in [docs/contracts](../../contracts/). Every algorithm uses the same scheduling model: it proposes a pizza sequence, the decoder turns it into a feasible schedule, and the objective ranks schedules by total table waiting time and then by total readiness gap. The model and its restrictions are described in the [AI07 documentation](../../user-stories/AI/AI07/README.md).
+Scheduling follows the same flow with a single immutable planning input snapshot captured by the backend ([ADR-0025](../adr/0025-preparation-planning-contract.md)). The request, the snapshot and the result follow the shared contract `laprizza.preparation-planning/v1` in [docs/contracts](../../contracts/). Every algorithm uses the same scheduling model: it proposes a pizza sequence, the decoder turns it into a feasible schedule, and the objective ranks schedules by total table waiting time and then by total readiness gap. The model and its restrictions are described in the AI07 documentation.
 
 Scheduling never changes orders, executions or stock. The result is returned to the backend as a proposed schedule; saving and activating it is a backend responsibility (BCK14).
 
@@ -87,18 +87,18 @@ Scheduling never changes orders, executions or stock. The result is returned to 
 
 In Compose, the SWI-Prolog port stays inside the service network. In addition, the calculation and scheduling handlers require the back end's own service identity, `PLANNING_SERVICE_TOKEN` (`http/service_auth.pl`, AA08, [ADR-0033](../adr/0033-operational-permissions-and-service-identities.md)); `/health` stays public. The Backend API enforces user authorization, and the outgoing Prolog dataset requests use the AI06 service token (`BACKEND_SERVICE_TOKEN`), a different secret. Source data and authorized stock changes remain the backend's responsibility.
 
-The interface documentation covers the calculation and dataset endpoints. The API decision records JSON as the representation in use and describes when content negotiation could be considered. [AI05 contract](../../user-stories/AI/AI05/README.md) · [OpenAPI](../../../backend/openapi.yaml) · [API communication ADR](../adr/0004-api-communication.md)
+The interface documentation covers the calculation and dataset endpoints. The API decision records JSON as the representation in use and describes when content negotiation could be considered. AI05 contract · [OpenAPI](../../../backend/openapi.yaml) · [API communication ADR](../adr/0004-api-communication.md)
 
 ### 4.5 Verification
 
 The use-case tests substitute the snapshot reader and call the Prolog application directly. The integration tests exercise authenticated data retrieval and inconsistent datasets. Separate test suites exercise BOM and requirements-planning rules in isolation. [Use-case tests](../../../planning-service/test/planning_use_cases_test.pl) · [AI06 integration tests](../../../planning-service/test/pull_errors_http_test.pl) · [BOM tests](../../../planning-service/test/hierarchical_bom_test.pl) · [Requirements-planning tests](../../../planning-service/test/hierarchical_integrated_planning_test.pl)
 
-Calculation examples and evidence are available in the project report. [AI04 report](../../user-stories/AI/AI04/report.md)
+Calculation examples and evidence are available in the project report. AI04 report
 
 ## 5. Related Documentation
 
 - [Container View](03-container.md)
 - [Backend Planning and Optimization Component View](backend-planning-optimization-view.md)
 - [Planning Management Domain Model](../../domain/planning-management.md)
-- [Forecast Execution Sequence](../../user-stories/WEB/WEB07/diagrams/puml/sequence-diagram-execution.puml)
+- Forecast Execution Sequence
 - [Context Map](../../domain/context-map.md)

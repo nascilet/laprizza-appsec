@@ -186,7 +186,7 @@ The Order Service coordinates the corresponding requests and communicates with t
 
 Order-related business rules, consistency constraints, and persistence responsibilities remain within the backend.
 
-The frontend focuses on presenting order information and supporting customer interactions. Guests and customers order without staff confirmation: the submission confirms the order (BCK12). The draft is kept in the browser session, survives a rejected submission and holds no personal data; each version of the draft has one idempotency key, so retrying never creates a second order. A guest's order token is kept for the browser session only ([ADR-0028](../adr/0028-order-access-for-guests-and-customers.md)). Details: [WEB08](../../user-stories/WEB/WEB08/README.md).
+The frontend focuses on presenting order information and supporting customer interactions. Guests and customers order without staff confirmation: the submission confirms the order (BCK12). The draft is kept in the browser session, survives a rejected submission and holds no personal data; each version of the draft has one idempotency key, so retrying never creates a second order. A guest's order token is kept for the browser session only ([ADR-0028](../adr/0028-order-access-for-guests-and-customers.md)). Details: WEB08.
 
 The underlying order concepts, including orders, order items, and customized pizza configurations, are defined in the Domain Model.
 

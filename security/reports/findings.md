@@ -12,7 +12,7 @@ as it was; every fix is a later commit, so `git diff <baseline>..` shows all of 
 
 | ID | Finding | Severity | OWASP 2025 | CWE | Found by | Status |
 |----|---------|----------|------------|-----|----------|--------|
-| SEC-08 | Vulnerable dependencies: 19 advisories, 4 critical (mongoose, MongoDB driver, sharp/libvips, vite) | Critical | A03 Software Supply Chain Failures | CWE-1395 | npm audit, Trivy | Fixed (2 moderate accepted, RA-01) |
+| SEC-08 | Vulnerable dependencies: 19 advisories, 6 critical (mongoose, MongoDB driver, sharp/libvips, vite) | Critical | A03 Software Supply Chain Failures | CWE-1395 | npm audit, Trivy | Fixed (2 moderate accepted, RA-01) |
 | SEC-09 | Container images with known CVEs: nginx 1.27 on end-of-life Alpine 3.21, npm shipped in the runtime image | Critical | A03 Software Supply Chain Failures | CWE-1104 | Trivy image | Fixed (residual: RA-03; self-hosted proxy image: INF-08) |
 | SEC-07 | Insecure default environment: deployments following the example run with `NODE_ENV=development`, so the session cookie has no `Secure` flag | High | A02 Security Misconfiguration | CWE-614 | Code review | Fixed |
 | SEC-01 | No security headers (CSP, framing, sniffing, referrer); server version and framework disclosed | Medium | A02 Security Misconfiguration | CWE-693, CWE-200 | Code review, ZAP | Fixed |

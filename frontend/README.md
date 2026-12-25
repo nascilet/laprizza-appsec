@@ -130,4 +130,4 @@ The production output directory is defined in `angular.json`.
 - [ADR-0011: Component-Based Frontend Architecture](../docs/architecture/adr/0011-frontend-component-architecture.md)
 - [ADR-0012: Three.js Integration](../docs/architecture/adr/0012-threejs-integration.md)
 - Frontend component views in [`docs/architecture/views/`](../docs/architecture/views/)
-- User stories: [VIS01](../docs/user-stories/VIS/VIS01/README.md), [WEB06](../docs/user-stories/WEB/WEB06/README.md)
+- User stories: VIS01, WEB06

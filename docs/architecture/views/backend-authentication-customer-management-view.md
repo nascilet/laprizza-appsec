@@ -145,7 +145,7 @@ The Google OpenID Connect flow is entirely backend-mediated; there is no fronten
 - [Frontend Security Component View](frontend-security-view.md)
 - [Frontend User Administration Component View](frontend-user-administration-view.md)
 - [Customer Profile Domain Model](../../domain/core-domain-model.md#31-customer-address-and-marketing-consent)
-- [Account Activation Class Diagram](../../user-stories/AA/AA06/svg/account-activation-class-diagram.svg)
+- Account Activation Class Diagram
 - [ADR-0001: Layered Monolithic Backend](../adr/0001-layered-monolithic-backend.md)
 - [ADR-0005: JWT Authentication and RBAC](../adr/0005-jwt-authentication-rbac.md)
 - [ADR-0006: Centralized Error Handling](../adr/0006-centralized-error-handling.md)

@@ -84,7 +84,7 @@ Interface segregation limits the layout source to the two read operations (activ
 - One `SimulationClock` per viewer session. The visual state is a pure function of the validated schedule and the simulated instant; there are no timers per pizza. Speed changes re-anchor the clock at the current instant.
 - A missing plan gives the *unavailable* state and an invalid, stale or undrawable plan the *blocked* state, with its issues. Neither starts the local simulation, which runs only when the user chooses it and is always labelled.
 - The viewer is read only: it never rewrites the plan or reports execution events (operational mode is BCK16–BCK18 / WEB10).
-- See [VIS08](../../user-stories/VIS/VIS08/README.md) and the addendum to [ADR-0012](../adr/0012-threejs-integration.md).
+- See VIS08 and the addendum to [ADR-0012](../adr/0012-threejs-integration.md).
 
 ### 4.4 Active Plan, Pending Pizzas and Session Recovery (WEB10)
 
@@ -92,7 +92,7 @@ Interface segregation limits the layout source to the two read operations (activ
 - A new read only starts after the previous one finishes.
 - Without a successful read the panel says the pizzas are unavailable; after 15 seconds without a successful read they are hidden and the panel shows the time of the last update.
 - With no Active plan the viewer shows the active kitchen. When every Active plan was calculated with the active kitchen code and revision, the viewer loads that revision and shows it. When a plan was calculated with another code or revision, or that revision no longer exists, the scene is not created and the viewer asks for a new plan; resources are never remapped to another layout (BCK14 AC5, ADR-0027).
-- Closing the page stops the feed and disposes of the scene, including the picking listeners, so returning starts a single feed and a single animation loop. [WEB10](../../user-stories/WEB/WEB10/README.md)
+- Closing the page stops the feed and disposes of the scene, including the picking listeners, so returning starts a single feed and a single animation loop. WEB10
 
 ### 4.5 Spatial Rules and Asset Resolution
 
@@ -108,15 +108,15 @@ The scene reads furniture and utensil transforms from `environment.decor` and as
 - The viewer tests substitute the renderer and cover lifecycle, missing configuration, API errors, startup errors, and asynchronous asset failure with retry. [Kitchen Viewer test](../../../frontend/src/app/features/kitchen/pages/kitchen-viewer/kitchen-viewer.spec.ts)
 - The plan compatibility and viewer tests check that a plan with the active revision is shown with that revision, that a plan with another revision or a missing revision is blocked without creating the scene, and that a failure reading the plans offers retry. [Plan compatibility test](../../../frontend/src/app/features/kitchen/domain/plan-compatibility.spec.ts)
 - The pending pizza tests check deduplication, reconnection, the stale and unavailable states, and that no timer remains after leaving the page. [Pending pizza feed test](../../../frontend/src/app/features/kitchen/application/pending-pizza-feed.spec.ts)
-- The playback tests cover the clock, plan validation, the state at an instant, the belt and arms, loading the plan and the local simulation without a renderer; the animator tests use a substitute assembly line. [VIS08 tests](../../user-stories/VIS/VIS08/README.md#6-testing)
-- The demonstrations exercise opening the mounted viewer and switching the active layout. [Viewer demonstration](../../user-stories/VIS/VIS01/README.md) · [Kitchen configuration scenario](../../user-stories/WEB/WEB06/README.md)
+- The playback tests cover the clock, plan validation, the state at an instant, the belt and arms, loading the plan and the local simulation without a renderer; the animator tests use a substitute assembly line. VIS08 tests
+- The demonstrations exercise opening the mounted viewer and switching the active layout. Viewer demonstration · Kitchen configuration scenario
 
 ## 5. Related Documentation
 
 - [Container View](03-container.md)
 - [Frontend Restaurant Operations Component View](frontend-restaurant-operations-view.md)
 - [Kitchen Configuration Domain Model](../../domain/kitchen-configuration.md)
-- [Active Configuration Sequence](../../user-stories/WEB/WEB06/diagrams/sequence-diagram-getActive.puml)
+- Active Configuration Sequence
 - [ADR-0011 — Frontend Component Architecture](../adr/0011-frontend-component-architecture.md)
 - [ADR-0012 — Three.js Integration](../adr/0012-threejs-integration.md)
 - [ADR-0027 — Versioned Planning Reference Data](../adr/0027-versioned-planning-reference-data.md)

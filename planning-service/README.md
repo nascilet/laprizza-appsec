@@ -36,7 +36,7 @@ docker build -t laprizza-planning planning-service
 docker run --rm -p 127.0.0.1:8000:8000 -e BACKEND_BASE_URL=http://host.docker.internal:3000 -e PLANNING_SERVICE_TOKEN=... laprizza-planning
 ```
 
-Endpoints (contract: [AI05](../docs/user-stories/AI/AI05/README.md)):
+Endpoints (contract: AI05):
 
 | Endpoint | Status |
 |---|---|
@@ -58,7 +58,7 @@ Configuration (environment variables, or a `planning-service/.env` file for loca
 
 ### Demonstration scenarios
 
-AI01 (details and expected results: [AI01 README](../docs/user-stories/AI/AI01/README.md)): the scenario is either a demonstration scenario or a BOM calculation stored by the back end for orders on the actual catalogue (`POST /api/bom-calculations`, where `scenarioId` is the calculation id). Prolog reads the orders, the BOM and stock from the back-end snapshot, uses aggregate stock first, expands only the missing part of internally produced aggregates and replenishes purchased aggregates directly. Invalid data is explained in `problems` (`src/rules/bom_diagnostics.pl`: `UNKNOWN_ITEM`, `INCOMPLETE_RECIPE`, `CYCLIC_RECIPE`, `INVALID_QUANTITY`, ...). An unknown scenario or order returns 404; invalid or inconsistent BOM data returns 422.
+AI01 (details and expected results: AI01 README): the scenario is either a demonstration scenario or a BOM calculation stored by the back end for orders on the actual catalogue (`POST /api/bom-calculations`, where `scenarioId` is the calculation id). Prolog reads the orders, the BOM and stock from the back-end snapshot, uses aggregate stock first, expands only the missing part of internally produced aggregates and replenishes purchased aggregates directly. Invalid data is explained in `problems` (`src/rules/bom_diagnostics.pl`: `UNKNOWN_ITEM`, `INCOMPLETE_RECIPE`, `CYCLIC_RECIPE`, `INVALID_QUANTITY`, ...). An unknown scenario or order returns 404; invalid or inconsistent BOM data returns 422.
 
 Enable `PLANNING_DEMO_ENABLED=true` in the back end to use the simulated inputs. For `POST /api/planning/calculations/bom`, use `{"scenarioId":"bom-demo","orderIds":["demo-order-001"]}`. The default scenario `forecast-001` uses the same order: ten medium pizzas, four dough units in stock, and replenishment of 600 flour and 800 cheese stock units. Use `bom-sufficient` for the same order with enough ingredients in stock, `bom-pizzeria` (orders `order-lunch`, sufficient, and `order-dinner`, insufficient) for the full pizzeria, and `bom-invalid-cycle` / `bom-invalid-incomplete` for rejected data.
 
@@ -108,7 +108,7 @@ For architectural details, see:
 
 ## Pizza scheduling (AI07)
 
-The scheduling modules work on a planning input snapshot in the shared contract `laprizza.preparation-planning/v1` ([schema and example](../docs/contracts/), [ADR-0025](../docs/architecture/adr/0025-preparation-planning-contract.md)). They never read MongoDB or change orders, executions or stock. The model, its restrictions and the demonstration scenarios are described in the [AI07 documentation](../docs/user-stories/AI/AI07/README.md).
+The scheduling modules work on a planning input snapshot in the shared contract `laprizza.preparation-planning/v1` ([schema and example](../docs/contracts/), [ADR-0025](../docs/architecture/adr/0025-preparation-planning-contract.md)). They never read MongoDB or change orders, executions or stock. The model, its restrictions and the demonstration scenarios are described in the AI07 documentation.
 
 | Module | Predicates | Role |
 |---|---|---|

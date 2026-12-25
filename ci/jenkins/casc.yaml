@@ -1,0 +1,32 @@
+# Jenkins configuration as code: one admin account (password from the environment), the
+# built-in node as the "docker" agent, and the security pipeline job reading the Jenkinsfile
+# from the repository mounted at /repo.
+jenkins:
+  systemMessage: "LaPrizza AppSec - local Jenkins for the security pipeline (ci/jenkins)"
+  numExecutors: 2
+  labelString: "docker"
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy: loggedInUsersCanDoAnything
+  crumbIssuer: standard
+jobs:
+  - script: >
+      pipelineJob('laprizza-security') {
+        description('Security pipeline of LaPrizza AppSec (Jenkinsfile)')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('file:///repo') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }

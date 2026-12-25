@@ -150,7 +150,7 @@ security/dast/stack.sh down
 | [Threat model](docs/security/threat-model.md) | Assets, data flow and trust boundaries, STRIDE per element with existing and added controls |
 | [Findings register](security/reports/findings.md) | Each finding: evidence, impact, fix, verification |
 | [Pentest methodology](docs/security/pentest-methodology.md) / [results](security/reports/pentest-results.md) / [on Azure](security/reports/pentest-results-azure.md) | OWASP WSTG-based cases and the evidence of the last runs, local and in production |
-| [Infrastructure review](docs/security/infrastructure-review.md) | The self-hosted SYS stories: findings INF-01..07 and what is well implemented |
+| [Infrastructure review](docs/security/infrastructure-review.md) | The self-hosted SYS stories: findings INF-01..08 and what is well implemented |
 | [Azure deployment](infra/azure/README.md) | Architecture, self-hosted to Azure control mapping, security decisions and trade-offs |
 | [Risk acceptance](security/reports/risk-acceptance.md) | What is not fixed, why, compensating controls and review dates |
 | [Security policy](SECURITY.md) | How to report a vulnerability |

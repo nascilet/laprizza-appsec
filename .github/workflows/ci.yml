@@ -335,7 +335,7 @@ jobs:
 
       - name: Scan the repository history with gitleaks (SYS11, risk S4)
         # Container image instead of the gitleaks GitHub Action, which needs a licence
-        # key in organization repositories. Allowed: .gitleaks.toml; accepted findings: .gitleaksignore.
+        # key in organization repositories. Reviewed false positives are allowed in .gitleaks.toml.
         run: >-
           docker run --rm
           --user "$(id -u):$(id -g)"
