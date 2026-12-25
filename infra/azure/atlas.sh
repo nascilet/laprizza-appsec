@@ -23,8 +23,11 @@ REGION=${ATLAS_REGION:-EUROPE_WEST}   # Azure West Europe (Netherlands); the nea
 DB=laprizza
 
 project_id() {
-  atlas projects list -o json | jq -r --arg n "$PROJECT" '.results[]? | select(.name == $n) | .id' | head -1
+  atlas projects list --limit 500 -o json | jq -r --arg n "$PROJECT" '.results[]? | select(.name == $n) | .id' | head -1
 }
+# Every call names the project: without it the CLI would fall back to the profile's default
+# project, which may hold other databases
+require_project() { [[ "$PROJECT_ID" =~ ^[0-9a-f]{24}$ ]] || { echo "Atlas project $PROJECT not found" >&2; exit 1; }; }
 
 vault() { az keyvault list -g "$RESOURCE_GROUP" --query '[0].name' -o tsv; }
 
@@ -51,9 +54,11 @@ case "${1:-}" in
 
     PROJECT_ID=$(project_id)
     if [[ -z "$PROJECT_ID" ]]; then
-      atlas projects create "$PROJECT" -o none >/dev/null
+      org=$(atlas orgs list -o json | jq -r '.results[0].id')
+      atlas projects create "$PROJECT" --orgId "$org" --tag application=laprizza -o json >/dev/null
       PROJECT_ID=$(project_id)
     fi
+    require_project
     echo "project $PROJECT ($PROJECT_ID)"
 
     if ! atlas clusters describe "$CLUSTER" --projectId "$PROJECT_ID" -o json >/dev/null 2>&1; then
@@ -72,13 +77,19 @@ case "${1:-}" in
     shift
     (( $# > 0 )) || { echo "usage: $0 allow <ip>..." >&2; exit 2; }
     PROJECT_ID=$(project_id)
-    # Replace the list: remove what is not wanted any more, add what is missing
-    current=$(atlas accessLists list --projectId "$PROJECT_ID" -o json | jq -r '.results[]?.ipAddress // empty')
-    for ip in $current; do
-      grep -qx "$ip" <<<"$(printf '%s\n' "$@")" || atlas accessLists delete "$ip" --projectId "$PROJECT_ID" --force >/dev/null
+    require_project
+    wanted=$(printf '%s\n' "$@" | sort -u)
+    current=$(atlas accessLists list --projectId "$PROJECT_ID" --limit 500 -o json | jq -r '.results[]?.ipAddress // empty' | sort -u)
+    if [[ "$wanted" == "$current" ]]; then echo "access list: unchanged ($# addresses)"; exit 0; fi
+    # Remove what is not wanted any more, add what is missing
+    for ip in $(comm -13 <(echo "$wanted") <(echo "$current")); do
+      atlas accessLists delete "$ip" --projectId "$PROJECT_ID" --force >/dev/null
     done
-    printf '%s\n' "$@" | jq -R '{ipAddress: ., comment: "Container Apps egress"}' | jq -s . \
-      | atlas api projectIpAccessList createAccessListEntry --groupId "$PROJECT_ID" --file - >/dev/null
+    missing=$(comm -23 <(echo "$wanted") <(echo "$current"))
+    if [[ -n "$missing" ]]; then
+      jq -R '{ipAddress: ., comment: "Container Apps egress"}' <<<"$missing" | jq -s . \
+        | atlas api projectIpAccessList createAccessListEntry --groupId "$PROJECT_ID" --file - >/dev/null
+    fi
     echo "access list: $# addresses"
     ;;
   *)

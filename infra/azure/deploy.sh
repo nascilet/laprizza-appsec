@@ -171,23 +171,27 @@ REGISTRY=$(az acr list -g "$RESOURCE_GROUP" --query '[0].loginServer' -o tsv)
 log "images ($TAG)"
 build_and_push "$REGISTRY"
 
+# The database access list and the backups storage admit only the environment's egress
+# addresses. They are known once the apps exist: the access list is set before the new
+# revisions start whenever they are, and both are corrected if the apps' deployment changed them
+allow_database() {  # allow_database <ips-json>; atlas.sh changes only what differs
+  local ips
+  mapfile -t ips < <(jq -r '.[]' <<<"$1")
+  (( ${#ips[@]} > 0 )) && "$HERE/atlas.sh" allow "${ips[@]}"
+}
 EGRESS=$(egress_ips)
+allow_database "$EGRESS"
+
 log "phase 2: applications and backup job"
 deploy laprizza-apps "$(write_parameters true "$(cat "$WORK/images.json")" "$EGRESS")"
 
-# The database access list and the backups storage admit only the environment's egress
-# addresses, known once the apps exist; both are updated only when the set changes
 NEW_EGRESS=$(egress_ips)
 if [[ "$EGRESS" != "$NEW_EGRESS" ]]; then
-  log "phase 3: storage network rules for $(jq length <<<"$NEW_EGRESS") egress addresses"
+  log "phase 3: network rules for $(jq length <<<"$NEW_EGRESS") egress addresses"
   deploy laprizza-network "$(write_parameters true "$(cat "$WORK/images.json")" "$NEW_EGRESS")"
-fi
-if [[ "$(jq -c . <<<"$NEW_EGRESS")" != "$(az keyvault secret show --vault-name "$VAULT" -n atlas-access-list --query value -o tsv 2>/dev/null)" ]]; then
-  log "database access list"
-  mapfile -t ips < <(jq -r '.[]' <<<"$NEW_EGRESS")
-  "$HERE/atlas.sh" allow "${ips[@]}"
-  # Kept to know when the list must change (addresses are not secret, but they live with the rest)
-  jq -c . <<<"$NEW_EGRESS" | az keyvault secret set --vault-name "$VAULT" -n atlas-access-list --file /dev/stdin -o none
+  allow_database "$NEW_EGRESS"
+  az containerapp revision restart -g "$RESOURCE_GROUP" -n laprizza-backend \
+    --revision "$(az containerapp show -g "$RESOURCE_GROUP" -n laprizza-backend --query properties.latestRevisionName -o tsv)" -o none
 fi
 
 URL=$(output publicUrl)

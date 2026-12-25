@@ -19,11 +19,11 @@ az group delete -n "$RESOURCE_GROUP" --yes --no-wait
 echo "Deletion of $RESOURCE_GROUP started (az group show -n $RESOURCE_GROUP to follow it)."
 
 if command -v atlas >/dev/null && atlas auth whoami >/dev/null 2>&1; then
-  project=$(atlas projects list -o json | jq -r --arg n "$ATLAS_PROJECT" '.results[]? | select(.name == $n) | .id' | head -1)
-  if [[ -n "$project" ]]; then
+  project=$(atlas projects list --limit 500 -o json | jq -r --arg n "$ATLAS_PROJECT" '.results[]? | select(.name == $n) | .id' | head -1)
+  if [[ "$project" =~ ^[0-9a-f]{24}$ ]]; then   # never the CLI's default project
     atlas clusters delete "$ATLAS_CLUSTER" --projectId "$project" --force >/dev/null 2>&1 || true
     # A project can only be deleted once it has no clusters
-    while atlas clusters describe "$ATLAS_CLUSTER" --projectId "$project" -o none >/dev/null 2>&1; do sleep 10; done
+    while atlas clusters describe "$ATLAS_CLUSTER" --projectId "$project" -o json >/dev/null 2>&1; do sleep 10; done
     atlas projects delete "$project" --force >/dev/null
     echo "Atlas project $ATLAS_PROJECT deleted."
   fi
