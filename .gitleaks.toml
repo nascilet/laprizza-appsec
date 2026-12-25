@@ -17,6 +17,11 @@ paths = [
 # The placeholder used for every BOOTSTRAP_*_PASSWORD in infra/.env.example and
 # backend/.env.example. Only this exact value is allowed: any other password written in
 # an example file is still reported.
+# The ids of the Azure built-in roles Key Vault Secrets User and Key Vault Secrets Officer
+# (infra/azure/main.bicep): the same public GUIDs in every tenant, named "secret" only for
+# what the role grants.
 regexes = [
   '''^replace-with-at-least-12-characters$''',
+  '''^4633458b-17de-408a-b874-0445c86b69e6$''',
+  '''^b86a8fe4-44ce-4948-aee5-eccb2c155cd7$''',
 ]

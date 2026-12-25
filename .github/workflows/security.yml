@@ -253,7 +253,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Scan Dockerfiles, Compose and workflows
+      # Trivy reads ARM templates, not Bicep: the Azure template is compiled first and scanned
+      # at the path .trivyignore.yaml scopes its entries to.
+      - name: Compile the Azure Bicep template
+        run: az bicep build --file infra/azure/main.bicep --outfile infra/azure/build/main.json
+
+      - name: Scan Dockerfiles, Compose, workflows and the Azure template
         run: |
           mkdir -p "$REPORTS"
           run_trivy() {
@@ -266,7 +271,8 @@ jobs:
 
       - name: Lint the Dockerfiles with hadolint
         run: |
-          for file in backend/Dockerfile frontend/Dockerfile planning-service/Dockerfile; do
+          for file in backend/Dockerfile frontend/Dockerfile planning-service/Dockerfile \
+              infra/azure/proxy/Dockerfile infra/azure/backup/Dockerfile; do
             echo "::group::$file"
             docker run --rm -i -v "$PWD/.hadolint.yaml":/.config/hadolint.yaml:ro \
               hadolint/hadolint:v2.17.0 < "$file"
@@ -297,14 +303,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [backend, frontend, planning-service]
+        include:
+          - { component: backend, context: backend, dockerfile: backend/Dockerfile }
+          - { component: frontend, context: frontend, dockerfile: frontend/Dockerfile }
+          - { component: planning-service, context: planning-service, dockerfile: planning-service/Dockerfile }
+          - { component: azure-proxy, context: infra, dockerfile: infra/azure/proxy/Dockerfile }
+          - { component: azure-backup, context: infra, dockerfile: infra/azure/backup/Dockerfile }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Build the image
-        run: docker build --tag "laprizza-${{ matrix.component }}:scan" "${{ matrix.component }}"
+        env:
+          COMPONENT: ${{ matrix.component }}
+          CONTEXT: ${{ matrix.context }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+        run: docker build --file "$DOCKERFILE" --tag "laprizza-$COMPONENT:scan" "$CONTEXT"
 
       - name: Scan OS packages and libraries
         run: |

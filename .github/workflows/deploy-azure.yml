@@ -1,0 +1,126 @@
+# Continuous deployment to Azure Container Apps (infra/azure).
+#
+# Runs after the CI workflow succeeds on main, or by hand. It signs in to Azure with GitHub's
+# OpenID Connect token (no client secret is stored anywhere), builds the five images, refuses to
+# deploy any image with a fixable HIGH/CRITICAL vulnerability or that fails the smoke test of
+# infra/azure/smoke-local.sh, rolls them out pinned by digest,
+# checks the public URL and runs a DAST baseline against the deployed site.
+#
+# One-time setup: infra/azure/deploy.sh with GITHUB_REPOSITORY=<owner>/<repo> creates the
+# identity and its federated credential; then add a GitHub environment named "azure" (with
+# required reviewers) and the repository variables AZURE_CLIENT_ID, AZURE_TENANT_ID,
+# AZURE_SUBSCRIPTION_ID, AZURE_RESOURCE_GROUP and AZURE_REGISTRY (none of them is a secret).
+name: Deploy - Azure
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, scan and roll out
+    # Skipped until the one-time setup above is done (the variables do not exist yet)
+    if: >-
+      ${{ vars.AZURE_CLIENT_ID != '' &&
+          (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: azure
+      url: ${{ steps.rollout.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write # OIDC token for azure/login
+    env:
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      REGISTRY: ${{ vars.AZURE_REGISTRY }}
+      TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Sign in to Azure (OIDC, no secret)
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build images
+        run: |
+          set -euo pipefail
+          build() { docker build --pull -q -f "$2" -t "$REGISTRY/laprizza-$1:$TAG" "$3" >/dev/null; echo "built $1"; }
+          build backend  backend/Dockerfile          backend
+          build frontend frontend/Dockerfile         frontend
+          build planning planning-service/Dockerfile planning-service
+          build proxy    infra/azure/proxy/Dockerfile  infra
+          build backup   infra/azure/backup/Dockerfile infra
+
+      - name: Image gate (Trivy, fixable HIGH/CRITICAL)
+        run: |
+          set -euo pipefail
+          for name in backend frontend planning proxy backup; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src:ro" \
+              aquasec/trivy:0.77.0 image --quiet --scanners vuln --ignore-unfixed \
+              --severity HIGH,CRITICAL --ignorefile /src/.trivyignore.yaml --exit-code 1 \
+              "$REGISTRY/laprizza-$name:$TAG"
+          done
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      # The images run here as Container Apps runs them (main.bicep's environment, internal names
+      # on port 80, the ingress headers, MongoDB with the Atlas users) before any is pushed
+      - name: Smoke test of these images, configured as on Azure
+        run: IMAGE_FORMAT="$REGISTRY/laprizza-%s:$TAG" infra/azure/smoke-local.sh
+
+      - name: Push and roll out by digest
+        id: rollout
+        run: |
+          set -euo pipefail
+          az acr login -n "${REGISTRY%%.*}"
+          digest() { docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY/laprizza-$1:$TAG" | grep "^$REGISTRY/laprizza-$1@" | head -1; }
+          for name in backend frontend planning proxy backup; do docker push -q "$REGISTRY/laprizza-$name:$TAG"; done
+          # Back end and planning first, then the SPA, then the entry proxy
+          az containerapp update -g "$RESOURCE_GROUP" -n laprizza-backend  --image "$(digest backend)"  -o none
+          az containerapp update -g "$RESOURCE_GROUP" -n laprizza-planning --image "$(digest planning)" -o none
+          az containerapp update -g "$RESOURCE_GROUP" -n laprizza-frontend --image "$(digest frontend)" -o none
+          az containerapp update -g "$RESOURCE_GROUP" -n laprizza          --image "$(digest proxy)"    -o none
+          az containerapp job update -g "$RESOURCE_GROUP" -n laprizza-backup --image "$(digest backup)" -o none
+          echo "url=https://$(az containerapp show -g "$RESOURCE_GROUP" -n laprizza --query properties.configuration.ingress.fqdn -o tsv)" >> "$GITHUB_OUTPUT"
+
+      - name: Health check
+        env:
+          URL: ${{ steps.rollout.outputs.url }}
+        run: |
+          # An idle deployment (scaled to zero) needs about a minute to wake up
+          for _ in $(seq 1 20); do
+            curl -fsS --max-time 150 "$URL/api/health" | grep -q '"status":"OK"' && { echo "up: $URL"; exit 0; }
+            sleep 10
+          done
+          echo "::error::$URL did not become healthy"; exit 1
+
+      - name: DAST baseline of the deployed site (OWASP ZAP)
+        env:
+          ZAP_TARGET: ${{ steps.rollout.outputs.url }}
+        run: security/dast/zap-baseline.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-azure
+          path: security/reports/zap/
+          if-no-files-found: ignore

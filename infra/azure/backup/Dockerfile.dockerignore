@@ -1,0 +1,3 @@
+# Build context of the Azure backup image: only the backup script
+*
+!azure/backup/laprizza-azure-backup.sh

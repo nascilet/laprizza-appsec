@@ -1,0 +1,4 @@
+# Build context of the Azure proxy image: only its two configuration files
+*
+!azure/proxy/proxy.conf
+!proxy/nginx/spa-security-headers.conf

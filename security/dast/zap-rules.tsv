@@ -9,7 +9,7 @@
 10037	FAIL	Server leaks information via X-Powered-By
 10063	WARN	Permissions Policy header not set
 90004	FAIL	Cross-Origin-Embedder-Policy header missing (SPA sets require-corp)
-10055	INFO	CSP style-src 'unsafe-inline': accepted, RA-03 (Angular injects component styles at run time)
+10055	INFO	CSP style-src 'unsafe-inline': accepted, RA-02 (Angular injects component styles at run time)
 10049	INFO	Storable and cacheable content: public static files of the SPA, by design
 10109	IGNORE	Modern Web Application: informational, tells ZAP the target is a SPA
 40045	IGNORE	Spring4Shell: Java/Spring only; the back end is Node.js (no class loader to reach)

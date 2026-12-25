@@ -8,9 +8,10 @@ on:
   pull_request:
     branches: [main]
 
-  # Only release pushes publish Docker images and trigger CD.
+  # main is validated again after each merge, and a successful run there deploys to Azure
+  # (deploy-azure.yml). Only release pushes publish the images of the self-hosted deployment.
   push:
-    branches: [release]
+    branches: [main, release]
 
   # Allow controlled manual validation.
   workflow_dispatch:

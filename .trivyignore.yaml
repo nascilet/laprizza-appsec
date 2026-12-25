@@ -5,8 +5,62 @@ misconfigurations:
   - id: DS-0002
     paths: ["infra/Dockerfile"]
     statement: >-
-      RA-02 - FROM scratch file bundle that is never run (deploy.sh only extracts its
-      files): there is no process, so no user to drop privileges to.
+      False positive - FROM scratch file bundle of the self-hosted deployment, never run
+      (deploy.sh only extracts its files): there is no process, so no user to drop.
   - id: DS-0026
     paths: ["infra/Dockerfile"]
-    statement: RA-02 - never run, so there is nothing to health-check.
+    statement: False positive - never run, so there is nothing to health-check.
+  - id: AZU-0013
+    paths: ["infra/azure/build/main.json"]
+    statement: >-
+      RA-06 - Container Apps (no virtual network) read their Key Vault references over the
+      public endpoint. Access is by Entra ID role only (no access policies, no keys), per
+      identity and per secret for the backup job; soft delete and purge protection are on.
+  - id: AZU-0012
+    paths: ["infra/azure/build/main.json"]
+    statement: >-
+      RA-07 - the Azure Files account of the shared documents: Container Apps mounts it from
+      its platform infrastructure, which a storage firewall blocks. The backups account keeps
+      its firewall (deny by default, environment egress only).
+  - id: AZU-0056
+    paths: ["infra/azure/build/main.json"]
+    statement: >-
+      False positive - blob soft delete (7 days) is set on the blobServices/default child
+      resource of the backups account; the ARM scanner does not link the child to the account.
+vulnerabilities:
+  - id: CVE-2026-78661
+    paths: ["usr/bin/mongodump"]
+    expired_at: 2027-03-31
+    statement: >-
+      RA-05 - Go runtime of mongodump 100.20.1, the latest MongoDB Database Tools release
+      (no build with the fixed Go yet). The backup job only connects to its own database.
+  - id: CVE-2026-97044
+    paths: ["usr/bin/mongodump"]
+    expired_at: 2027-03-31
+    statement: >-
+      RA-05 - Go runtime of mongodump 100.20.1, the latest MongoDB Database Tools release
+      (no build with the fixed Go yet). The backup job only connects to its own database.
+  - id: CVE-2026-97048
+    paths: ["usr/bin/mongodump"]
+    expired_at: 2027-03-31
+    statement: >-
+      RA-05 - Go runtime of mongodump 100.20.1, the latest MongoDB Database Tools release
+      (no build with the fixed Go yet). The backup job only connects to its own database.
+  - id: CVE-2026-97049
+    paths: ["usr/bin/mongodump"]
+    expired_at: 2027-03-31
+    statement: >-
+      RA-05 - Go runtime of mongodump 100.20.1, the latest MongoDB Database Tools release
+      (no build with the fixed Go yet). The backup job only connects to its own database.
+  - id: CVE-2026-97050
+    paths: ["usr/bin/mongodump"]
+    expired_at: 2027-03-31
+    statement: >-
+      RA-05 - Go runtime of mongodump 100.20.1, the latest MongoDB Database Tools release
+      (no build with the fixed Go yet). The backup job only connects to its own database.
+  - id: CVE-2026-97053
+    paths: ["usr/bin/mongodump"]
+    expired_at: 2027-03-31
+    statement: >-
+      RA-05 - Go runtime of mongodump 100.20.1, the latest MongoDB Database Tools release
+      (no build with the fixed Go yet). The backup job only connects to its own database.

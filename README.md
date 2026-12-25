@@ -8,8 +8,8 @@ team of students as the integrative project of the 5th semester of the Informati
 Engineering degree at ISEP (Porto). This repository takes that application as it was
 and puts it through what an application security team would do: threat modelling,
 secure code review, SAST, SCA, container and IaC scanning, DAST, a manual penetration
-test, remediation, and a pipeline that keeps it secure, with every finding tracked in
-DefectDojo.
+test, remediation, a review of the self-hosted infrastructure, a hardened deployment to
+Azure, and a pipeline that keeps it secure, with every finding tracked in DefectDojo.
 
 > The application code is the team's work (see [Credits](#credits)). The security work
 > in this repository - assessment, fixes, tests, pipeline and documentation - is mine.
@@ -76,12 +76,44 @@ written for [Jenkins](Jenkinsfile) and [GitLab CI](.gitlab-ci.yml).
 | Secrets | gitleaks (history, CI and pre-commit) | `ci.yml`, `.pre-commit-config.yaml` |
 | SAST | Semgrep (OWASP Top 10, Node, Express, Docker, Nginx, Actions), CodeQL (`security-extended`), SonarQube | `security.yml`, `sonar-project.properties` |
 | SCA | npm audit, OWASP Dependency-Check, GitHub dependency review, Dependabot (with cooldown) | `security.yml`, `.github/dependabot.yml` |
-| IaC / config | Trivy misconfiguration, hadolint | `.trivyignore.yaml`, `.hadolint.yaml` |
+| IaC / config | Trivy misconfiguration (Dockerfiles, Compose, workflows, compiled Azure Bicep), hadolint | `.trivyignore.yaml`, `.hadolint.yaml` |
 | Containers | Trivy image scan, Syft CycloneDX SBOM | `security.yml` |
 | DAST | OWASP ZAP baseline (SPA) and authenticated API scan from the OpenAPI contract; CSP smoke test in Chromium | `security/dast/` |
 | Manual testing | 22 scripted pentest cases (Burp-style) | `security/pentest/` |
 | Vulnerability management | DefectDojo | `security/defectdojo/` |
-| Supply chain | Actions pinned by SHA, `npm ci --ignore-scripts`, pinned base images | everywhere |
+| Supply chain | Actions pinned by SHA, `npm ci --ignore-scripts`, pinned base images, deployment by image digest | everywhere |
+| Cloud | Azure Container Apps, Key Vault, managed identities, OIDC deployment, immutable backups | `infra/azure/`, `deploy-azure.yml` |
+
+## Cloud deployment (Azure)
+
+The course deployed to a self-hosted Linux server. [`infra/azure`](infra/azure/README.md)
+runs the same application on **Azure Container Apps**, written entirely as code in Bicep and
+scanned in the pipeline like the rest:
+
+- only the entry proxy is published (HTTPS only, HSTS, optional IP allowlist); the SPA, back
+  end and planning service are internal apps with encrypted traffic between them;
+- every secret is generated once into **Key Vault** and read by **managed identities** - three
+  of them, each limited to its job; none in images, Git, logs or command lines;
+- the database is **MongoDB Atlas** on Azure, with least-privilege users (the application can
+  read and write its database, the backup job only read it) and an access list;
+- images come from a private registry **pinned by digest**, after a Trivy gate;
+- GitHub Actions deploys with **OpenID Connect** - there is no cloud credential to leak;
+- daily encrypted database backups go to Blob Storage that refuses account keys and keeps
+  each copy **immutable** (WORM) for 7 days; a log alert tells the owners when one fails;
+- logs in Log Analytics, a monthly budget with alerts, everything removable with one script.
+
+Each control of the self-hosted stories is mapped to its Azure counterpart, and each trade-off
+of the free tiers is written down (RA-06 and RA-07).
+
+## Infrastructure review
+
+The infrastructure of the course (network allowlist, firewall, key-only SSH with MFA,
+zero-downtime deployment, replicated SPA, encrypted local, off-site and cloud backups, alerts,
+restore tests, SMB share) was reviewed line by line: [infrastructure review](docs/security/infrastructure-review.md).
+Four issues fixed (an allowlist that accepted `0.0.0.0/0`, SSH forwarding, a floating database
+image, weaker key derivation for cloud backups), three fixed on Azure and left as
+recommendations for whoever runs the server, and the institution's internal host names and
+addresses removed.
 
 ## Run it yourself
 
@@ -115,6 +147,8 @@ security/dast/stack.sh down
 | [Threat model](docs/security/threat-model.md) | Assets, data flow and trust boundaries, STRIDE per element with existing and added controls |
 | [Findings register](security/reports/findings.md) | Each finding: evidence, impact, fix, verification |
 | [Pentest methodology](docs/security/pentest-methodology.md) / [results](security/reports/pentest-results.md) | OWASP WSTG-based cases and the evidence of the last run |
+| [Infrastructure review](docs/security/infrastructure-review.md) | The self-hosted SYS stories: findings INF-01..07 and what is well implemented |
+| [Azure deployment](infra/azure/README.md) | Architecture, self-hosted to Azure control mapping, security decisions and trade-offs |
 | [Risk acceptance](security/reports/risk-acceptance.md) | What is not fixed, why, compensating controls and review dates |
 | [Security policy](SECURITY.md) | How to report a vulnerability |
 | [Architecture](docs/architecture/SAD.md) | The application's architecture and 37 ADRs (team documentation) |
@@ -126,7 +160,7 @@ security/dast/stack.sh down
 | `backend/` | Node.js, Express 5, MongoDB (Mongoose), JWT sessions in HttpOnly cookies, Google OpenID Connect |
 | `frontend/` | Angular SPA, three.js 3D kitchen viewer |
 | `planning-service/` | SWI-Prolog production planning service |
-| `infra/` | Docker Compose, Nginx entry proxy with network allowlist, two SPA replicas, zero-downtime deployment, backups |
+| `infra/` | Docker Compose and Nginx entry proxy; `self-hosted/` (allowlist, firewall, SSH, deployment, backups, share) and `azure/` (Bicep, Container Apps) |
 
 ## Credits
 

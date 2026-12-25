@@ -19,8 +19,9 @@ each story were run again after the changes (results at the end).
 | INF-02 | SYS16 | Administrator keys could open TCP, agent, X11 and tunnel forwarding, turning the server into a pivot into the internal network; the deploy key was restricted only by options in its `authorized_keys` line | Low | A02 Security Misconfiguration | Fixed |
 | INF-03 | SYS08/SYS18 | The database image was the floating tag `mongo:7`. The deployment never upgrades an image it already has, so a server stays on whatever patch it pulled first (7.0.43 here, while 7.0.50 was current) | Low | A03 Software Supply Chain Failures | Fixed |
 | INF-04 | SYS13/SYS18 | Cloud backups derived their key with OpenSSL's default 10,000 PBKDF2 iterations; the hourly backups (SYS08) already used 100,000 | Low | A04 Cryptographic Failures | Fixed |
-| INF-05 | SYS08/SYS13 | Backups are encrypted with AES-256-CBC (`openssl enc`), which is not authenticated: a modified archive is noticed only through the gzip CRC and the SHA-256 marker stored next to it | Low | A04 Cryptographic Failures | Accepted (RA-06) |
-| INF-06 | SYS01 | Images are pulled by tag (`<image>:<commit>`), not by digest, and are not signed, so a registry that serves a different image under the same tag is not detected | Low | A08 Software or Data Integrity Failures | Fixed on Azure (digests); accepted self-hosted (RA-07) |
+| INF-05 | SYS08/SYS13 | Backups are encrypted with AES-256-CBC (`openssl enc`), which is not authenticated: a modified archive is noticed only through the gzip CRC and the SHA-256 marker stored next to it | Low | A04 Cryptographic Failures | Recommendation; the Azure job keeps the format: RA-04 |
+| INF-06 | SYS01 | Images are pulled by tag (`<image>:<commit>`), not by digest, and are not signed, so a registry that serves a different image under the same tag is not detected | Low | A08 Software or Data Integrity Failures | Fixed on Azure (digests); recommendation for self-hosted |
+| INF-08 | SYS12 | The self-hosted entry proxy runs the official `nginx-unprivileged` image unchanged (configuration mounted, so a release reloads it instead of recreating it), and that image carries OS-package CVEs | Low | A03 Software Supply Chain Failures | Fixed on Azure (rebuilt with `apk upgrade` every release, 0 fixable); recommendation for self-hosted |
 | INF-07 | all | Host names and addresses of the institution's internal network (servers, CI runner, off-site backup host), the storage account and the registry organisation were in scripts and documents | Info | A02 Security Misconfiguration | Removed from the portfolio |
 
 ### INF-01 - Allowlist accepted "everyone" (Medium)
@@ -51,13 +52,25 @@ same version as the live database. Upgrades now arrive as reviewed Dependabot pu
 **Fix.** `-iter 100000` in the cloud backup, the restore test and its test fixture, as in the
 hourly backup. Copies made before the change are decrypted with `-iter 10000`.
 
-### INF-05 - Unauthenticated backup encryption (Low, accepted)
+### INF-05 - Unauthenticated backup encryption (Low)
 
 CBC without a MAC is malleable. The practical risk is low: an attacker needs write access to
 the backup storage, changes cannot be targeted without the key, the restored dump must still
 pass gzip, `mongorestore` and the SYS18 integrity checks, and blob versioning keeps the
 original. The recommended fix is an authenticated format (`age` or OpenPGP with AEAD), which
-changes the restore procedure of every existing copy, so it is recorded as RA-06.
+changes the restore procedure of every existing copy. The Azure backup job writes the same
+format, so there it is an accepted risk (RA-04).
+
+## Recommendations for the self-hosted deployment
+
+This repository does not operate the course server, so these are left as recommendations for
+whoever runs `infra/self-hosted`:
+
+| Item | Recommendation |
+|---|---|
+| INF-05 | Encrypt new copies with an authenticated format (`age`, or OpenPGP with AEAD) and keep `openssl enc -d` only to read older copies |
+| INF-06 | Sign images in CI (Cosign keyless) and run `cosign verify` in `deploy.sh`, or deploy by digest as the Azure pipeline does |
+| INF-08 | Build the proxy image in CI from the official one plus `apk upgrade`, scan it, and keep the reload-based deployment |
 
 ## What is well implemented
 
