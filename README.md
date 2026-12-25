@@ -98,12 +98,15 @@ scanned in the pipeline like the rest:
   read and write its database, the backup job only read it) and an access list;
 - images come from a private registry **pinned by digest**, after a Trivy gate;
 - GitHub Actions deploys with **OpenID Connect** - there is no cloud credential to leak;
-- daily encrypted database backups go to Blob Storage that refuses account keys and keeps
+- daily encrypted database backups go to Blob Storage in another region, which refuses account keys and keeps
   each copy **immutable** (WORM) for 7 days; a log alert tells the owners when one fails;
 - logs in Log Analytics, a monthly budget with alerts, everything removable with one script.
 
 Each control of the self-hosted stories is mapped to its Azure counterpart, and each trade-off
-of the free tiers is written down (RA-06 and RA-07).
+of the free tiers is written down (RA-06 and RA-07). Before every rollout the images run locally
+as Container Apps runs them ([`smoke-local.sh`](infra/azure/smoke-local.sh)); in production the
+penetration test passed 22/22 and the ZAP baseline found nothing above INFO
+([results](infra/azure/README.md#verified-in-production-2026-12-25)).
 
 ## Infrastructure review
 
@@ -146,7 +149,7 @@ security/dast/stack.sh down
 |----------|---------|
 | [Threat model](docs/security/threat-model.md) | Assets, data flow and trust boundaries, STRIDE per element with existing and added controls |
 | [Findings register](security/reports/findings.md) | Each finding: evidence, impact, fix, verification |
-| [Pentest methodology](docs/security/pentest-methodology.md) / [results](security/reports/pentest-results.md) | OWASP WSTG-based cases and the evidence of the last run |
+| [Pentest methodology](docs/security/pentest-methodology.md) / [results](security/reports/pentest-results.md) / [on Azure](security/reports/pentest-results-azure.md) | OWASP WSTG-based cases and the evidence of the last runs, local and in production |
 | [Infrastructure review](docs/security/infrastructure-review.md) | The self-hosted SYS stories: findings INF-01..07 and what is well implemented |
 | [Azure deployment](infra/azure/README.md) | Architecture, self-hosted to Azure control mapping, security decisions and trade-offs |
 | [Risk acceptance](security/reports/risk-acceptance.md) | What is not fixed, why, compensating controls and review dates |

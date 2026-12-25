@@ -11,6 +11,7 @@
 90004	FAIL	Cross-Origin-Embedder-Policy header missing (SPA sets require-corp)
 10055	INFO	CSP style-src 'unsafe-inline': accepted, RA-02 (Angular injects component styles at run time)
 10049	INFO	Storable and cacheable content: public static files of the SPA, by design
+10015	INFO	Cache-control of public files: the SPA's HTML, robots.txt and sitemap.xml hold no personal data and are revalidated on every visit (no-cache); hashed bundles are immutable; every API response is no-store
 10109	IGNORE	Modern Web Application: informational, tells ZAP the target is a SPA
 40045	IGNORE	Spring4Shell: Java/Spring only; the back end is Node.js (no class loader to reach)
 100001	WARN	Unexpected Content-Type: API answers are JSON (SEC-11); images are served as image/*

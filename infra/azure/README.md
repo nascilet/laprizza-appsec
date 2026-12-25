@@ -85,6 +85,24 @@ lockout and security events would have treated every user as one address. `TRUST
 right whether the ingress adds the hop or not, and cannot be spoofed: the entry proxy replaces
 `X-Forwarded-For` with the address the external ingress reports.
 
+## Verified in production (2026-12-25)
+
+| Check | Result |
+|---|---|
+| HTTP to HTTPS, security headers on the SPA and the API (CSP, HSTS, `nosniff`, `DENY`, `no-store` on the API) | As designed |
+| Client address recorded by the back end for a failed sign-in (read from the database with the read-only user) | The real client address |
+| Penetration test, 22 cases ([report](../../security/reports/pentest-results-azure.md)) | 22/22 secure |
+| OWASP ZAP baseline ([report](../../security/reports/zap/baseline-azure.html)) | 0 FAIL, 0 WARN, 64 PASS; INFO only for documented decisions (RA-02, cacheable public files) |
+| Backup job, started by hand | Dump with the read-only Atlas user, encrypted, uploaded to Italy North, downloaded and compared, marker written; a second run the same day is skipped in 1 s |
+| Backups storage from outside the allowed addresses | Refused (403) |
+| Atlas | MongoDB 8.0.40 on Azure West Europe; access list = the 181 egress addresses; two users, `readWrite` and `read` on `laprizza` only |
+
+What the first production runs found, and how it was fixed: the backups storage in the
+application's region refused the job (same-region traffic ignores IP rules, so it moved to
+another region); the job's existence check used `curl -X HEAD`, which waited about three minutes
+for a body that never comes (now `--head`); ZAP over HTTPS flagged the SPA's HTML without a
+cache policy (now revalidated on every visit, hashed bundles immutable).
+
 ## Deploy
 
 ```bash
