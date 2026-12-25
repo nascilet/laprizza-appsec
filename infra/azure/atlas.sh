@@ -34,12 +34,12 @@ vault() { az keyvault list -g "$RESOURCE_GROUP" --query '[0].name' -o tsv; }
 create_user() {  # create_user <name> <role> <secret-name> <host>
   local name=$1 role=$2 secret=$3 host=$4 password
   password=$(openssl rand -hex 24)
-  atlas api databaseUsers deleteDatabaseUser --groupId "$PROJECT_ID" --databaseName admin --username "$name" >/dev/null 2>&1 || true
+  atlas api databaseUsers deleteDatabaseUser --version 2023-01-01 --groupId "$PROJECT_ID" --databaseName admin --username "$name" >/dev/null 2>&1 || true
   jq -n --arg u "$name" --arg p "$password" --arg r "$role" --arg db "$DB" --arg c "$CLUSTER" \
     '{databaseName: "admin", username: $u, password: $p,
       roles: [{roleName: $r, databaseName: $db}],
       scopes: [{name: $c, type: "CLUSTER"}]}' \
-    | atlas api databaseUsers createDatabaseUser --groupId "$PROJECT_ID" --file - >/dev/null
+    | atlas api databaseUsers createDatabaseUser --groupId "$PROJECT_ID" --version 2023-01-01 >/dev/null
   # retryWrites is on by default for Atlas replica sets; w=majority for durable writes
   printf 'mongodb+srv://%s:%s@%s/%s?retryWrites=true&w=majority&appName=%s' \
     "$name" "$password" "$host" "$DB" "$name" \
@@ -88,7 +88,7 @@ case "${1:-}" in
     missing=$(comm -23 <(echo "$wanted") <(echo "$current"))
     if [[ -n "$missing" ]]; then
       jq -R '{ipAddress: ., comment: "Container Apps egress"}' <<<"$missing" | jq -s . \
-        | atlas api projectIpAccessList createAccessListEntry --groupId "$PROJECT_ID" --file - >/dev/null
+        | atlas api projectIpAccessList createAccessListEntry --groupId "$PROJECT_ID" --version 2023-01-01 >/dev/null
     fi
     echo "access list: $# addresses"
     ;;
