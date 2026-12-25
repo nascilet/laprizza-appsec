@@ -27,7 +27,7 @@ case "${1:-}" in
 		fi
 		compose up -d
 		echo "defectdojo: waiting for the initializer (first run takes a few minutes)"
-		until compose logs initializer 2>/dev/null | grep -q "Admin password:"; do sleep 5; done
+		until grep -q "Admin password:" <<<"$(compose logs initializer 2>/dev/null)"; do sleep 5; done
 		until curl -fsS -o /dev/null "http://localhost:$PORT/login"; do sleep 5; done
 		echo "defectdojo: ready at http://localhost:$PORT (user admin)"
 		compose logs initializer | grep "Admin password:" | tail -1

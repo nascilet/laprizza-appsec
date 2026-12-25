@@ -76,7 +76,7 @@ fetch_bundle() {
 install_proxy_config() {
     local src="$DEPLOY_DIR/releases/$1/proxy/nginx" file
     [[ -f "$src/proxy.conf" ]] || return 0
-    mkdir -p -m 755 "$PROXY_CONF_DIR" || return 1
+    mkdir -p "$PROXY_CONF_DIR" && chmod 755 "$PROXY_CONF_DIR" || return 1
     : >"$DEPLOYING_MARK" || return 1
     for file in "$src"/*; do
         install -m 644 "$file" "$PROXY_CONF_DIR/.${file##*/}.new" || return 1
@@ -149,7 +149,7 @@ start_version() {
     # Pull all required immutable SHA-tagged application images before changing containers.
     local service image
     for service in backend frontend planning; do
-        if compose config --services | grep -Fxq "$service"; then
+        if grep -Fxq "$service" <<<"$(compose config --services)"; then
             case "$service" in
                 backend) image="$IMAGE_PREFIX-backend:$sha" ;;
                 frontend) image="$IMAGE_PREFIX-frontend:$sha" ;;
@@ -168,7 +168,7 @@ start_version() {
     local -a others
     mapfile -t others < <(compose config --services | grep -Fvx -e frontend -e proxy)
     compose up -d --no-build --pull never --wait --wait-timeout "$WAIT_TIMEOUT" "${others[@]}" || return 1
-    if compose config --services | grep -Fxq proxy; then
+    if grep -Fxq proxy <<<"$(compose config --services)"; then
         roll_frontend || return 1
         compose up -d --no-build --pull never --no-deps --wait --wait-timeout "$WAIT_TIMEOUT" proxy || return 1
         reload_proxy
@@ -185,7 +185,7 @@ start_version() {
 smoke_tests() {
     local output entry=frontend
     # SYS12: the entry point is the proxy; versions before it published the frontend
-    compose config --services | grep -Fxq proxy && entry=proxy
+    grep -Fxq proxy <<<"$(compose config --services)" && entry=proxy
     output="$(compose exec -T "$entry" wget -qO- http://127.0.0.1:8080/api/health)" || return 1
     grep -q '"status":"OK"' <<<"$output" || return 1
     compose exec -T "$entry" wget -qO /dev/null http://127.0.0.1:8080/ || return 1

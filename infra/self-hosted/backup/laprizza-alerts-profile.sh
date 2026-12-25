@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # SYS15 - shows the active backup alerts when an administrator opens a terminal.
 # Installed as /etc/profile.d/laprizza-alerts.sh; only root and laprizza-admin can read the alerts.
 case $- in *i*) ;; *) return 0 2>/dev/null || exit 0 ;; esac

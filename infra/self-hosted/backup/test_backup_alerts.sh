@@ -37,7 +37,8 @@ exec "$REAL_OPENSSL" "\$@"
 EOF
 chmod +x "$T/bin/"*
 
-export PATH="$T/bin:$PATH" ALERT_DIR="$T/alerts" ADMIN_GROUP="$(id -gn)"
+ADMIN_GROUP=$(id -gn)
+export PATH="$T/bin:$PATH" ALERT_DIR="$T/alerts" ADMIN_GROUP
 ALERT="$HERE/laprizza-alert.sh"
 
 backup() {  # runs the SYS08 backup with controlled inputs

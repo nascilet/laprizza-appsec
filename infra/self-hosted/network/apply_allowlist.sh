@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # SYS03 - Validated and audited network allowlist updates.
 set -Eeuo pipefail

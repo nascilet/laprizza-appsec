@@ -48,11 +48,11 @@ preflight() {
         || { echo "  - need at least $MIN_ADMINS admins with keys (recovery), found $with_keys"; problems=1; }
 
     if [[ -n "${SUDO_USER:-}" ]]; then
-        id -nG "$SUDO_USER" | tr ' ' '\n' | grep -qx "$ADMIN_GROUP" \
+        grep -qx "$ADMIN_GROUP" <<<"$(id -nG "$SUDO_USER" | tr ' ' '\n')" \
             || { echo "  - you ($SUDO_USER) are not in $ADMIN_GROUP: you would lock yourself out"; problems=1; }
     fi
 
-    id -nG deploy 2>/dev/null | tr ' ' '\n' | grep -qx deploy \
+    grep -qx deploy <<<"$(id -nG deploy 2>/dev/null | tr ' ' '\n')" \
         || { echo "  - user deploy is not in group deploy: CD would be refused by AllowGroups"; problems=1; }
 
     for module in pam_exec.so pam_google_authenticator.so pam_faillock.so pam_time.so; do

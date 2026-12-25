@@ -106,7 +106,7 @@ apply)
 	ufw allow proto tcp from "$DEPLOY_RUNNER" to any port 22 comment 'SSH from the CI/CD runner (deploy-runner)' >/dev/null
 	ufw allow proto tcp from "$DEI_NET" to any port 445 comment 'SMB (SYS04) from DEI LAN/VPN' >/dev/null
 	ufw logging off >/dev/null
-	if ufw status | grep -q "^Status: active"; then ufw reload >/dev/null; else ufw --force enable >/dev/null; fi
+	if grep -q "^Status: active" <<<"$(ufw status)"; then ufw reload >/dev/null; else ufw --force enable >/dev/null; fi
 	status
 	echo "Applied. Run '$0 confirm' within $ROLLBACK_AFTER, otherwise the rules are removed."
 	;;

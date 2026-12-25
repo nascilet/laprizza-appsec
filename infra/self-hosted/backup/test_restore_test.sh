@@ -3,7 +3,7 @@
 # the alert command and the erasure script are stubs that record their calls; openssl and jq are
 # the real ones. The checks themselves are tested on a real MongoDB by test_restore_checks.sh.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 SCRIPT=$PWD/laprizza-restore-test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT

@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # SYS03 - Exercise the real administrative script in isolation.
 set -Eeuo pipefail

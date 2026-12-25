@@ -43,7 +43,8 @@ log info "START $FILE to azure://$ACCOUNT/$CONTAINER"
 # other than SAS_FILE. The token cannot delete (section 3.2 of the SYS13 README).
 [ -r "$SAS_FILE" ] || fail "cannot read the Azure SAS token"
 export RCLONE_CONFIG_AZ_TYPE=azureblob
-export RCLONE_CONFIG_AZ_SAS_URL="https://$ACCOUNT.blob.core.windows.net/$CONTAINER?$(tr -d '\n' < "$SAS_FILE")"
+SAS=$(tr -d '\n' < "$SAS_FILE")
+export RCLONE_CONFIG_AZ_SAS_URL="https://$ACCOUNT.blob.core.windows.net/$CONTAINER?$SAS"
 export RCLONE_AZUREBLOB_NO_CHECK_CONTAINER=true
 RCLONE="rclone --retries 3 --low-level-retries 5 --contimeout 20s --timeout 60s"
 

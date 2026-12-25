@@ -16,7 +16,6 @@
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/../../.."
-REPO=$(pwd)
 P=lpz-deploy-test
 REGISTRY=127.0.0.1:5555
 PREFIX=$REGISTRY/$P

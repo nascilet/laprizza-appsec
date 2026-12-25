@@ -76,7 +76,8 @@ log info "START restore test from azure://$ACCOUNT/laprizza-backups"
 # 1. Newest copy in Azure with a validation marker (SYS13), downloaded and compared with the marker
 [ -r "$SAS_FILE" ] || fail "cannot read the Azure SAS token"
 export RCLONE_CONFIG_AZ_TYPE=azureblob
-export RCLONE_CONFIG_AZ_SAS_URL="https://$ACCOUNT.blob.core.windows.net/laprizza-backups?$(tr -d '\n' < "$SAS_FILE")"
+SAS=$(tr -d '\n' < "$SAS_FILE")
+export RCLONE_CONFIG_AZ_SAS_URL="https://$ACCOUNT.blob.core.windows.net/laprizza-backups?$SAS"
 export RCLONE_AZUREBLOB_NO_CHECK_CONTAINER=true
 RCLONE="rclone --retries 3 --low-level-retries 5 --contimeout 20s --timeout 60s"
 
@@ -106,10 +107,10 @@ docker run -d --rm --name "$TEST_DB_CONTAINER" --network none --memory 768m --cp
   --label laprizza.purpose=restore-test "$IMAGE" --bind_ip 127.0.0.1 --wiredTigerCacheSizeGB 0.25 >/dev/null \
   || fail "cannot start the temporary database"
 for _ in $(seq 1 30); do
-  docker exec "$TEST_DB_CONTAINER" mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' 2>/dev/null | grep -qx 1 && break
+  grep -qx 1 <<<"$(docker exec "$TEST_DB_CONTAINER" mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' 2>/dev/null)" && break
   sleep 2
 done
-docker exec "$TEST_DB_CONTAINER" mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' 2>/dev/null | grep -qx 1 \
+grep -qx 1 <<<"$(docker exec "$TEST_DB_CONTAINER" mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' 2>/dev/null)" \
   || fail "the temporary database did not start"
 MONGO_VERSION=$(docker exec "$TEST_DB_CONTAINER" mongod --version | sed -n 1p)
 

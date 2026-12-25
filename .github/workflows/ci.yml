@@ -282,6 +282,13 @@ jobs:
           bash -n infra/self-hosted/ssh/sys16-mfa-skip
           sh -n infra/proxy/nginx/start-proxy.sh
 
+      - name: Lint every shell script (ShellCheck)
+        shell: bash
+        run: |
+          shellcheck --version | sed -n 2p
+          git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+          shellcheck -S warning infra/self-hosted/deploy/laprizza-ssh-deploy infra/self-hosted/ssh/sys16-mfa-skip
+
       - name: Run allowlist validator tests (SYS03)
         working-directory: infra/self-hosted/network
         run: python3 -m unittest discover -p 'test_*.py' -v
