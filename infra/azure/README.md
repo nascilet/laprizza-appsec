@@ -53,6 +53,7 @@ flowchart LR
 | Internal ingress for the SPA, back end and planning service | Only the proxy is published, as on the server |
 | Peer traffic encryption in the environment | Proxy -> back end -> planning traffic is encrypted although it never leaves the environment |
 | Atlas access list and backups storage limited to the environment's egress addresses | Narrows access from the whole Internet to the region's Container Apps egress pool (181 addresses, shared with other customers): defence in depth, not isolation. TLS and SCRAM credentials stay the main barrier; a NAT gateway with a dedicated address would make it exclusive (about 32 USD a month). Both lists change only when the pool changes; the access list is set before new revisions start |
+| Backups storage in another region (Italy North) | An off-site copy, as SYS13 was on the server: losing the application's region does not lose the backups. It is also what makes its IP rules work: Azure Storage does not apply them to traffic from its own region, which travels over the Azure network instead of the egress addresses (the first backup run in France Central was refused with 403 for that reason) |
 | Backups storage: `allowSharedKeyAccess: false`, OAuth by default, no public blobs, TLS 1.2 | No key or SAS exists that could leak |
 | Images pinned by digest, built and scanned in the same job | Closes INF-06 of the infrastructure review: a re-tagged image is never picked up |
 | Budget alerts (80 % actual, 100 % forecast) to the owners | Cost is also an availability risk on a student subscription |

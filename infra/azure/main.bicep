@@ -37,6 +37,9 @@ param images object = {}
 @description('Client networks allowed to reach the application (SYS02). Empty: open to the Internet.')
 param allowedClientCidrs array = []
 
+@description('Region of the backups storage: must differ from location (see backupStorage).')
+param backupLocation string = 'italynorth'
+
 @description('Egress addresses of the Container Apps environment: the only clients of the backups storage.')
 param egressIps array = []
 
@@ -250,9 +253,13 @@ resource deployerSecretsOfficer 'Microsoft.Authorization/roleAssignments@2022-04
 
 // ---------------------------------------------------------------- backups storage (SYS13)
 
+// In another region than the application, for two reasons: losing one region does not take
+// both the data and its copies, and Azure Storage ignores IP rules for traffic from its own
+// region (it arrives over the Azure backbone, not from the public egress addresses), so only
+// a cross-region account can be limited to the environment's egress addresses.
 resource backupStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
-  name: 'stlzbackup${suffix}'
-  location: location
+  name: 'stlzoffsite${suffix}'
+  location: backupLocation
   tags: tags
   kind: 'StorageV2'
   sku: { name: 'Standard_LRS' }
