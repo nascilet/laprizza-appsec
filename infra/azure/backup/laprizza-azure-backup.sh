@@ -35,7 +35,10 @@ token=$(curl -sSf --max-time 20 -H "X-IDENTITY-HEADER: $IDENTITY_HEADER" \
   | jq -r .access_token) || fail "no token for the managed identity"
 blob() {  # blob <method> <name> [curl options...]
   local method=$1 name=$2; shift 2
-  curl -sS --max-time 300 --retry 3 -X "$method" -H "Authorization: Bearer $token" \
+  # HEAD through -X would make curl wait for a body that never comes, until the server drops
+  # the connection: --head reads the headers only
+  if [ "$method" = HEAD ]; then set -- --head "$@"; else set -- -X "$method" "$@"; fi
+  curl -sS --max-time 300 --retry 3 -H "Authorization: Bearer $token" \
     -H "x-ms-version: 2023-11-03" "$@" "$BLOB_URL/$name"
 }
 
