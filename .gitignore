@@ -57,3 +57,4 @@ security/reports/zap/*.json
 security/reports/zap/*.xml
 security/reports/zap/*.log
 security-reports/
+.zap-work.*/

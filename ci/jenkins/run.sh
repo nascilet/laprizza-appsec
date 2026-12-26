@@ -4,6 +4,8 @@
 #   ci/jenkins/run.sh          start Jenkins (http://127.0.0.1:8090) and run the pipeline
 #   ci/jenkins/run.sh down     stop it and delete its data
 #
+# Optional environment: SONAR_HOST_URL and SONAR_TOKEN (SonarQube stage), DEPENDENCY_CHECK=true.
+#
 # Jenkins uses the host's Docker daemon, so the scanners' bind mounts must name host paths:
 # its home (and so every workspace) lives at the same path on the host and in the container.
 # It shares the host network so the pipeline reaches the DAST stack on 127.0.0.1:8080.
@@ -30,7 +32,7 @@ docker rm -f "$NAME" >/dev/null 2>&1 || true
 docker run -d --name "$NAME" --network host \
   --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" \
   -e JENKINS_HOME="$HOME_DIR" -e HOME="$HOME_DIR" -e JENKINS_OPTS="--httpListenAddress=127.0.0.1 --httpPort=8090" \
-  -e JENKINS_ADMIN_PASSWORD="$(cat "$HOME_DIR/.admin-password")" \
+  -e JENKINS_ADMIN_PASSWORD="$(cat "$HOME_DIR/.admin-password")" -e SONAR_HOST_URL -e SONAR_TOKEN \
   -v "$HOME_DIR":"$HOME_DIR" -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$ROOT":/repo:ro "$NAME" >/dev/null
 

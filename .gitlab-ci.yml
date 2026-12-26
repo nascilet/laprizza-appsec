@@ -131,6 +131,7 @@ dependency-check:
       --exclude '**/dist/**' --exclude '**/.angular/**'
       --suppression security/sca/dependency-check-suppressions.xml
       --data .dependency-check ${NVD_API_KEY:+--nvdApiKey "$NVD_API_KEY"}
+      --nvdApiDelay "$([ -n "${NVD_API_KEY:-}" ] && echo 2000 || echo 12000)" --nvdMaxRetryCount 20
       --format XML --format HTML --out . --failOnCVSS 7
   artifacts:
     when: always

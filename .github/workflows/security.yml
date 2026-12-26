@@ -102,7 +102,7 @@ jobs:
   sonarqube:
     name: SAST - SonarQube
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     # Runs once SONAR_TOKEN (and SONAR_HOST_URL for a self-hosted server) are set.
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -114,6 +114,19 @@ jobs:
           # Full history for new-code detection and blame information.
           fetch-depth: 0
           persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.SONAR_TOKEN != ''
+        with:
+          node-version: 24
+
+      # The quality gate includes the coverage of new code (lcov paths in sonar-project.properties)
+      - name: Unit tests with coverage
+        if: env.SONAR_TOKEN != ''
+        run: |
+          for component in backend frontend; do
+            (cd "$component" && npm ci --no-audit --no-fund && npm run test:coverage)
+          done
 
       - name: Scan and wait for the quality gate
         if: env.SONAR_TOKEN != ''
@@ -184,7 +197,7 @@ jobs:
     # The NVD download is slow: weekly and on demand, not on every pull request.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150  # first NVD download, paced
     permissions:
       contents: read
       security-events: write
@@ -214,6 +227,8 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           mkdir -p "$REPORTS" ~/.dependency-check
+          # Without an API key the NVD answers 429 to fast clients: pace the requests
+          NVD_DELAY=$([ -n "$NVD_API_KEY" ] && echo 2000 || echo 12000)
           docker run --rm --user "$(id -u):$(id -g)" \
             -v "$PWD":/src:ro -v ~/.dependency-check:/usr/share/dependency-check/data \
             -v "$PWD/$REPORTS":/report \
@@ -221,7 +236,7 @@ jobs:
             --project LaPrizza --scan /src/backend --scan /src/frontend \
             --exclude '**/dist/**' --exclude '**/.angular/**' \
             --suppression /src/security/sca/dependency-check-suppressions.xml \
-            --nvdApiKey "$NVD_API_KEY" \
+            ${NVD_API_KEY:+--nvdApiKey "$NVD_API_KEY"} --nvdApiDelay "$NVD_DELAY" --nvdMaxRetryCount 20 \
             --format XML --format JSON --format SARIF --format HTML --out /report \
             --failOnCVSS 7
 

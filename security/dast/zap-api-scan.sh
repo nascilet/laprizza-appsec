@@ -16,7 +16,9 @@ TARGET="${TARGET:-http://127.0.0.1:8080}"
 # TARGET only when the stack runs in Docker-in-Docker (GitLab).
 ZAP_TARGET="${ZAP_TARGET:-$TARGET}"
 OUT="$ROOT/security/reports/zap"
-WORK="$(mktemp -d)"
+# Inside the checkout, not /tmp: when the script runs in a containerised CI agent (Jenkins),
+# the Docker daemon resolves bind mounts on the host, where only the workspace has the same path.
+WORK="$(mktemp -d "$ROOT/.zap-work.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 env_value() { grep -E "^$1=" "$ROOT/infra/.env" | head -1 | cut -d= -f2-; }

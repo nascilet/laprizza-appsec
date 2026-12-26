@@ -6,9 +6,12 @@ FROM node:24.12-trixie-slim AS node
 
 FROM jenkins/jenkins:2.580.3-lts-jdk21@sha256:161ec15b027ea80911256552191034bf2aaede1aa39dd06ca1fef60d9b585be5
 USER root
-# Tools the Jenkinsfile expects on its agent: Docker CLI, Node.js 24, Python 3 and the
+# Tools the Jenkinsfile expects on its agent: Docker CLI with BuildKit and Compose, Node.js 24, Python 3 and the
 # system libraries of Playwright's Chromium (CSP smoke test)
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
+# Plugins: buildx (the images use COPY --chmod, which the legacy builder refuses) and
+# compose (security/dast/stack.sh starts the application for DAST)
+COPY --from=docker /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \

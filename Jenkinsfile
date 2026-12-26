@@ -75,7 +75,10 @@ pipeline {
                     steps {
                         withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
                             sh '''
-                                docker run --rm --user "$(id -u):$(id -g)" -e SONAR_HOST_URL -e SONAR_TOKEN \
+                                # The quality gate includes the coverage of new code
+                                (cd backend && npm run test:coverage)
+                                (cd frontend && npm run test:coverage)
+                                docker run --rm --network host --user "$(id -u):$(id -g)" -e SONAR_HOST_URL -e SONAR_TOKEN \
                                   -v "$PWD":/usr/src \
                                   sonarsource/sonar-scanner-cli@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84 \
                                   -Dsonar.qualitygate.wait=true
@@ -108,7 +111,8 @@ pipeline {
                                   --project LaPrizza --scan /src/backend --scan /src/frontend \
                                   --exclude '**/dist/**' --exclude '**/.angular/**' \
                                   --suppression /src/security/sca/dependency-check-suppressions.xml \
-                                  ${NVD_API_KEY:+--nvdApiKey "$NVD_API_KEY"} \
+                                  ${NVD_API_KEY:+--nvdApiKey "$NVD_API_KEY"} --nvdMaxRetryCount 20 \
+                                  --nvdApiDelay "$([ -n "${NVD_API_KEY:-}" ] && echo 2000 || echo 12000)" \
                                   --format XML --format HTML --out /report --failOnCVSS 7
                             '''
                             // The NVD key only speeds up the download: without it the scan still runs

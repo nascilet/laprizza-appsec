@@ -1,6 +1,7 @@
 # Jenkins configuration as code: one admin account (password from the environment), the
 # built-in node as the "docker" agent, and the security pipeline job reading the Jenkinsfile
-# from the repository mounted at /repo.
+# from the repository mounted at /repo. SONAR_HOST_URL and SONAR_TOKEN, when run.sh is given
+# them, enable the SonarQube stage.
 jenkins:
   systemMessage: "LaPrizza AppSec - local Jenkins for the security pipeline (ci/jenkins)"
   numExecutors: 2
@@ -14,6 +15,20 @@ jenkins:
           password: "${JENKINS_ADMIN_PASSWORD}"
   authorizationStrategy: loggedInUsersCanDoAnything
   crumbIssuer: standard
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: SONAR_HOST_URL
+            value: "${SONAR_HOST_URL:-}"
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: sonar-token
+              description: SonarQube analysis token
+              secret: "${SONAR_TOKEN:-}"
 jobs:
   - script: >
       pipelineJob('laprizza-security') {
