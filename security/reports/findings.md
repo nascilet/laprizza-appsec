@@ -26,6 +26,7 @@ as it was; every fix is a later commit, so `git diff <baseline>..` shows all of 
 | SEC-12 | A NUL byte in a search parameter reaches MongoDB's regular expression: 500 and a full stack trace in the log, on 7 search endpoints | Low | A10 Mishandling of Exceptional Conditions | CWE-158, CWE-755 | ZAP API scan | Fixed |
 | SEC-13 | Validation errors reflect the rejected value (`"id" with value "<script>..."`) | Low | A05 Injection | CWE-79 (not exploitable: JSON, `nosniff`, CSP `default-src 'none'`) | ZAP API scan | Fixed |
 | SEC-14 | Regular expressions with quadratic backtracking on e-mail checks and slug/URL trimming: 50,000 characters held the event loop for seconds | Low | A06 Insecure Design | CWE-1333 (not reachable through the API: Joi caps e-mails at 254 characters and slugs collapse runs first) | SonarQube | Fixed |
+| SEC-15 | Vulnerable components that npm audit did not report: undici 8.12.3 (14 CVEs, up to 7.5) through jsdom, and DOMPurify bundled inside Swagger UI (5 CVEs, one critical by score) | Low | A03 Software Supply Chain Failures | CWE-1395 (test-only, and Swagger UI not served in production) | OWASP Dependency-Check | Fixed (2 not affected, suppressed with reasons) |
 
 Not vulnerabilities, recorded so they are not re-reported: ZAP API scan "SQL Injection"
 (139) and "Path Traversal" (2) of the first run - every instance was a 429 page of the
@@ -248,3 +249,25 @@ so each character matches one way only (same accepted and rejected addresses), a
 **Verification.** `test/security/LinearTimeText.test.js`: accepted and rejected addresses,
 slugs and reference codes unchanged, and each adversarial 50,000-character input under
 200 ms (measured: about 1 ms). SonarQube re-scan: 0 vulnerabilities.
+
+### SEC-15 - Vulnerabilities only the NVD knew about (Low)
+
+**Evidence.** OWASP Dependency-Check (NVD data and its retire.js analyzer) on 9,981
+dependencies, while `npm audit` reported none: `undici` 8.12.3, installed by `jsdom` for the
+front-end unit tests, with 14 CVEs fixed in 8.14.1 (cache poisoning, redirect and proxy
+handling, CVSS up to 7.5); and the DOMPurify copy bundled inside `swagger-ui-dist` 5.34.0
+(5 sanitizer bypasses, the worst scored critical). The advisories were in the NVD but not yet
+in the GitHub advisory database that `npm audit` reads - the reason this pipeline runs both.
+Exposure was low: `undici` runs only in the test runner, and Swagger UI renders the project's
+own OpenAPI document and is not served in production (SEC-02).
+
+**Fix.** Lock files moved to `undici` 8.14.1 and `swagger-ui-dist` 5.36.0, both inside the
+ranges their parents allow. Two DOMPurify CVEs remain in 5.36.0 (the latest release, bundling
+DOMPurify 3.4.17; fixed in 3.4.18): both bypass `SAFE_FOR_TEMPLATES` through nested `form`
+elements, and Swagger UI's only call is `sanitize(html, {FORBID_TAGS: ["style", "form"], ...})`
+without that mode, so it is not affected. They are suppressed with that reason until
+2027-03-31 or the next Swagger UI release (`security/sca/dependency-check-suppressions.xml`).
+
+**Verification.** Dependency-Check re-run: 10,084 dependencies, 0 vulnerable, 6 suppressed
+(these two and RA-01), CVSS gate 7 passed. `npm audit`: 0 in the front end.
+
