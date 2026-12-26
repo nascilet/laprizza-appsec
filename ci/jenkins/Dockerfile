@@ -2,7 +2,7 @@
 # configured as code (casc.yaml), so the pipeline can be checked without a Jenkins server.
 # Start it with ci/jenkins/run.sh.
 FROM docker:28.5-cli AS docker
-FROM node:24.12-trixie-slim AS node
+FROM node:24.19-trixie-slim AS node
 
 FROM jenkins/jenkins:2.580.3-lts-jdk21@sha256:161ec15b027ea80911256552191034bf2aaede1aa39dd06ca1fef60d9b585be5
 USER root
