@@ -74,7 +74,7 @@ that fails the build on high and critical findings that can be fixed, publishes 
 the Security tab, and sends its report to DefectDojo, which keeps one history per tool
 (findings that disappear are closed, duplicates merged). The same stages, tools and gates
 run in [Jenkins](Jenkinsfile) - checked end to end with a local Jenkins configured as code
-([`ci/jenkins`](ci/jenkins/run.sh), one command) - and in [GitLab CI](.gitlab-ci.yml),
+([`ci/jenkins`](ci/jenkins/run.sh), one command; [last run](security/reports/ci/README.md)) - and in [GitLab CI](.gitlab-ci.yml),
 validated against GitLab's schema and run job by job with `gitlab-ci-local` (its DAST job
 needs a shell runner tagged `docker-host`).
 
@@ -170,6 +170,7 @@ security/dast/stack.sh down
 |----------|---------|
 | [Threat model](docs/security/threat-model.md) | Assets, data flow and trust boundaries, STRIDE per element with existing and added controls, and the threats the Azure deployment adds |
 | [Findings register](security/reports/findings.md) | Each finding: evidence, impact, fix, verification |
+| [Pipeline runs](security/reports/ci/README.md) | The Jenkins pipeline run end to end, stage by stage |
 | [SonarQube results](security/reports/sonarqube/README.md) | Dashboard and the ratings before and after the fixes |
 | [Dependency-Check results](security/reports/sca/dependency-check.md) | What the NVD scan found that npm audit did not, and each suppression |
 | [Pentest methodology](docs/security/pentest-methodology.md) / [results](security/reports/pentest-results.md) / [on Azure](security/reports/pentest-results-azure.md) | OWASP WSTG-based cases and the evidence of the last runs, local and in production |
