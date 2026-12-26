@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "pretest": "node scripts/prepare-test-mongodb.js",
     "test": "node --test",
+    "pretest:coverage": "node scripts/prepare-test-mongodb.js",
     "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-exclude=test/** --test-reporter=dot --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
   },
   "keywords": [],
