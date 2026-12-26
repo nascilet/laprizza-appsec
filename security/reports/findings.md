@@ -228,7 +228,7 @@ XSS. The related ZAP 40014 ("persistent XSS weakness in JSON") is the same patte
 stored names and is not exploitable for the same reasons: names are stored as typed and
 escaped where they are shown (Angular interpolation, `escapeHtml` in e-mails; no `innerHTML`
 or sanitizer bypass in the SPA). In the pipeline that JSON variant (`40014-2`) is a warning,
-split from the rule by `security/dast/zap_hooks.py`; a stored XSS in an HTML page (`40014-1`)
+split from the rule by `security/dast/zap_hooks.py` (`zap-rules-api.tsv`); a stored XSS in an HTML page (`40014-1`)
 still fails the build.
 
 **Fix.** Pattern-rule messages name the field and the rule, never the value.

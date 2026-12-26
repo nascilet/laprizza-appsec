@@ -1,0 +1,4 @@
+# Extra rule actions of the API scan only (zap-api-scan.sh appends them to zap-rules.tsv).
+# Keys are alert references that zap_hooks.py splits out of their rule; the baseline scan
+# cannot take them, because ZAP's automation plan accepts numeric rule ids only.
+40014-2	WARN	Stored characters returned inside JSON (split out by zap_hooks.py): not executable - JSON with nosniff and CSP default-src 'none', the SPA escapes through Angular interpolation, e-mails escape names; see SEC-13

@@ -7,7 +7,8 @@
 #      scanner's own session
 #   3. runs zap-api-scan.py with both values injected in every request (replacer)
 #
-# Reports: security/reports/zap/api-scan.{html,json,xml}. Rule actions: zap-rules.tsv.
+# Reports: security/reports/zap/api-scan.{html,json,xml}. Rule actions: zap-rules.tsv, plus
+# zap-rules-api.tsv for the alert references that zap_hooks.py splits out.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -43,7 +44,8 @@ node -e '
 	delete doc.paths["/auth/logout"];
 	fs.writeFileSync(process.argv[4], JSON.stringify(doc));
 ' "$ROOT/backend/node_modules/yaml" "$ROOT/backend/openapi.yaml" "$ZAP_TARGET" "$WORK/openapi.json"
-cp "$ROOT/security/dast/zap-rules.tsv" "$ROOT/security/dast/zap_hooks.py" "$WORK/"
+cat "$ROOT/security/dast/zap-rules.tsv" "$ROOT/security/dast/zap-rules-api.tsv" > "$WORK/zap-rules.tsv"
+cp "$ROOT/security/dast/zap_hooks.py" "$WORK/"
 
 # 3. Active scan with the session in every request. Two threads and a 100 ms delay keep
 #    the scanner under the proxy's rate limit (20 r/s per client): throttled answers
