@@ -20,11 +20,12 @@ Azure, and a pipeline that keeps it secure, with every finding tracked in Defect
 | | Before | After |
 |---|---|---|
 | Dependency advisories (npm audit) | 19 (6 critical, 6 high) | 2 moderate, dev-only (accepted) |
+| OWASP Dependency-Check (NVD) | 3 vulnerable packages: undici (14 CVEs) and the DOMPurify inside Swagger UI (5), both unseen by npm audit, and minimatch (RA-01) | 0 of 10,084 dependencies; 6 suppressed, each with its reason |
 | Container image CVEs (Trivy) | frontend 3 critical / 75 high on an **end-of-life** OS; backend 1 critical / 39 high | backend **0**, frontend **0**; residuals justified |
 | Security headers (CSP, framing, sniffing...) | none | full set; ZAP baseline 0 failures |
 | DAST (OWASP ZAP) | - | SPA baseline: 0 failures (65 rules pass); authenticated API scan: 3 real issues found and fixed (SEC-11/12/13) |
 | Manual penetration test | - | 22 attack cases, all show the secure behaviour |
-| Findings fixed | | 14 (2 critical, 1 high, 4 medium, 7 low) |
+| Findings fixed | | 15 (2 critical, 1 high, 4 medium, 8 low) |
 | SonarQube | Security E (7 vulnerabilities), Reliability D (21 bugs) | **A** on every rating: 0 vulnerabilities, 0 bugs, hotspots reviewed, 85.9% coverage |
 | Regression tests | 1702 back end, 1158 front end | +26 security tests; 1728 back end and 1158 front end passing |
 
@@ -48,6 +49,7 @@ Full register: [security/reports/findings.md](security/reports/findings.md).
 | SEC-12 | NUL byte in searches: 500 and stack traces in the log (7 endpoints) | Low | A10 Exceptional Conditions |
 | SEC-13 | Validation errors reflected the submitted value | Low | A05 Injection |
 | SEC-14 | Regular expressions with quadratic backtracking (ReDoS) on e-mail and slug checks | Low | A06 Insecure Design |
+| SEC-15 | Vulnerable components only the NVD knew about (undici, DOMPurify inside Swagger UI) | Low | A03 Supply Chain |
 
 What was already done well is recorded too - the threat model credits each existing
 control (HttpOnly JWT session with server-side revocation, session-bound CSRF tokens,
@@ -168,6 +170,8 @@ security/dast/stack.sh down
 |----------|---------|
 | [Threat model](docs/security/threat-model.md) | Assets, data flow and trust boundaries, STRIDE per element with existing and added controls, and the threats the Azure deployment adds |
 | [Findings register](security/reports/findings.md) | Each finding: evidence, impact, fix, verification |
+| [SonarQube results](security/reports/sonarqube/README.md) | Dashboard and the ratings before and after the fixes |
+| [Dependency-Check results](security/reports/sca/dependency-check.md) | What the NVD scan found that npm audit did not, and each suppression |
 | [Pentest methodology](docs/security/pentest-methodology.md) / [results](security/reports/pentest-results.md) / [on Azure](security/reports/pentest-results-azure.md) | OWASP WSTG-based cases and the evidence of the last runs, local and in production |
 | [Infrastructure review](docs/security/infrastructure-review.md) | The self-hosted SYS stories: findings INF-01..08 and what is well implemented |
 | [Azure deployment](infra/azure/README.md) | Architecture, self-hosted to Azure control mapping, security decisions and trade-offs |
