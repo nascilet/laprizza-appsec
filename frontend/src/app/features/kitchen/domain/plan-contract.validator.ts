@@ -113,7 +113,7 @@ export function validatePlan(input: PlanValidationInput): PlanValidation {
     issues.push({ code: 'PLAN_INFEASIBLE' });
   }
 
-  const originMs = isText(result.planOrigin) ? Date.parse(result.planOrigin) : NaN;
+  const originMs = isText(result.planOrigin) ? Date.parse(result.planOrigin) : Number.NaN;
   if (Number.isNaN(originMs)) {
     issues.push({ code: 'ORIGIN_INVALID' });
   }

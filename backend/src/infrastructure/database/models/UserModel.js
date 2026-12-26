@@ -1,3 +1,4 @@
+const { EMAIL_SHAPE } = require('../../../domain/shared/text');
 const mongoose = require('mongoose');
 const { ROLES } = require('../../../domain/user/Role');
 
@@ -18,7 +19,7 @@ const userSchema = new mongoose.Schema(
             unique: true,
             lowercase: true,
             trim: true,
-            match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+            match: EMAIL_SHAPE
         },
 
         // Contas criadas por identidade externa (AA02/AA03) não têm password local.

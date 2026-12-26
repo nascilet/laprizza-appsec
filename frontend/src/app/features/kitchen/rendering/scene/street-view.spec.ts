@@ -36,7 +36,9 @@ const day = { mode: 'Day' as const, color: '#ffffff', brightness: 1 };
 
 function street(loadModel = vi.fn(async () => fakeModel()), loader = fakeLoader().loader) {
   const scene = new Scene();
-  return { scene, loadModel, street: new StreetView(scene, -5.62, loadModel, loader) };
+  const view = new StreetView(scene, -5.62, loadModel, loader);
+  view.load();
+  return { scene, loadModel, street: view };
 }
 
 function meshes(view: StreetView) {

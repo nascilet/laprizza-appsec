@@ -1,5 +1,7 @@
 'use strict';
 
+const { compareCodeUnits } = require('../../domain/shared/text');
+
 const { toFulfilment } = require('./orderRequest');
 
 // Prices a draft without storing anything or reserving a marker.
@@ -31,7 +33,7 @@ class QuoteOrderService {
             items: quotedLines,
             pizzaCount: quotedLines.reduce((total, line) => total + line.quantity, 0),
             totalPrice: totalInCents / 100,
-            allergenCodes: [...new Set(quotedLines.flatMap(line => line.pizza.allergenCodes))].sort()
+            allergenCodes: [...new Set(quotedLines.flatMap(line => line.pizza.allergenCodes))].sort(compareCodeUnits)
         };
     }
 }

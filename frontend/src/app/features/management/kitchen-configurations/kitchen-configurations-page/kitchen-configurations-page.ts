@@ -251,7 +251,7 @@ export class KitchenConfigurations implements OnInit {
         // with it straight away.
         this.activatingId.set(null);
         this.feedback.success('management.kitchenConfig.activated', { name: configuration.name });
-        this.router.navigateByUrl('/management/kitchen');
+        void this.router.navigateByUrl('/management/kitchen');
       },
       error: error => {
         this.activatingId.set(null);

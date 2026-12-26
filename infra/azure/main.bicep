@@ -91,6 +91,7 @@ var roles = {
   contributor: 'b24988ac-6180-42a0-ab88-20f7382dd24c'
   reader: 'acdd72a7-3385-48ef-bd42-f606fba81ae7'
   managedIdentityOperator: 'f1a07417-d97a-45cb-824c-7a7467783830'
+  logAnalyticsReader: '73c42c96-874c-492b-b04d-ab87d138a893'
 }
 
 // ---------------------------------------------------------------- logs (OWASP A09)
@@ -713,6 +714,9 @@ resource backupFailed 'Microsoft.Insights/scheduledQueryRules@2023-03-15-preview
   name: 'alert-laprizza-backup'
   location: location
   tags: tags
+  // Its own identity, allowed only to read the workspace: the query does not run with the
+  // permissions of whoever created the rule
+  identity: { type: 'SystemAssigned' }
   properties: {
     displayName: 'LaPrizza backup failed or missing'
     description: 'SYS15: the daily backup job reported END FAILED, or no END SUCCESS/SKIPPED in the last 26 hours.'
@@ -744,6 +748,16 @@ print problems = iif(failed > 0 or ok == 0, 1, 0)
     actions: { actionGroups: [owners.id] }
   }
   dependsOn: [backupJob]
+}
+
+resource alertReadsLogs 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (deployApps) {
+  name: guid(logs.id, 'alert-laprizza-backup', 'log-analytics-reader')
+  scope: logs
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.logAnalyticsReader)
+    principalId: backupFailed!.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
 }
 
 // ---------------------------------------------------------------- cost

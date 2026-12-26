@@ -21,7 +21,7 @@ function toAddresses(addresses) {
 
     const unique = [];
 
-    for (const address of addresses.map(Address.from)) {
+    for (const address of addresses.map(address => Address.from(address))) {
         if (!unique.some(existing => existing.equals(address))) {
             unique.push(address);
         }

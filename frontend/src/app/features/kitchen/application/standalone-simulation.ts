@@ -165,8 +165,8 @@ export function standaloneSchedule(
     }
     const free = slotFree.filter(item => item.freeAt <= assemblyEnd);
     const slot = free.length > 0
-      ? free.reduce((best, item) => ((loadedAt.get(item.oven) ?? 0) < (loadedAt.get(best.oven) ?? 0) ? item : best))
-      : slotFree.reduce((best, item) => (item.freeAt < best.freeAt ? item : best));
+      ? free.reduce((best, item) => ((loadedAt.get(item.oven) ?? 0) < (loadedAt.get(best.oven) ?? 0) ? item : best), free[0])
+      : slotFree.reduce((best, item) => (item.freeAt < best.freeAt ? item : best), slotFree[0]);
     const cookingStart = Math.max(assemblyEnd, slot.freeAt);
     slot.freeAt = cookingStart + STANDALONE_COOKING_S;
     loadedAt.set(slot.oven, cookingStart);

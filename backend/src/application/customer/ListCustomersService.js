@@ -1,3 +1,4 @@
+const { isEmailShape } = require('../../domain/shared/text');
 const ValidationError = require('../errors/ValidationError');
 
 class ListCustomersService {
@@ -30,7 +31,7 @@ class ListCustomersService {
         if (email !== undefined) {
             if (
                 typeof email !== 'string' ||
-                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+                !isEmailShape(email.trim())
             ) {
                 throw new ValidationError(
                     'O email de pesquisa é inválido.'

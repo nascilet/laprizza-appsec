@@ -7,6 +7,7 @@ const ProductionMode = require('./ProductionMode');
 const Recipe = require('./Recipe');
 const MeasurementUnit = require('./MeasurementUnit');
 const DomainValidationError = require('../errors/DomainValidationError');
+const { isPlainObject } = require('../shared/objects');
 
 class Product {
     #id;
@@ -158,11 +159,7 @@ class Product {
     }
 
     update(changes = {}) {
-        if (
-            changes === null ||
-            typeof changes !== 'object' ||
-            Array.isArray(changes)
-        ) {
+        if (!isPlainObject(changes)) {
             throw new DomainValidationError(
                 'Product changes must be an object.'
             );

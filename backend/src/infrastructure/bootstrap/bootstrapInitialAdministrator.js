@@ -1,5 +1,7 @@
 'use strict';
 
+const { isEmailShape } = require('../../domain/shared/text');
+
 const bcrypt = require('bcryptjs');
 const { randomUUID } = require('node:crypto');
 
@@ -50,7 +52,7 @@ async function bootstrapInitialAdministrator() {
 
             if (
                 !email ||
-                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+                !isEmailShape(email)
             ) {
                 throw new Error(
                     'BOOTSTRAP_ADMINISTRATOR_EMAIL must be ' +

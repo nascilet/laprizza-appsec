@@ -146,6 +146,7 @@ export class KitchenScene implements KitchenSceneHandle {
 
     // The street starts at the outside face of the front wall.
     this.street = new StreetView(this.scene, -this.config.dimensions.depth / 2 - KITCHEN_WALL_THICKNESS);
+    this.street.load();
     this.lights = new KitchenLights(this.scene, this.config);
 
     this.lights.onExteriorVisualChange(() => this.redrawShadows());

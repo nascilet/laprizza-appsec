@@ -1,5 +1,7 @@
 'use strict';
 
+const { isEmailShape } = require('../../domain/shared/text');
+
 const bcrypt = require('bcryptjs');
 const { randomUUID } = require('node:crypto');
 
@@ -28,7 +30,7 @@ async function bootstrapInitialManager() {
                 throw new Error('BOOTSTRAP_MANAGER_NAME is required.');
             }
 
-            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            if (!email || !isEmailShape(email)) {
                 throw new Error('BOOTSTRAP_MANAGER_EMAIL must be a valid email address.');
             }
 

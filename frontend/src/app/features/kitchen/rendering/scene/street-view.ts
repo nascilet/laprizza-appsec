@@ -53,14 +53,18 @@ export class StreetView {
   constructor(
     private readonly scene: Scene,
     front: number,
-    loadModel: (url: string) => Promise<Object3D> = loadGltfScene,
+    private readonly loadModel: (url: string) => Promise<Object3D> = loadGltfScene,
     private readonly loader = new TextureLoader(),
   ) {
     this.group.name = 'street';
     this.group.position.y = front;
     scene.backgroundRotation.set(Z_UP, 0, 0);
     scene.add(this.group);
-    loadModel(STREET_MODEL).then(
+  }
+
+  // Starts loading the street model; it appears when it arrives, or never if it cannot.
+  load(): void {
+    this.loadModel(STREET_MODEL).then(
       model => this.place(model),
       (error: unknown) => console.warn('Street model unavailable:', error),
     );

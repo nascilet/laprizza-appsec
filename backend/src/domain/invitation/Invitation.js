@@ -1,6 +1,6 @@
-const DomainValidationError = require('../errors/DomainValidationError');
-
 'use strict';
+
+const DomainValidationError = require('../errors/DomainValidationError');
 
 const INVITATION_STATUS = Object.freeze({
     PENDING: 'pending',

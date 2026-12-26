@@ -25,6 +25,7 @@ as it was; every fix is a later commit, so `git diff <baseline>..` shows all of 
 | SEC-11 | Answers generated outside the API handlers (proxy rate-limit page, unknown API routes) are HTML without the hardening headers | Low | A02 Security Misconfiguration | CWE-693 | ZAP API scan | Fixed |
 | SEC-12 | A NUL byte in a search parameter reaches MongoDB's regular expression: 500 and a full stack trace in the log, on 7 search endpoints | Low | A10 Mishandling of Exceptional Conditions | CWE-158, CWE-755 | ZAP API scan | Fixed |
 | SEC-13 | Validation errors reflect the rejected value (`"id" with value "<script>..."`) | Low | A05 Injection | CWE-79 (not exploitable: JSON, `nosniff`, CSP `default-src 'none'`) | ZAP API scan | Fixed |
+| SEC-14 | Regular expressions with quadratic backtracking on e-mail checks and slug/URL trimming: 50,000 characters held the event loop for seconds | Low | A06 Insecure Design | CWE-1333 (not reachable through the API: Joi caps e-mails at 254 characters and slugs collapse runs first) | SonarQube | Fixed |
 
 Not vulnerabilities, recorded so they are not re-reported: ZAP API scan "SQL Injection"
 (139) and "Path Traversal" (2) of the first run - every instance was a 429 page of the
@@ -39,6 +40,24 @@ Semgrep `request-host-used` on the proxy (links in emails are built from the con
 `FRONTEND_URL`, never from the `Host` header); Semgrep `unsafe-add-mask-workflow-command`
 in `ci.yml` (it masks values the job itself generates at random, which is the intended
 use, not attacker input).
+
+SonarQube, reviewed and not fixed in code: Key Vault reachable from the internet
+(`S6329`, accepted risk RA-06); storage accounts "without a managed identity" (`S6378`,
+a storage account authenticates its callers and has none to use; shared keys are off and
+access is Entra ID only); documentation IP addresses in the allowlist tests (`S1313`);
+the 10 MB upload limit of shared resources (`S5693`, the documented limit, managers
+only); a focusable chart bar on the dashboard (`S6845`, deliberate, so keyboard users can
+read its tooltip). Each is listed with its reason in `sonar-project.properties`. The same scan led to
+real fixes beyond SEC-14: the backup alert rule now queries the logs with its own
+identity limited to Log Analytics Reader (`S6378`); the order-draft key falls back to
+`crypto.getRandomValues` instead of `Math.random` (`S2245`); the unused deployment bundle
+image runs as an unprivileged user (`S6471`); and 23 reliability issues were corrected
+(sorts with an explicit comparator, a misplaced `'use strict'`, floating promises,
+`reduce` without an initial value, functions passed straight to `map`/`every`, an
+`autocomplete` token that is only valid on multi-line fields, a 3D model loaded from a
+constructor). Result: SonarQube **A** for security, reliability and maintainability,
+0 vulnerabilities, all hotspots reviewed, 85.9 % unit-test coverage
+(`security/reports/sonarqube/`).
 
 ## Details
 
@@ -210,3 +229,22 @@ stored names and is not exploitable for the same reasons.
 **Fix.** Pattern-rule messages name the field and the rule, never the value.
 
 **Verification.** Unit tests; pentest PT-22.
+
+### SEC-14 - Super-linear regular expressions (Low)
+
+**Evidence.** SonarQube (`javascript:S8786`, regular expressions vulnerable to
+super-linear runtime). Measured on Node 24: `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` (e-mail
+check in the `User` entity, the customer list, the user model and the three bootstrap
+scripts) took 4.9 s on a 50,000-character string with many dots; `/-+$/` and the other
+trailing trims of slugs, reference codes and configured URLs took 1.9 s. Each second is a
+second the single Node.js event loop serves nobody. Not reachable through the API as it
+stands - Joi rejects e-mails over 254 characters and slugs are built after runs of
+separators are collapsed - so it is defence in depth for every other caller of the domain.
+
+**Fix.** `domain/shared/text.js`: an e-mail shape whose domain labels cannot contain a dot,
+so each character matches one way only (same accepted and rejected addresses), and a
+`trimCharacter` that walks the string from both ends instead of a regular expression.
+
+**Verification.** `test/security/LinearTimeText.test.js`: accepted and rejected addresses,
+slugs and reference codes unchanged, and each adversarial 50,000-character input under
+200 ms (measured: about 1 ms). SonarQube re-scan: 0 vulnerabilities.

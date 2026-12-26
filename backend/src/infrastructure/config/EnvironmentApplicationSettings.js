@@ -1,3 +1,4 @@
+const { trimCharacter } = require('../../domain/shared/text');
 const ApplicationSettings = require('../../application/interfaces/ApplicationSettings');
 
 const DEFAULT_INVITATION_EXPIRY_HOURS = 48;
@@ -22,7 +23,7 @@ class EnvironmentApplicationSettings extends ApplicationSettings {
             throw new Error('A variável FRONTEND_URL não está configurada.');
         }
 
-        return value.trim().replace(/\/+$/, '');
+        return trimCharacter(value.trim(), '/', { start: false });
     }
 
     get invitationExpiryHours() {

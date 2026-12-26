@@ -35,4 +35,5 @@ async function startServer() {
     }
 }
 
-startServer();
+// startServer handles its own errors and exits on failure
+void startServer();

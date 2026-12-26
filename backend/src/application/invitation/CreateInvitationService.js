@@ -1,5 +1,7 @@
 'use strict';
 
+const { trimCharacter } = require('../../domain/shared/text');
+
 const crypto = require('crypto');
 
 const {
@@ -155,7 +157,7 @@ class CreateInvitationService {
 
         // Send the email only after the transaction has committed.
         const activationUrl =
-            `${frontendUrl.replace(/\/+$/, '')}` +
+            `${trimCharacter(frontendUrl, '/', { start: false })}` +
             `/activate-account?token=${encodeURIComponent(token)}`;
 
         try {

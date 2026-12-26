@@ -167,7 +167,7 @@ function addSupplies(root: Group, placement: KitchenPlacement, config: KitchenCo
   supplies.name = 'pizzeria-supplies';
   const walls = roomWalls(config);
   const { x, y } = placement.position;
-  const wall = walls.reduce((best, item) => (item.distance(x, y) < best.distance(x, y) ? item : best));
+  const wall = walls.reduce((best, item) => (item.distance(x, y) < best.distance(x, y) ? item : best), walls[0]);
   const run = wall.freeAround(wall.along(x, y));
 
   const stacks: Array<{ holder: Group; count: number }> = [];

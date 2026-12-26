@@ -1,5 +1,6 @@
 
 const ValidationError = require('../errors/ValidationError');
+const { isPlainObject } = require('../../domain/shared/objects');
 
 class SearchStockService {
     constructor(searchProductsService) {
@@ -8,11 +9,7 @@ class SearchStockService {
     }
 
     async execute(filters = {}) {
-        if (
-            filters === null ||
-            typeof filters !== 'object' ||
-            Array.isArray(filters)
-        ) {
+        if (!isPlainObject(filters)) {
             throw new ValidationError(
                 'Invalid stock search filters.'
             );

@@ -32,8 +32,13 @@ interface StoredDraft {
 
 const STORAGE_KEY = 'laprizza.orderDraft';
 
+// randomUUID needs a secure context (HTTPS); getRandomValues works everywhere
 function newKey(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `draft-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  if (globalThis.crypto.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  return `draft-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
 function clamp(quantity: number): number {

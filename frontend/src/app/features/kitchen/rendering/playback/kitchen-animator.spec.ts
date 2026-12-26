@@ -20,6 +20,9 @@ function schedule(): KitchenSchedule {
   return result.schedule;
 }
 
+
+// Plays many frames of a whole plan: well under a second normally, longer with coverage instrumentation
+const LONG_SIMULATION_MS = 30_000;
 describe('VIS08 kitchen animator', () => {
   let line: Group;
   let rig: AssemblyLineRig;
@@ -508,7 +511,7 @@ describe('VIS08 kitchen animator', () => {
     animator.update(plan, playbackAt(plan, 30));
     animator.update(plan, playbackAt(plan, 30));
     expect(animator.activity.armsMoving).toEqual([]);
-  });
+  }, LONG_SIMULATION_MS);
 
   it('sounds a topping arm as it swings to its bins, grips and lets each piece land, not on each hop between the pieces it lays', () => {
     const arm = rig.arms[4];
@@ -543,7 +546,7 @@ describe('VIS08 kitchen animator', () => {
     expect(swings).toBeGreaterThan(0);
     expect(grips).toBeGreaterThan(0);
     expect(grips).toBeLessThanOrEqual(swings);
-  });
+  }, LONG_SIMULATION_MS);
 
   it('counts as working only the arms with an ingredient half laid, with how they lay it', () => {
     const step = (armIndex: number | null) => ({ armIndex }) as never;

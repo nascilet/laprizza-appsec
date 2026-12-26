@@ -1,3 +1,4 @@
+const { isEmailShape } = require('../shared/text');
 const DomainValidationError = require('../errors/DomainValidationError');
 const { isValidRole } = require('./Role');
 
@@ -28,7 +29,7 @@ class User {
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        if (!isEmailShape(normalizedEmail)) {
             throw new DomainValidationError('O email é inválido.');
         }
 
@@ -55,7 +56,7 @@ class User {
             throw new DomainValidationError('As roles têm de ser fornecidas num array.');
         }
 
-        if (!roles.every(isValidRole)) {
+        if (!roles.every(role => isValidRole(role))) {
             throw new DomainValidationError('O User contém uma role inválida.');
         }
 
@@ -161,7 +162,7 @@ class User {
             throw new DomainValidationError('As roles têm de ser fornecidas num array.');
         }
 
-        if (!newRoles.every(isValidRole)) {
+        if (!newRoles.every(role => isValidRole(role))) {
             throw new DomainValidationError('O User contém uma role inválida.');
         }
 

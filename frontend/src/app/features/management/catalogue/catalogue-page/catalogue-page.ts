@@ -85,12 +85,12 @@ export class CataloguePage implements OnInit {
 
   openDetails(entry: CatalogueEntry): void {
     this.detailId.set(entry.id);
-    this.router.navigate([], { relativeTo: this.route, queryParams: { id: entry.id }, replaceUrl: true });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { id: entry.id }, replaceUrl: true });
   }
 
   closeDetails(): void {
     this.detailId.set(null);
-    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
   load(): void {

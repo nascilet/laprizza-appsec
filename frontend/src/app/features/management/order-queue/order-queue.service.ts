@@ -60,7 +60,7 @@ export function plansByPizza(plans: ActivePlan[]): Map<string, PizzaPlan> {
   const byPizza = new Map<string, PizzaPlan>();
 
   for (const plan of plans) {
-    const origin = plan.result.planOrigin ? new Date(plan.result.planOrigin).getTime() : NaN;
+    const origin = plan.result.planOrigin ? new Date(plan.result.planOrigin).getTime() : Number.NaN;
     const at = (offsetS: number) => (Number.isNaN(origin) ? null : new Date(origin + offsetS * 1000).toISOString());
 
     for (const activity of plan.result.activities) {

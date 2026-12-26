@@ -17,10 +17,7 @@ class ProductCategory {
             );
         }
 
-        if (
-            description !== undefined &&
-            typeof description !== 'string'
-        ) {
+        if (typeof description !== 'string') {
             throw new DomainValidationError(
                 'A descrição da categoria tem de ser texto.'
             );

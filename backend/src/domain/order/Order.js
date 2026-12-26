@@ -1,5 +1,7 @@
 'use strict';
 
+const { compareCodeUnits } = require('../shared/text');
+
 const DomainValidationError = require('../errors/DomainValidationError');
 const { isOpaqueId, isOrderNumber } = require('../shared/identity');
 const ClientReference = require('./ClientReference');
@@ -182,7 +184,7 @@ class Order {
     }
 
     get allergenCodes() {
-        return [...new Set(this.#items.flatMap(item => item.pizza.allergenCodes))].sort();
+        return [...new Set(this.#items.flatMap(item => item.pizza.allergenCodes))].sort(compareCodeUnits);
     }
 
     get status() {

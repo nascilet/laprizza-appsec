@@ -1,5 +1,7 @@
 'use strict';
 
+const { compareCodeUnits } = require('../shared/text');
+
 const DomainValidationError = require('../errors/DomainValidationError');
 
 const KINDS = Object.freeze({
@@ -60,7 +62,7 @@ function component(raw) {
         stockUnitsConsumed,
         isAggregate: raw.isAggregate === true,
         unitPrice: requirePrice(raw.unitPrice, `O preço do componente ${productId} tem de ser um número não negativo.`),
-        allergenCodes: [...new Set(allergenCodes)].sort()
+        allergenCodes: [...new Set(allergenCodes)].sort(compareCodeUnits)
     };
 }
 
@@ -114,7 +116,7 @@ class OrderedPizzaSnapshot {
         this.pizzaSizeCode = requireText(pizzaSizeCode, 'O tamanho da pizza é obrigatório.');
         this.sizeName = requireText(sizeName, 'O nome do tamanho da pizza é obrigatório.');
         this.components = frozenComponents;
-        this.allergenCodes = [...allergens].sort();
+        this.allergenCodes = [...allergens].sort(compareCodeUnits);
         this.doughUnits = doughUnits;
         this.unitPrice = frozenComponents.reduce((total, item) => total + toCents(item.unitPrice), 0) / 100;
 

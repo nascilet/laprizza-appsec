@@ -59,7 +59,7 @@
           id="address-street"
           type="text"
           formControlName="street"
-          autocomplete="street-address"
+          autocomplete="address-line1"
           [attr.maxlength]="addressLimits.street"
           [placeholder]="'account.personal.addresses.streetPlaceholder' | transloco"
           [attr.aria-invalid]="addressForm.controls.street.invalid && addressForm.controls.street.touched"

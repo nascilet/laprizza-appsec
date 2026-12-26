@@ -1,6 +1,7 @@
 'use strict';
 
 const DomainValidationError = require('../errors/DomainValidationError');
+const { trimCharacter } = require('./text');
 
 // Domain identities (ADR-0024). The identity of a domain concept is chosen by
 // the domain, never by the database:
@@ -32,10 +33,12 @@ function withoutAccents(text) {
 // "Base Dough" -> "BASE_DOUGH"; "Pão de alho" -> "PAO_DE_ALHO". A code must
 // start with a letter, so "33 cl" becomes "C_33_CL".
 function referenceCodeFromName(name) {
-    let code = withoutAccents(String(name))
-        .toUpperCase()
-        .replace(/[^A-Z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '');
+    let code = trimCharacter(
+        withoutAccents(String(name))
+            .toUpperCase()
+            .replace(/[^A-Z0-9]+/g, '_'),
+        '_'
+    );
 
     if (!code) {
         throw new DomainValidationError('Não é possível obter um código a partir deste nome.');
@@ -45,17 +48,21 @@ function referenceCodeFromName(name) {
         code = `C_${code}`;
     }
 
-    return code.slice(0, REFERENCE_CODE_MAX_LENGTH).replace(/_+$/, '');
+    return trimCharacter(code.slice(0, REFERENCE_CODE_MAX_LENGTH), '_', { start: false });
 }
 
 // "LaPrizza Main Kitchen" -> "laprizza-main-kitchen".
 function slugFromName(name) {
-    const slug = withoutAccents(String(name))
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, SLUG_MAX_LENGTH)
-        .replace(/-+$/, '');
+    const slug = trimCharacter(
+        trimCharacter(
+            withoutAccents(String(name))
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-'),
+            '-'
+        ).slice(0, SLUG_MAX_LENGTH),
+        '-',
+        { start: false }
+    );
 
     if (!slug) {
         throw new DomainValidationError('Não é possível obter um código a partir deste nome.');

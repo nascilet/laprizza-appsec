@@ -1,5 +1,7 @@
 'use strict';
 
+const { compareCodeUnits } = require('../shared/text');
+
 const DomainValidationError = require('../errors/DomainValidationError');
 
 const STATUSES = Object.freeze({
@@ -301,8 +303,8 @@ class PreparationPlan {
     // BCK15 (ADR-0035): the plans the Manager confirmed to supersede must be the
     // ones that would really be superseded now.
     confirmationRefusal({ replacedPlanIds, supersedes }) {
-        const expected = [...new Set(replacedPlanIds)].sort();
-        const confirmed = [...new Set(supersedes ?? [])].sort();
+        const expected = [...new Set(replacedPlanIds)].sort(compareCodeUnits);
+        const confirmed = [...new Set(supersedes ?? [])].sort(compareCodeUnits);
 
         if (supersedes === undefined && expected.length === 0) {
             return null;
