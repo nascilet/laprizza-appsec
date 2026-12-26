@@ -24,8 +24,9 @@ Azure, and a pipeline that keeps it secure, with every finding tracked in Defect
 | Security headers (CSP, framing, sniffing...) | none | full set; ZAP baseline 0 failures |
 | DAST (OWASP ZAP) | - | SPA baseline: 0 failures (65 rules pass); authenticated API scan: 3 real issues found and fixed (SEC-11/12/13) |
 | Manual penetration test | - | 22 attack cases, all show the secure behaviour |
-| Findings fixed | | 13 (2 critical, 1 high, 4 medium, 6 low) |
-| Regression tests | 1702 back end, 1158 front end | +21 security tests; 1723 back end and 1158 front end passing |
+| Findings fixed | | 14 (2 critical, 1 high, 4 medium, 7 low) |
+| SonarQube | Security E (7 vulnerabilities), Reliability D (21 bugs) | **A** on every rating: 0 vulnerabilities, 0 bugs, hotspots reviewed, 85.9% coverage |
+| Regression tests | 1702 back end, 1158 front end | +26 security tests; 1728 back end and 1158 front end passing |
 
 Full register: [security/reports/findings.md](security/reports/findings.md).
 
@@ -46,6 +47,7 @@ Full register: [security/reports/findings.md](security/reports/findings.md).
 | SEC-11 | Proxy rate-limit page and unknown API routes: HTML without hardening headers | Low | A02 Misconfiguration |
 | SEC-12 | NUL byte in searches: 500 and stack traces in the log (7 endpoints) | Low | A10 Exceptional Conditions |
 | SEC-13 | Validation errors reflected the submitted value | Low | A05 Injection |
+| SEC-14 | Regular expressions with quadratic backtracking (ReDoS) on e-mail and slug checks | Low | A06 Insecure Design |
 
 What was already done well is recorded too - the threat model credits each existing
 control (HttpOnly JWT session with server-side revocation, session-bound CSRF tokens,
@@ -68,8 +70,11 @@ flowchart LR
 [`.github/workflows/security.yml`](.github/workflows/security.yml) - each stage has a gate
 that fails the build on high and critical findings that can be fixed, publishes SARIF to
 the Security tab, and sends its report to DefectDojo, which keeps one history per tool
-(findings that disappear are closed, duplicates merged). The same pipeline is also
-written for [Jenkins](Jenkinsfile) and [GitLab CI](.gitlab-ci.yml).
+(findings that disappear are closed, duplicates merged). The same stages, tools and gates
+run in [Jenkins](Jenkinsfile) - checked end to end with a local Jenkins configured as code
+([`ci/jenkins`](ci/jenkins/run.sh), one command) - and in [GitLab CI](.gitlab-ci.yml),
+validated against GitLab's schema and run job by job with `gitlab-ci-local` (its DAST job
+needs a shell runner tagged `docker-host`).
 
 | Category | Tools | Where |
 |----------|-------|-------|
@@ -83,6 +88,20 @@ written for [Jenkins](Jenkinsfile) and [GitLab CI](.gitlab-ci.yml).
 | Vulnerability management | DefectDojo | `security/defectdojo/` |
 | Supply chain | Actions pinned by SHA, `npm ci --ignore-scripts`, pinned base images, deployment by image digest | everywhere |
 | Cloud | Azure Container Apps, Key Vault, managed identities, OIDC deployment, immutable backups | `infra/azure/`, `deploy-azure.yml` |
+
+## What the role asks, and where it is
+
+| Requirement | In this repository |
+|-------------|--------------------|
+| Secure coding, OWASP Top 10, XSS and injection | 14 findings fixed in code, each mapped to the OWASP Top 10:2025 and kept fixed by a test; injection (PT-12/13: NoSQL operators and regular expressions - the database is MongoDB, so there is no SQL) and XSS (CSP, SEC-13, PT-01, PT-22) |
+| SAST (SonarQube, Fortify) | SonarQube with a quality gate on new code including coverage: **A** on every rating, issues fixed or reviewed with a reason; Semgrep and CodeQL. Fortify is commercial; these cover the same role |
+| SCA (Dependency-Check, WhiteSource) | OWASP Dependency-Check, npm audit, GitHub dependency review, Dependabot, CycloneDX SBOMs. WhiteSource (Mend) is commercial; these cover the same role |
+| DAST (ZAP, Burp) | ZAP baseline of the SPA (locally and in production) and authenticated active scan of the API from its OpenAPI contract; 22 manual test cases scripted the way they would be run in Burp (capture, tamper, replay) |
+| DefectDojo | Local instance in one command; every pipeline re-imports each tool's report into it |
+| CI/CD: Jenkins, GitLab CI/CD, Azure DevOps | GitHub Actions (main), Jenkins and GitLab CI, as above. Azure DevOps Pipelines is not used: the Azure deployment runs from GitHub Actions with OpenID Connect |
+| Cloud basics | Azure Container Apps, Key Vault, managed identities, Log Analytics and Blob Storage, all in Bicep and scanned as IaC |
+| Git | A baseline commit with the untouched application, then one commit per change |
+| Languages | JavaScript/TypeScript (application, tests, pentest), Bash (pipeline and infrastructure scripts), Python (DefectDojo upload) |
 
 ## Cloud deployment (Azure)
 
@@ -147,7 +166,7 @@ security/dast/stack.sh down
 
 | Document | Content |
 |----------|---------|
-| [Threat model](docs/security/threat-model.md) | Assets, data flow and trust boundaries, STRIDE per element with existing and added controls |
+| [Threat model](docs/security/threat-model.md) | Assets, data flow and trust boundaries, STRIDE per element with existing and added controls, and the threats the Azure deployment adds |
 | [Findings register](security/reports/findings.md) | Each finding: evidence, impact, fix, verification |
 | [Pentest methodology](docs/security/pentest-methodology.md) / [results](security/reports/pentest-results.md) / [on Azure](security/reports/pentest-results-azure.md) | OWASP WSTG-based cases and the evidence of the last runs, local and in production |
 | [Infrastructure review](docs/security/infrastructure-review.md) | The self-hosted SYS stories: findings INF-01..08 and what is well implemented |

@@ -81,7 +81,7 @@ Status: **E** existing control of the application, **A** added in this repositor
 | # | Threat | Control | Status | Verified by |
 |---|--------|---------|--------|-------------|
 | T1 | NoSQL operator injection (`{"$ne": null}`) | Joi/AJV schemas with `unknown(false)`; filters cast to strings; Mongoose | E | PT-12, ZAP 40033 |
-| T2 | Regex injection / ReDoS in searches | User input escaped before `$regex` | E | PT-13 |
+| T2 | Regex injection / ReDoS in searches and checks | User input escaped before `$regex`; the application's own e-mail and slug expressions replaced by linear-time checks | E + A (SEC-14) | PT-13, `LinearTimeText.test.js`, SonarQube |
 | T3 | Mass assignment (roles in registration) | Strict schemas reject unknown fields | E | PT-14 |
 | T4 | Cross-site request forgery | Session-bound HMAC CSRF token on every state change; `SameSite=Lax` | E + A (SEC-03: own key) | PT-11 |
 | T5 | Malicious upload (polyglot, zip bomb, macro document) | Content sniffing, size limits, zip entry/size limits, encrypted archives refused | E | PT-16 |
@@ -127,6 +127,35 @@ Status: **E** existing control of the application, **A** added in this repositor
 
 ## 4. Out of scope and assumptions
 
-- TLS termination happens in front of the entry proxy (institutional reverse proxy); the stack itself serves HTTP inside the allowlisted network.
+- TLS termination happens in front of the entry proxy (institutional reverse proxy on the server, the Container Apps ingress on Azure); the stack itself serves HTTP inside the allowlisted network or the environment.
 - The host, Docker daemon and MongoDB authentication are managed by the infrastructure team.
 - Google's identity platform and the SMTP provider are trusted third parties.
+
+## 5. Azure deployment
+
+The same application on Azure Container Apps (`infra/azure`) keeps sections 1 to 3 - the
+code and the entry proxy are the same images - and adds cloud elements with their own
+threats. Architecture and decisions: `infra/azure/README.md`.
+
+New trust boundaries:
+
+6. **GitHub Actions to Azure**: the deployment pipeline acts in the subscription.
+7. **Container Apps environment to Key Vault, registry and storage**: workloads read secrets, pull images and write backups.
+8. **Azure to MongoDB Atlas**: the database is a service outside the subscription, reached over the Internet.
+9. **Operators to the Azure control plane**: whoever can change the resources can change everything.
+
+| # | Threat (STRIDE) | Control | Status | Verified by |
+|---|-----------------|---------|--------|-------------|
+| C1 | **S** Leaked deployment credential used from outside the pipeline | No credential exists: OpenID Connect with a federated identity whose subject is this repository's `azure` environment only (`repo:<owner>/<repo>:environment:azure`) | A | `main.bicep` (`githubFederation`), `deploy-azure.yml` |
+| C2 | **E** Compromised pipeline takes over the subscription | The `github` identity may push images and update the five apps, nothing else: it cannot read secrets, the database or the backups | A | role assignments in `main.bicep` |
+| C3 | **T** Tampered or replaced image deployed | Private registry; images built and Trivy-gated in the same job and deployed **by digest**, so a re-tagged image is never picked up | A (INF-06) | `deploy-azure.yml`, Trivy |
+| C4 | **I** Secrets exposed in images, templates, logs or command lines | Generated once into Key Vault (RBAC, soft delete, purge protection) and read at run time by managed identities; never Bicep outputs, Git or arguments | A | `deploy.sh`, gitleaks |
+| C5 | **E** One compromised workload reaches the others' data | Three managed identities, each limited to its job (`apps`, `backup`, `github`); internal ingress for the SPA, back end and planning service; encrypted peer traffic | A | `main.bicep`, pentest on Azure |
+| C6 | **I** Database reached from the Internet | Atlas: TLS, SCRAM users with least privilege (`readWrite` for the application, `read` for backups, one database), access list limited to the region's egress addresses | A + R (shared egress pool) | `atlas.sh`, outside access refused |
+| C7 | **T / D** Ransomware or a compromised job deletes the backups | Storage in another region, no shared keys, writes by managed identity only, **immutable** (WORM) for 7 days, 30-day lifecycle | A | backup run and outside access test (403) |
+| C8 | **R** A failed or missing backup goes unnoticed | Log alert (failure, or no success in 26 h) to the owners; the alert rule queries with its own identity limited to Log Analytics Reader | A | `main.bicep` (`backupFailed`) |
+| C9 | **D** Cost exhaustion (denial of wallet) | Budget alerts at 80 % actual and 100 % forecast; Log Analytics daily cap; scale limits per app | A | `main.bicep` |
+| C10 | **S / E** Control-plane takeover | Entra ID with MFA; every change in the Activity Log; no SSH or server to log in to | E (platform) | - |
+| C11 | **I** Key Vault and storage endpoints are public | RBAC data plane and no keys; private endpoints need a virtual network and cost | R (RA-06, RA-07) | SonarQube `S6329` reviewed |
+| C12 | **S** Client address spoofed to bypass rate limits and lockout | The entry proxy replaces `X-Forwarded-For` with the address the external ingress reports; `TRUST_PROXY=2` counts both hops | A | `smoke-local.sh`, verified in production |
+
