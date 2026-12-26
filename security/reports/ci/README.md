@@ -19,7 +19,7 @@ in 54 minutes.
 | IaC - Trivy, Bicep and hadolint | Bicep compiled and scanned, five Dockerfiles linted, no high or critical misconfiguration |
 | Containers - Trivy and SBOM | five images built with BuildKit, no fixable high or critical CVE, CycloneDX SBOM each |
 | DAST - OWASP ZAP and pentest | CSP smoke test in Chromium; ZAP baseline 0 failures (65 rules pass); authenticated ZAP API scan 0 failures (103 rules pass, 2 warnings explained in the findings register); pentest 22/22 |
-| Post - DefectDojo | skipped: no DefectDojo URL configured in this local Jenkins (the GitHub workflow imports every report) |
+| Post - DefectDojo | skipped: no DefectDojo server configured for this run; the reports are archived as build artifacts and import into DefectDojo with `security/defectdojo/upload_reports.py` |
 
 Getting there found four problems that only a fresh, containerised agent shows, all fixed in
 the repository: Docker without BuildKit and Compose on the agent; ZAP's work folder in the
@@ -33,6 +33,7 @@ The main pipeline: [CI](../../../.github/workflows/ci.yml) (build, unit and end-
 secrets) and [Security](../../../.github/workflows/security.yml) run on every push and pull
 request, Security also weekly. First green Security run on GitHub, commit `0a20181`:
 [run 51881548462](https://github.com/nascilet/laprizza-appsec/actions/runs/51881548462) -
-gitleaks, Semgrep, CodeQL, npm audit, Trivy (configuration and five images, with SBOMs), ZAP
-baseline and authenticated API scan, pentest, and the reimport of every report into
-DefectDojo. SonarQube and Dependency-Check run there once their token and schedule apply.
+gitleaks, Semgrep, CodeQL, npm audit, Trivy (configuration and five images, with SBOMs), and
+the ZAP baseline and authenticated API scan, all passed. Skipped until they are configured:
+SonarQube (needs a `SONAR_TOKEN`), the DefectDojo import (needs a server reachable from
+GitHub) and Dependency-Check (weekly). The pentest runs in Jenkins and locally.
