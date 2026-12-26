@@ -53,7 +53,9 @@ cp "$ROOT/security/dast/zap_hooks.py" "$WORK/"
 #    gets at most 5 minutes and the whole active scan 45, so the pipeline stays bounded;
 #    rules for technologies the stack does not use are disabled in zap-rules.tsv.
 set +e
-docker run --rm --network host \
+# No __pycache__ from the hook: it would belong to the container's user and, on a runner
+# with another uid, make the clean-up of $WORK fail.
+docker run --rm --network host -e PYTHONDONTWRITEBYTECODE=1 \
 	-v "$WORK":/zap/wrk:rw,Z \
 	ghcr.io/zaproxy/zaproxy:2.17.1 zap-api-scan.py \
 	-t /zap/wrk/openapi.json -f openapi \
