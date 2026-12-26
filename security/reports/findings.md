@@ -225,7 +225,11 @@ body with 400, before any controller runs.
 as delivered (JSON with `nosniff` and a deny-all CSP; the SPA renders messages through
 Angular's escaping interpolation), but reflecting input is one missing header away from
 XSS. The related ZAP 40014 ("persistent XSS weakness in JSON") is the same pattern on
-stored names and is not exploitable for the same reasons.
+stored names and is not exploitable for the same reasons: names are stored as typed and
+escaped where they are shown (Angular interpolation, `escapeHtml` in e-mails; no `innerHTML`
+or sanitizer bypass in the SPA). In the pipeline that JSON variant (`40014-2`) is a warning,
+split from the rule by `security/dast/zap_hooks.py`; a stored XSS in an HTML page (`40014-1`)
+still fails the build.
 
 **Fix.** Pattern-rule messages name the field and the rule, never the value.
 

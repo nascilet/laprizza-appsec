@@ -19,6 +19,7 @@
 # Injection classes (OWASP A03 / A05:2025)
 40012	FAIL	Cross Site Scripting (Reflected)
 40014	FAIL	Cross Site Scripting (Persistent)
+40014-2	WARN	Stored characters returned inside JSON (split out by zap_hooks.py): not executable - JSON with nosniff and CSP default-src 'none', the SPA escapes through Angular interpolation, e-mails escape names; see SEC-13
 40018	FAIL	SQL Injection
 40033	FAIL	NoSQL Injection - MongoDB (alpha rule, used when installed; also covered by pentest PT-12)
 90019	FAIL	Server Side Code Injection

@@ -43,7 +43,7 @@ node -e '
 	delete doc.paths["/auth/logout"];
 	fs.writeFileSync(process.argv[4], JSON.stringify(doc));
 ' "$ROOT/backend/node_modules/yaml" "$ROOT/backend/openapi.yaml" "$ZAP_TARGET" "$WORK/openapi.json"
-cp "$ROOT/security/dast/zap-rules.tsv" "$WORK/zap-rules.tsv"
+cp "$ROOT/security/dast/zap-rules.tsv" "$ROOT/security/dast/zap_hooks.py" "$WORK/"
 
 # 3. Active scan with the session in every request. Two threads and a 100 ms delay keep
 #    the scanner under the proxy's rate limit (20 r/s per client): throttled answers
@@ -55,7 +55,7 @@ docker run --rm --network host \
 	-v "$WORK":/zap/wrk:rw,Z \
 	ghcr.io/zaproxy/zaproxy:2.17.1 zap-api-scan.py \
 	-t /zap/wrk/openapi.json -f openapi \
-	-c zap-rules.tsv -J api-scan.json -x api-scan.xml -r api-scan.html -I -T 60 \
+	-c zap-rules.tsv --hook /zap/wrk/zap_hooks.py -J api-scan.json -x api-scan.xml -r api-scan.html -I -T 60 \
 	-z "-config scanner.threadPerHost=2 -config scanner.delayInMs=100 \
 		-config scanner.maxRuleDurationInMins=5 -config scanner.maxScanDurationInMins=45 \
 		-config replacer.full_list(0).description=session \
