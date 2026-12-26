@@ -99,7 +99,7 @@ needs a shell runner tagged `docker-host`).
 | SAST (SonarQube, Fortify) | SonarQube with a quality gate on new code including coverage: **A** on every rating, issues fixed or reviewed with a reason; Semgrep and CodeQL. Fortify is commercial; these cover the same role |
 | SCA (Dependency-Check, WhiteSource) | OWASP Dependency-Check, npm audit, GitHub dependency review, Dependabot, CycloneDX SBOMs. WhiteSource (Mend) is commercial; these cover the same role |
 | DAST (ZAP, Burp) | ZAP baseline of the SPA (locally and in production) and authenticated active scan of the API from its OpenAPI contract; 22 manual test cases scripted the way they would be run in Burp (capture, tamper, replay) |
-| DefectDojo | Local instance in one command; every pipeline re-imports each tool's report into it |
+| DefectDojo | Local instance in one command; the pipelines re-import each tool's report into it once a server is configured; accepted risks recorded in it with expiry dates ([state](security/reports/defectdojo/README.md)) |
 | CI/CD: Jenkins, GitLab CI/CD, Azure DevOps | GitHub Actions (main), Jenkins and GitLab CI, as above. Azure DevOps Pipelines is not used: the Azure deployment runs from GitHub Actions with OpenID Connect |
 | Cloud basics | Azure Container Apps, Key Vault, managed identities, Log Analytics and Blob Storage, all in Bicep and scanned as IaC |
 | Git | A baseline commit with the untouched application, then one commit per change |
@@ -170,6 +170,7 @@ security/dast/stack.sh down
 |----------|---------|
 | [Threat model](docs/security/threat-model.md) | Assets, data flow and trust boundaries, STRIDE per element with existing and added controls, and the threats the Azure deployment adds |
 | [Findings register](security/reports/findings.md) | Each finding: evidence, impact, fix, verification |
+| [DefectDojo](security/reports/defectdojo/README.md) | The findings of the pipeline in DefectDojo: none critical or high, accepted risks with expiry dates |
 | [Pipeline runs](security/reports/ci/README.md) | The Jenkins pipeline run end to end, stage by stage |
 | [SonarQube results](security/reports/sonarqube/README.md) | Dashboard and the ratings before and after the fixes |
 | [Dependency-Check results](security/reports/sca/dependency-check.md) | What the NVD scan found that npm audit did not, and each suppression |
