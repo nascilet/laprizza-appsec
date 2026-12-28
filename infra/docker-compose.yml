@@ -3,7 +3,7 @@ name: laprizza
 services:
   mongodb:
     # Exact version: upgrades are explicit, reviewed and proposed by Dependabot
-    image: mongo:7.0.50
+    image: mongo:9.0.9
     # Single-node replica set: required because the backend uses transactions (ADR-0020).
     # WiredTiger cache limited to 256 MB for a server with little memory.
     command: ["--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
