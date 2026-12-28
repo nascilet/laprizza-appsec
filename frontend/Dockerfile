@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # SEC-09: exact base images on supported releases (nginx 1.31 is the mainline branch, which nginx recommends;
 # 1.27 ran on Alpine 3.21, past its end of support). Dependabot proposes the updates.
-FROM node:24.24.0-alpine3.25 AS build
+FROM node:26.15.1-alpine3.25 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
