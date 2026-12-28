@@ -1,6 +1,6 @@
 # AI Planning Service (AI05/AI06) - SWI-Prolog HTTP server.
 # Same SWI-Prolog version as the CI tests.
-FROM swipl:10.0.2
+FROM swipl:11.1.2
 
 # SEC-09: OS packages at their latest Debian security fixes.
 RUN apt-get update \
